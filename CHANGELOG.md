@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
+### Added
+- "Show in folder" in the popup after a save: reveals the `.md` or `.zip` you just downloaded in your file manager, matching arXiv to Markdown and Zhihu to Markdown.
+
 ## [1.2.0] - 2026-11-13
 
 ### Added

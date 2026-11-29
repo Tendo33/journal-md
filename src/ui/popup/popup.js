@@ -252,6 +252,11 @@ async function run(action, allowAbstract = false) {
     for (const n of text.notes) lines.push({ text: n, cls: 'note' });
     const abs = (result.notices || []).find((n) => n.code === 'abstract_only');
     if (abs && abs.fullTextUrl) lines[lines.length - 1].href = abs.fullTextUrl;
+    // 与 arxiv-md / zhihu-md 一致：保存后给出「打开文件」，不用自己去下载目录里翻
+    if (result.saved && result.downloadId != null && chrome.downloads && chrome.downloads.show) {
+      const downloadId = result.downloadId;
+      lines.push({ cls: 'note', button: { label: t(lang, 'btnOpenFile'), onClick: () => chrome.downloads.show(downloadId) } });
+    }
   }
   setStatus(lines);
   buttons.forEach((b) => b.removeAttribute('aria-disabled'));
