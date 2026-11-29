@@ -36,5 +36,10 @@ body{min-width:360px}
 .pdf-status[data-state="done"]{background:var(--success-bg);color:var(--success)}
 .pdf-status[data-state="failed"]{background:var(--danger-bg);color:var(--danger)}
 
-/* 页脚：快捷键说明（ui-v2 .ft，12px） */
-.ft>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 页脚：快捷键说明（ui-v2 .ft，12px）。
+   两段各占一侧，留出间隙；快捷键一段永不压缩，英文比中文长，放不下时只截右侧菜单提示的尾巴 */
+.ft{gap:12px}
+.ft>span{min-width:0;white-space:nowrap}
+.ft>span:first-child{flex:none}
+.ft>span:last-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;text-align:right}
+@media (max-width:319px){.ft .ft-hint{display:none}}
