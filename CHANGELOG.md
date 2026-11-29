@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-11-29
+
+### Fixed
+
+- Popup footer stays one line in English. The shortcut half no longer shrinks; only the menu hint can be truncated, and the version stays whole. The English hint is now "Right-click menu".
+
 ## [1.3.0] - 2026-11-29
 
 ### Added
