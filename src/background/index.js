@@ -9,6 +9,7 @@ import { resolveLanguage } from '../config/i18n';
 import { errorText } from '../ui/shared/result-text';
 import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
+import { createBlobDownloader } from './blob-download';
 import { fetchAsset } from './fetch-asset';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
@@ -21,6 +22,10 @@ import { requirePaddleOriginRule, installPaddleOriginRuleListeners } from './pad
 import { scheduleReloadWhenIdle } from './dnr-reinit';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
+const blobDownloader = createBlobDownloader({ logger: { warn: log } });
+const offscreenDownloadBlob = blobDownloader.canUseOffscreen()
+  ? (blob, filename, fallback) => blobDownloader.downloadBlob(blob, filename, fallback)
+  : null;
 
 const jats = createJatsService({ fetchImpl: (...args) => fetch(...args) });
 const doiLookup = createDoiLookupService({ fetchImpl: (...args) => fetch(...args) });
@@ -56,7 +61,7 @@ const pdf = createPdfRunner({
   registry: createPdfRegistry(),
   storage: chrome.storage.local,
   downloadUrl: (opts) => downloadPromise(opts),
-  saveDeliverable: (result, base) => saveDeliverable(result, base, { download: (opts) => downloadPromise(opts) }),
+  saveDeliverable: (result, base) => saveDeliverable(result, base, { download: (opts) => downloadPromise(opts), downloadBlob: offscreenDownloadBlob }),
   // PaddleOCR 网关拒绝带扩展 Origin 的请求：提交前确认 DNR 规则已装上（arxiv-md R5-01）。
   // Chromium 同一会话刚授予 DNR 权限时规则可能装不上（arxiv-md QA L-01）：等扩展页面都关掉、没有任务时重载扩展，下次就能用
   ensureRule: async (providerId) => {
@@ -90,9 +95,9 @@ export function handleMessage(message, sender) {
   case MSG.ELSEVIER_TEST:
     return isExtensionPageSender(sender, chrome.runtime.id) ? testElsevierKey(message.key, { fetchImpl: (...args) => fetch(...args) }) : null;
   case MSG.DOWNLOAD:
-    return downloadMarkdown({ markdown: message.markdown, filename: message.filename });
+    return downloadMarkdown({ markdown: message.markdown, filename: message.filename }, { downloadBlob: offscreenDownloadBlob });
   case MSG.DOWNLOAD_ZIP:
-    return downloadZip({ base64: message.base64, filename: message.filename });
+    return downloadZip({ base64: message.base64, filename: message.filename }, { downloadBlob: offscreenDownloadBlob });
   case MSG.FETCH_ASSET:
     return fetchAsset(message.url);
   // PDF 解析只能由扩展自己的页面发起（弹窗里的确认、设置页的测试连接），网页脚本没法替用户确认

@@ -20,17 +20,19 @@ describe('source manifest', () => {
     expect(manifest.optional_host_permissions).toBeUndefined();
     expect(verifyPermissions(manifest)).toEqual([]);
   });
-  test('Chrome and Firefox builds carry the same permissions; no optional_* in either', () => {
+  test('Chrome keeps offscreen and Firefox strips offscreen; no optional_* in either', () => {
     const ff = manifestForTarget(manifest, 'firefox');
     const cr = manifestForTarget(manifest, 'chrome');
+    expect(cr.permissions).toEqual(manifest.permissions);
+    expect(ff.permissions).toEqual(manifest.permissions.filter((p) => p !== 'offscreen'));
     for (const m of [ff, cr]) {
-      expect(m.permissions).toEqual(manifest.permissions);
       expect(m.host_permissions).toEqual(manifest.host_permissions);
       expect(m.optional_permissions).toBeUndefined();
       expect(m.optional_host_permissions).toBeUndefined();
     }
     expect(verifyPermissions(ff, 'firefox')).toEqual([]);
     expect(verifyPermissions(cr, 'chrome')).toEqual([]);
+    expect(verifyPermissions(manifest, 'firefox')).toContain('Firefox build must not declare offscreen permission');
   });
   test('shortcuts: export Alt+Shift+J (no clash with arxiv-md Alt+Shift+M / zhihu-md Alt+Shift+K), copy unassigned', () => {
     expect(manifest.commands['export-markdown'].suggested_key).toEqual({ default: 'Alt+Shift+J' });
@@ -90,7 +92,7 @@ describe('verifyDist on a temp directory', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jmd-dist-'));
     const m = manifestForTarget(manifest, 'chrome');
     fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(m));
-    for (const f of ['background.js', 'content.js', 'popup.html', 'options.html']) fs.writeFileSync(path.join(dir, f), '// ok\n');
+    for (const f of ['background.js', 'content.js', 'popup.html', 'options.html', 'offscreen.html', 'offscreen.js']) fs.writeFileSync(path.join(dir, f), '// ok\n');
     fs.mkdirSync(path.join(dir, 'assets'));
     for (const s of [16, 32, 48, 128]) fs.copyFileSync(path.join(__dirname, `../assets/icon-${s}.png`), path.join(dir, `assets/icon-${s}.png`));
     for (const loc of ['en', 'zh_CN']) {

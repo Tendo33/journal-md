@@ -4,6 +4,8 @@ const ALLOWED_PERMISSIONS = [
   'activeTab',
   'storage',
   'downloads',
+  // Chrome / Edge 离屏页触发 Blob 下载，避免其他扩展监听 onDeterminingFilename 把导出文件名重置为 下载.md；Firefox 包构建时自动剥离
+  'offscreen',
   'contextMenus',
   'clipboardWrite',
   'scripting',

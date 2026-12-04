@@ -49,6 +49,9 @@ function manifestForTarget(manifest, target) {
   }
   if (t === 'firefox' && out.background) delete out.background.service_worker;
   if (t === 'firefox') {
+    if (Array.isArray(out.permissions)) {
+      out.permissions = out.permissions.filter((p) => p !== 'offscreen');
+    }
     const opt = out.optional_permissions || [];
     if (opt.includes(FIREFOX_REQUIRED_DNR)) {
       out.optional_permissions = opt.filter((p) => p !== FIREFOX_REQUIRED_DNR);

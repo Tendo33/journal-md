@@ -17,10 +17,12 @@ function hostOf(pattern) {
   return m ? m[1] : null;
 }
 
-function verifyPermissions(manifest, _target = 'chrome') {
+function verifyPermissions(manifest, target = 'chrome') {
   const errors = [];
+  const t = normalizeTarget(target);
   for (const p of manifest.permissions || []) {
     if (!ALLOWED_PERMISSIONS.includes(p)) errors.push(`permission not in allowlist: ${p}`);
+    if (t === 'firefox' && p === 'offscreen') errors.push('Firefox build must not declare offscreen permission');
   }
   for (const h of manifest.host_permissions || []) {
     if (!ALLOWED_HOST_PERMISSIONS.includes(h)) errors.push(`host_permission not in allowlist: ${h}`);
@@ -74,6 +76,10 @@ function referencedFiles(manifest) {
     (manifest.background.scripts || []).forEach((f) => files.add(f));
   }
   (manifest.content_scripts || []).forEach((c) => [...(c.js || []), ...(c.css || [])].forEach((f) => files.add(f)));
+  if (Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen')) {
+    files.add('offscreen.html');
+    files.add('offscreen.js');
+  }
   return [...files];
 }
 

@@ -72,6 +72,7 @@ With MinerU, a PDF that needs a login or a subscription usually cannot be downlo
 | `activeTab`, `scripting` | Read the current tab's address when you click the toolbar icon, and inject the converter into an article tab that was open before the extension was installed |
 | `storage` | Save settings, PDF keys and the last PDF task (see above) |
 | `downloads` | Save `.md`, `.zip` and PDF parsing results |
+| `offscreen` | Chrome / Edge only: open a hidden local extension page to trigger Blob downloads with their intended filenames so other extensions cannot reset exported filenames to `download.md` |
 | `contextMenus` | "Export this page as Markdown" / "Copy this page as Markdown" on supported pages |
 | `clipboardWrite` | Copy Markdown |
 | `https://pmc.ncbi.nlm.nih.gov/*`, `https://pubmed.ncbi.nlm.nih.gov/*`, `https://europepmc.org/*`, `https://link.springer.com/*`, `https://*.biomedcentral.com/*`, `https://*.springeropen.com/*`, `https://www.nature.com/*`, `https://www.frontiersin.org/*`, `https://www.mdpi.com/*`, `https://journals.plos.org/*`, `https://elifesciences.org/*`, `https://onlinelibrary.wiley.com/*`, `https://*.onlinelibrary.wiley.com/*`, `https://www.cell.com/*`, `https://academic.oup.com/*`, `https://www.tandfonline.com/*`, `https://www.sciencedirect.com/*` | Run the converter on article pages of these sites (and fetch images from them for ZIP files) |

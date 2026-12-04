@@ -22,13 +22,17 @@ export function markdownDownloadUrl(markdown, env = globalThis) {
   return { url: `data:text/markdown;charset=utf-8;base64,${utf8Base64(markdown)}`, kind: 'data', revoke: () => {} };
 }
 
+function base64ToBlob(base64, mime, env = globalThis) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new env.Blob([bytes], { type: mime });
+}
+
 /** 二进制（content script 传来的 base64）：Firefox 后台转成 blob URL，Chrome SW 直接用 data URL */
 export function binaryDownloadUrl(base64, mime, env = globalThis) {
   if (canUseBlobUrl(env)) {
-    const bin = atob(base64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    const url = env.URL.createObjectURL(new env.Blob([bytes], { type: mime }));
+    const url = env.URL.createObjectURL(base64ToBlob(base64, mime, env));
     return { url, kind: 'blob', revoke: () => { try { env.URL.revokeObjectURL(url); } catch (_) { /* noop */ } } };
   }
   return { url: `data:${mime};base64,${base64}`, kind: 'data', revoke: () => {} };
@@ -49,20 +53,38 @@ function save(downloads, runtime, setTimeoutFn, { url, revoke, kind }, filename)
   });
 }
 
+async function saveWithBlob(downloadBlob, blob, filename, fallback) {
+  try {
+    const id = await downloadBlob(blob, filename, fallback);
+    if (id && typeof id === 'object' && 'ok' in id) return id;
+    return { ok: true, id };
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || 'download_failed' };
+  }
+}
+
 /** ZIP 下载（article.md + images/） */
-export function downloadZip({ base64, filename }, { downloads = chrome.downloads, env = globalThis, runtime = chrome.runtime, setTimeoutFn = setTimeout } = {}) {
+export function downloadZip({ base64, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null } = {}) {
   if (typeof base64 !== 'string' || !base64 || !/^[A-Za-z0-9+/]+=*$/.test(base64)) return Promise.resolve({ ok: false, error: 'empty' });
   const name = typeof filename === 'string' && /\.zip$/i.test(filename.trim()) ? filename.trim() : 'article.zip';
-  return save(downloads, runtime, setTimeoutFn, binaryDownloadUrl(base64, 'application/zip', env), name);
+  const fallback = () => save(downloads, runtime, setTimeoutFn, binaryDownloadUrl(base64, 'application/zip', env), name);
+  if (typeof downloadBlob === 'function' && typeof env.Blob === 'function') {
+    return saveWithBlob(downloadBlob, base64ToBlob(base64, 'application/zip', env), name, fallback);
+  }
+  return fallback();
 }
 
 /**
  * @param {{markdown:string, filename:string}} payload
- * @param {{ downloads?:object, env?:object, runtime?:object, setTimeout?:Function }} deps
+ * @param {{ downloads?:object, env?:object, runtime?:object, setTimeout?:Function, downloadBlob?:Function }} deps
  * @returns {Promise<{ok:boolean, id?:number, error?:string}>}
  */
-export function downloadMarkdown({ markdown, filename }, { downloads = chrome.downloads, env = globalThis, runtime = chrome.runtime, setTimeoutFn = setTimeout } = {}) {
+export function downloadMarkdown({ markdown, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null } = {}) {
   if (typeof markdown !== 'string' || !markdown) return Promise.resolve({ ok: false, error: 'empty' });
   const name = typeof filename === 'string' && filename.trim() ? filename : 'article.md';
-  return save(downloads, runtime, setTimeoutFn, markdownDownloadUrl(markdown, env), name);
+  const fallback = () => save(downloads, runtime, setTimeoutFn, markdownDownloadUrl(markdown, env), name);
+  if (typeof downloadBlob === 'function' && typeof env.Blob === 'function') {
+    return saveWithBlob(downloadBlob, new env.Blob([markdown], { type: 'text/markdown;charset=utf-8' }), name, fallback);
+  }
+  return fallback();
 }

@@ -19,6 +19,7 @@ module.exports = (env, argv) => {
       'pdf-fast': './src/content/pdf-fast.js',
       popup: './src/ui/popup/popup.js',
       options: './src/ui/options/options.js',
+      ...(target === 'chrome' ? { offscreen: './src/offscreen/offscreen.js' } : {}),
     },
     output: {
       path: path.resolve(__dirname, target === 'firefox' ? 'dist-firefox' : 'dist'),
@@ -72,6 +73,7 @@ module.exports = (env, argv) => {
           { from: 'src/ui/popup/popup.css', to: 'popup.css' },
           { from: 'src/ui/options/options.html', to: 'options.html' },
           { from: 'src/ui/options/options.css', to: 'options.css' },
+          ...(target === 'chrome' ? [{ from: 'src/offscreen/offscreen.html', to: 'offscreen.html' }] : []),
           { from: 'src/ui/shared/tokens.css', to: 'tokens.css' },
           { from: 'src/ui/shared/ui-v2.css', to: 'ui-v2.css' },
           { from: 'src/ui/shared/series.css', to: 'series.css' },
