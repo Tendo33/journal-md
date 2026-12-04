@@ -174,7 +174,7 @@
     "message": "部分公式只有图片，已保留为图片链接。"
   },
   "err_unsupported_page": {
-    "message": "请打开 PMC、Europe PMC、PubMed、Springer/BMC、Nature、Frontiers、MDPI、PLOS 或 eLife 上的文章页。"
+    "message": "请打开 PMC、Europe PMC、PubMed、Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 或 ScienceDirect 上的文章页。"
   },
   "err_site_planned": {
     "message": "暂不支持 {site}，计划在后续版本加入。"
@@ -282,7 +282,7 @@
     "message": "版本 {version}"
   },
   "optPrivacy": {
-    "message": "文章在浏览器内转换。只有在你导出或复制时，扩展才可能向 Europe PMC（EMBL-EBI）请求开放获取全文，只发送 PMCID 或 DOI，不发送 Cookie 和页面地址。打开弹窗不会发出请求。PDF 解析只在你点「解析 PDF」时发送 PDF 链接和你的 Key，见上方「PDF 解析」。"
+    "message": "文章在浏览器内转换，本项目没有自己的服务器。只有在你导出、复制或解析时，扩展才可能联系：Europe PMC（EMBL-EBI），请求开放获取全文，只发送 PMCID 或 DOI；页面只有摘要时联系 Unpaywall 和 bioRxiv / medRxiv，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）；填了 Elsevier API Key 时，对 Elsevier 的文章联系 api.elsevier.com，发送 DOI 或 PII 和你的 Key。请求都不带 Cookie 和页面地址。打开弹窗不会发出请求。「快速解析 PDF」只在本页进行；「解析 PDF」只在你点击时，把 PDF（或 PDF 链接）和你的 Key 发给你选的服务，见上方「PDF 解析」。"
   },
   "btnClose": {
     "message": "关闭"
@@ -571,5 +571,11 @@
   },
   "optSitesPlanned": {
     "message": "后续版本支持：{sites}。"
+  },
+  "popupPdfSection": {
+    "message": "PDF 备选方案"
+  },
+  "optShowSecret": {
+    "message": "显示密钥"
   }
 }

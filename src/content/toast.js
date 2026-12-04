@@ -26,7 +26,7 @@ button { all: unset; box-sizing: border-box; cursor: pointer; width: 24px; heigh
 button:hover { background: var(--state-hover); color: var(--text); }
 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-color-scheme: dark) {
-  .toast { --surface: #1b1d22; --text: #e8eaed; --text-2: #a1a7b3; --border: #33373e; --success: #4ade80; --danger: #f87171;
+  .toast { --surface: #141518; --text: #ecedf0; --text-2: #a4aab5; --border: #2b2d33; --success: #4ade80; --danger: #f87171;
     --focus: #79c0ff; --state-hover: rgb(255 255 255 / .06); box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

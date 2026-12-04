@@ -5,19 +5,45 @@
 
 /* 分段选择 .segmented 在 series.css */
 .token-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-2)}
-.pdf-status{margin-top:var(--sp-1);padding:10px 12px;border-radius:var(--r-md);font-size:var(--fs-sm);line-height:1.45;background:var(--surface-2);color:var(--text-2)}
-.pdf-status:empty{display:none}
-.pdf-status[data-state="ok"]{background:var(--success-bg);color:var(--success)}
-.pdf-status[data-state="err"]{background:var(--danger-bg);color:var(--danger)}
 
-.sites{list-style:none;margin:0;padding:0}
+/* 密码框里的「显示 / 隐藏」按钮：32×32，高于 WCAG 2.5.8 的 24×24 下限 */
+.secret{position:relative;min-width:0}
+.secret .field{padding-right:44px}
+.eye{position:absolute;top:50%;right:4px;transform:translateY(-50%);display:inline-grid;place-items:center;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-2);cursor:pointer;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.eye:hover{background:var(--fill);color:var(--text)}
+.eye:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.eye svg{width:18px;height:18px;pointer-events:none}
+.eye .ic-off,.eye[aria-pressed='true'] .ic-on{display:none}
+.eye[aria-pressed='true'] .ic-off{display:inline}
+
+/* 状态条：data-state 取值 ok / err / running（options.js 的 pdfStatus / elsevierStatus 只写这三个） */
+.pdf-status{margin-top:var(--sp-1);padding:10px 12px;border-radius:var(--r-md);font-size:var(--fs-sm);line-height:1.45;background:var(--surface-2);color:var(--text-2)}
+.pdf-status[data-state='ok']{background:var(--success-bg);color:var(--success)}
+.pdf-status[data-state='err']{background:var(--danger-bg);color:var(--danger)}
+/* 测试中：和弹窗里 .status .run::before 同一个转圈 */
+.pdf-status[data-state='running']{display:flex;gap:8px}
+.pdf-status[data-state='running']::before{content:'';flex:none;width:14px;height:14px;margin-top:2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:opt-spin .8s linear infinite}
+.pdf-status:empty{display:none}
+@keyframes opt-spin{to{transform:rotate(360deg)}}
+
+/* 站点开关：桌面两列，窄屏一列（14 个站点的纵向滚动减半） */
+.sites{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sites li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);min-height:44px;padding:6px var(--sp-5);border-top:1px solid var(--border);font-size:var(--fs-md)}
+.sites li label{min-width:0;overflow-wrap:anywhere}
+.sites li:nth-child(even){border-left:1px solid var(--border)}
+@media (max-width:600px){.sites{grid-template-columns:minmax(0,1fr)}.sites li:nth-child(even){border-left:0}}
 .sp .grp .sites-planned{padding-top:var(--sp-3);padding-bottom:var(--sp-5);border-top:1px solid var(--border)}
 .sites-planned:empty{display:none}
 
-.saved{color:var(--success);min-height:18px}
-.saved:empty{display:none}
+/* 「已保存」：固定在视口底部居中的小提示，页面滚到哪里都看得见（原来在 1600px 高页面的最底部）。
+   空的时候只是透明、仍在无障碍树里，role=status 才能播报 */
+.sp-ft .saved{position:fixed;left:0;right:0;bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px));z-index:50;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 2 * var(--sp-4));margin:0 auto;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-full);background:var(--surface);color:var(--success);box-shadow:var(--shadow-2);font-size:var(--fs-sm);font-weight:500;line-height:1.4;pointer-events:none}
+.sp-ft .saved::before{content:'✓';font-weight:700}
+.sp-ft .saved:not(:empty){animation:opt-toast .18s var(--ease)}
+.sp-ft .saved:empty{opacity:0;padding:0;border-color:transparent;box-shadow:none}
+.sp-ft .saved:empty::before{content:none}
+@keyframes opt-toast{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pdf-status[data-state='running']::before,.sp-ft .saved:not(:empty){animation:none}}
 
-
-/* WCAG 2.5.8：「获取 Token」链接的点击区至少 24×24（它在 12px 的说明文字里，原来只有 18px 高） */
-#pdfKeyLink{display:inline-flex;align-items:center;min-height:24px;min-width:24px;padding:0 2px;vertical-align:middle}
+/* WCAG 2.5.8：两个「获取 Key」链接的点击区至少 24×24（它们在 13px 的说明文字里，原来只有 18px 高） */
+#pdfKeyLink,#elsevierKeyLink{display:inline-flex;align-items:center;min-height:24px;min-width:24px;padding:0 2px;vertical-align:middle}

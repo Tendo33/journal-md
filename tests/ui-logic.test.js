@@ -99,9 +99,10 @@ describe('describeResult', () => {
   });
 });
 
-test('fix2b-2: options CSS gives #pdfKeyLink a 24px minimum target (WCAG 2.5.8)', () => {
+test('fix2b-2: options CSS gives #pdfKeyLink and #elsevierKeyLink a 24px minimum target (WCAG 2.5.8)', () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/options/options.css'), 'utf8');
-  const rule = css.match(/#pdfKeyLink\{([^}]*)\}/);
+  // 两个「获取 Key」链接共用一条规则：选择器列表里必须同时有两个 id
+  const rule = css.match(/#pdfKeyLink\s*,\s*#elsevierKeyLink\s*\{([^}]*)\}/);
   expect(rule).not.toBeNull();
   expect(rule[1]).toMatch(/min-height:24px/);
   expect(rule[1]).toMatch(/min-width:24px/);

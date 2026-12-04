@@ -92,6 +92,15 @@ function renderPdf() {
   $('pdfKeyLink').href = provider.keyUrl;
 }
 
+// 密码框的显示 / 隐藏：按钮名称固定（「显示密钥」），当前是否在显示由 aria-pressed 表达
+function onSecretToggle(e) {
+  const btn = e.currentTarget;
+  const input = $(btn.dataset.secretFor);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(show));
+}
+
 function elsevierStatus(text, state = '') {
   const el = $('elsevier-status');
   el.dataset.state = state;
@@ -99,17 +108,18 @@ function elsevierStatus(text, state = '') {
   if (text) requestAnimationFrame(() => { el.textContent = text; });
 }
 
+// data-state 只用 options.css 里有样式的三个值：ok / err / running（之前写成 done / failed，样式匹配不上，一直是灰色）
 async function onElsevierTest() {
   const key = $('elsevierKey').value.trim();
-  if (!key) return elsevierStatus(t(lang, 'optElsevierNoKey'), 'failed');
+  if (!key) return elsevierStatus(t(lang, 'optElsevierNoKey'), 'err');
   await savePublisherKeys({ elsevier: key });
   elsevierStatus(t(lang, 'optPdfTesting'), 'running');
   let r;
   try { r = await chrome.runtime.sendMessage({ type: MSG.ELSEVIER_TEST, key }); } catch (_) { r = { ok: false, reason: 'network' }; }
-  if (r && r.ok) return elsevierStatus(t(lang, 'optElsevierOk'), 'done');
+  if (r && r.ok) return elsevierStatus(t(lang, 'optElsevierOk'), 'ok');
   const key2 = `optElsevierErr_${(r && r.reason) || 'network'}`;
   const text = t(lang, key2);
-  return elsevierStatus(text === key2 ? t(lang, 'optElsevierErr_network') : text, 'failed');
+  return elsevierStatus(text === key2 ? t(lang, 'optElsevierErr_network') : text, 'err');
 }
 
 // 换后端只是保存选择：两个后端的域名都在安装时授予，不再申请权限（Simon 2026-10-30 18:06）
@@ -125,7 +135,7 @@ async function onPdfTest() {
   const id = pdfSettings.provider;
   const token = $('pdfToken').value.trim();
   if (!token) { pdfStatus(t(lang, 'optPdfNeedToken'), 'err'); return; }
-  pdfStatus(t(lang, 'optPdfTesting'));
+  pdfStatus(t(lang, 'optPdfTesting'), 'running');
   let r;
   try {
     r = await chrome.runtime.sendMessage({ type: MSG.PDF_TEST, provider: id, token });
@@ -186,6 +196,7 @@ async function main() {
     elsevierTimer = setTimeout(async () => { await savePublisherKeys({ elsevier: $('elsevierKey').value }); announceSaved(); }, 400);
   });
   $('elsevierTest').addEventListener('click', onElsevierTest);
+  document.querySelectorAll('[data-secret-for]').forEach((b) => b.addEventListener('click', onSecretToggle));
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.settings && changes.settings.newValue) $('showFab').checked = changes.settings.newValue.showFab !== false;

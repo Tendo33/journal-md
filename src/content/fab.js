@@ -37,7 +37,7 @@ const CSS = `
   --shadow-pop: 0 12px 32px -8px rgba(17, 18, 22, .22), 0 2px 6px -2px rgba(17, 18, 22, .08); }
 @media (prefers-color-scheme: dark) {
   .wrap { --brand: #14b8a6; --brand-hover: #2dd4bf; --brand-press: #0d9488; --brand-on: #06142b; --success: #4ade80; --danger: #f87171; --focus: #79c0ff;
-    --surface: #1b1d22; --text: #e8eaed; --text-2: #a1a7b3; --border: #33373e; --state-hover: rgb(255 255 255 / .06);
+    --surface: #141518; --text: #ecedf0; --text-2: #a4aab5; --border: #2b2d33; --state-hover: rgb(255 255 255 / .06);
     --ball-shadow: 0 4px 12px rgba(0, 0, 0, .5); --ball-shadow-hover: 0 12px 32px rgba(0, 0, 0, .6); --shadow-pop: 0 8px 24px rgba(0, 0, 0, .5); }
 }
 .fab { position: relative; box-sizing: border-box; width: 44px; height: 44px; border-radius: 50%; border: 0; margin: 0; padding: 0; display: grid; place-items: center;

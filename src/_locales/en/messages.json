@@ -174,7 +174,7 @@
     "message": "Some equations only exist as images and were kept as image links."
   },
   "err_unsupported_page": {
-    "message": "Open an article on PMC, Europe PMC, PubMed, Springer/BMC, Nature, Frontiers, MDPI, PLOS or eLife."
+    "message": "Open an article on PMC, Europe PMC, PubMed, Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis or ScienceDirect."
   },
   "err_site_planned": {
     "message": "{site} is not supported yet; it is planned for a later version."
@@ -282,7 +282,7 @@
     "message": "Version {version}"
   },
   "optPrivacy": {
-    "message": "Articles are converted in your browser. Only when you export or copy can the extension ask Europe PMC (EMBL-EBI) for the open-access full text, sending only the PMCID or DOI, never cookies or the page address. Opening the popup sends nothing. PDF parsing sends the PDF link and your key only when you click Parse PDF; see PDF parsing above."
+    "message": "Articles are converted in your browser; the project runs no server. Only when you export, copy or parse can the extension contact: Europe PMC (EMBL-EBI) for open-access full text, sending only the PMCID or DOI; Unpaywall and bioRxiv / medRxiv when a page shows just the abstract, sending only the DOI (plus the contact address Unpaywall requires); and, if you added an Elsevier API key, api.elsevier.com for Elsevier articles, sending the DOI or PII and your key. Requests carry no cookies and no page address. Opening the popup sends nothing. Quick PDF parse stays on the page. Parse PDF sends the PDF (or its link) and your key only to the service you chose, only when you click it; see PDF parsing above."
   },
   "btnClose": {
     "message": "Close"
@@ -571,5 +571,11 @@
   },
   "optSitesPlanned": {
     "message": "Coming in a later version: {sites}."
+  },
+  "popupPdfSection": {
+    "message": "PDF fallback"
+  },
+  "optShowSecret": {
+    "message": "Show key"
   }
 }

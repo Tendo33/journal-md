@@ -66,7 +66,8 @@ export async function runFastPdf(req) {
   const filename = buildFilename(meta, settings.filenameTemplate).replace(/\.md$/, ' (PDF).md');
   const dl = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD, markdown, filename });
   if (!dl || !dl.ok) return { ok: false, error: 'download_failed' };
-  return { ok: true, filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn };
+  // downloadId 一路带回弹窗，快速解析保存后也能给「在文件夹中显示」
+  return { ok: true, filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn, downloadId: dl.id ?? null };
 }
 
 if (!globalThis.__journalMdPdfFastLoaded) {

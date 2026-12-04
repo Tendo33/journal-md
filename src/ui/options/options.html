@@ -89,7 +89,10 @@
       <div class="it it-col">
         <label for="pdfToken" id="pdfToken-label" class="lbl"></label>
         <div class="token-row">
-          <input id="pdfToken" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="pdfToken-help pdf-status">
+          <div class="secret">
+            <input id="pdfToken" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="pdfToken-help pdf-status">
+            <button id="pdfTokenToggle" type="button" class="eye" aria-pressed="false" data-secret-for="pdfToken" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+          </div>
           <button id="pdfTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
         </div>
         <small id="pdfToken-help" class="help"><span data-i18n="optPdfTokenHelp"></span> <a id="pdfKeyLink" href="#" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></small>
@@ -103,7 +106,10 @@
       <div class="it it-col">
         <label for="elsevierKey" class="lbl" data-i18n="optElsevierKey"></label>
         <div class="token-row">
-          <input id="elsevierKey" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="elsevierKey-help elsevier-status">
+          <div class="secret">
+            <input id="elsevierKey" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="elsevierKey-help elsevier-status">
+            <button id="elsevierKeyToggle" type="button" class="eye" aria-pressed="false" data-secret-for="elsevierKey" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+          </div>
           <button id="elsevierTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
         </div>
         <small id="elsevierKey-help" class="help"><span data-i18n="optElsevierKeyHelp"></span> <a id="elsevierKeyLink" href="https://dev.elsevier.com/apikey/manage" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></small>

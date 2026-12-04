@@ -46,10 +46,12 @@
         <button id="zip" type="button" class="btn btn-secondary" data-i18n="btnZip" data-i18n-title="btnZipTitle"></button>
       </div>
 
-      <div id="pdf-row" class="pdf-row" hidden>
+      <div id="pdf-row" class="pdf-row" role="group" aria-labelledby="pdf-row-label" hidden>
+        <p id="pdf-row-label" class="pdf-label" data-i18n="popupPdfSection"></p>
         <button id="pdf-fast" type="button" class="btn btn-secondary" data-i18n="btnPdfFast" data-i18n-title="btnPdfFastTitle" hidden></button>
         <button id="pdf" type="button" class="btn btn-secondary"></button>
         <p id="pdf-status" class="pdf-status" role="status" aria-live="polite"></p>
+        <button id="pdf-open" type="button" class="btn btn-secondary" data-i18n="btnOpenFile" hidden></button>
       </div>
 
       <div id="status" class="status" role="status" aria-live="polite"></div>

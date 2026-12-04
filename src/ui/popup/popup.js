@@ -65,7 +65,18 @@ function setStatus(lines) {
         if (text) p.append(document.createElement('br'));
         p.append(b);
       }
-      el.append(p);
+      // 带 grouped 的行（只有摘要时获取全文的途径）收进同一个 .note-group
+      if (/\bgrouped\b/.test(cls || '')) {
+        let box = el.lastElementChild;
+        if (!box || !box.classList.contains('note-group')) {
+          box = document.createElement('div');
+          box.className = 'note-group';
+          el.append(box);
+        }
+        box.append(p);
+      } else {
+        el.append(p);
+      }
     }
   });
 }
@@ -133,6 +144,14 @@ function setPdfStatus(task) {
   if (text) requestAnimationFrame(() => { el.textContent = text; });
 }
 
+/** 快速解析保存后：和导出一样给「在文件夹中显示」（downloadId 由 pdf-fast.js 带回） */
+function setPdfOpen(downloadId) {
+  const b = $('pdf-open');
+  const can = downloadId != null && !!chrome.downloads && !!chrome.downloads.show;
+  b.onclick = can ? () => chrome.downloads.show(downloadId) : null;
+  b.hidden = !can;
+}
+
 async function setupPdf() {
   pdfSettings = await loadPdfSettings();
   const pdf = pageInfo && pageInfo.pdf;
@@ -161,6 +180,7 @@ async function setupPdf() {
 async function startFastPdf() {
   if ($('pdf-fast').getAttribute('aria-disabled') === 'true') return;
   $('pdf-fast').setAttribute('aria-disabled', 'true');
+  setPdfOpen(null);
   setPdfStatus({ state: 'fast' });
   let r;
   try {
@@ -171,6 +191,7 @@ async function startFastPdf() {
   }
   $('pdf-fast').removeAttribute('aria-disabled');
   setPdfStatus(r && r.ok ? { state: 'fast_done', ...r } : { state: 'fast_failed', error: (r && r.error) || 'pdf_parse' });
+  setPdfOpen(r && r.ok ? r.downloadId : null);
 }
 
 /** pdfUrl：别处免费版本的 PDF（默认解析本页的 PDF） */
@@ -178,6 +199,7 @@ async function startPdf(pdfUrl) {
   const pdf = typeof pdfUrl === 'string' ? { url: pdfUrl, license: '' } : pageInfo.pdf;
   show('pdf-row', true);
   $('pdf').setAttribute('aria-disabled', 'true');
+  setPdfOpen(null);
   setPdfStatus({ state: 'checking', provider: pdfSettings.provider });
   let r;
   try {
@@ -222,6 +244,10 @@ function abstractOnlyLines(result, action) {
     lines.push({ text: t(lang, 'abstractOnlyElsevierKey'), cls: 'note' });
   }
   for (const n of notes.filter((x) => x.code === 'elsevier_fallback')) lines.push({ text: describeResult({ ok: true, notices: [n] }, lang, action).notes[0], cls: 'note' });
+  // 开头的错误条和最后的「仍导出摘要」按钮之外，获取全文的几条途径收进同一个 .note-group（setStatus 按 grouped 归组）
+  for (const l of lines.slice(1)) l.cls = `${l.cls} grouped`;
+  const titleLine = lines.find((l) => l.text === t(lang, 'openVersionsTitle'));
+  if (titleLine) titleLine.cls += ' note-title';
   lines.push({ cls: 'note', button: { label: t(lang, 'btnExportAbstract'), onClick: () => run(action, true) } });
   return lines;
 }
