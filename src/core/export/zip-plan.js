@@ -72,7 +72,13 @@ export function assetAlternates(ir) {
 
 /** 下载失败的图片：把正文里的本地路径换回原网址 */
 export function restoreRemoteImages(markdown, failed) {
-  let md = markdown;
-  for (const { url, path } of failed) md = md.split(`](${path})`).join(`](${url.replace(/[()\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)})`).split(`src="${path}"`).join(`src="${url}"`);
-  return md;
+  if (!failed.length) return markdown;
+  const urls = new Map(failed.map(({ path, url }) => [path, url]));
+  return markdown.replace(/\]\((images\/[^)\s]+)\)|src="(images\/[^"]+)"/g, (match, link, src) => {
+    const url = urls.get(link || src);
+    if (url === undefined) return match;
+    if (src) return `src="${url}"`;
+    const escaped = url.replace(/[()\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+    return `](${escaped})`;
+  });
 }

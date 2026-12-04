@@ -105,6 +105,7 @@ export function preferPageImages(ir, dom) {
 function finish(ir, settings, notices, now, format = 'md') {
   // ZIP：图片链接先写成包内路径（images/…），由调用方下载图片并打包
   const plan = format === 'zip' && settings.includeImages ? planAssets(ir) : null;
+  const alternates = plan ? assetAlternates(ir) : null;
   const markdown = renderMarkdown(ir, { includeImages: settings.includeImages, now, rewriteAsset: plan ? (src) => plan.get(src) : null });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
@@ -116,7 +117,7 @@ function finish(ir, settings, notices, now, format = 'md') {
     abstractOnly: !!ir.meta.abstractOnly,
     notices,
     meta: { title: ir.meta.title, doi: ir.meta.doi, pmid: ir.meta.pmid, pmcid: ir.meta.pmcid, license: ir.meta.license, pdfUrl: ir.meta.pdfUrl || '' },
-    ...(plan ? { assets: [...plan].map(([url, path]) => ({ url, path, alts: assetAlternates(ir).get(url) || [] })) } : {}),
+    ...(plan ? { assets: [...plan].map(([url, path]) => ({ url, path, alts: alternates.get(url) || [] })) } : {}),
   };
 }
 
@@ -176,19 +177,20 @@ export function domAssetResolver(doc, url) {
   };
 }
 
-/**
- * 站点标了 serverHtml 时，用本页服务器 HTML 解析出的文档（有正文才用）；否则、或请求失败时用当前 DOM
- */
-async function serverDocument(det, doc, url, services) {
-  if (!det.site.serverHtml || !services.fetchPageHtml || typeof DOMParser === 'undefined') return doc;
-  const res = await callService(services.fetchPageHtml, url.split('#')[0]);
-  if (!res.ok || !res.html) return doc;
-  try {
-    const parsed = new DOMParser().parseFromString(res.html, 'text/html');
-    return hasBody(DOM_ADAPTERS[det.site.id](parsed, url, det.ids)) ? parsed : doc;
-  } catch (_) {
-    return doc;
+/** Reuse the article extraction that confirms the server DOM has a body. */
+async function extractPage(det, doc, url, services) {
+  const extract = (page) => DOM_ADAPTERS[det.site.id](page, url, det.ids);
+  if (det.site.serverHtml && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
+    const res = await callService(services.fetchPageHtml, url.split('#')[0]);
+    if (res.ok && res.html) {
+      try {
+        const parsed = new DOMParser().parseFromString(res.html, 'text/html');
+        const ir = extract(parsed);
+        if (hasBody(ir)) return { doc: parsed, ir };
+      } catch (_) { /* The current page remains available. */ }
+    }
   }
+  return { doc, ir: extract(doc) };
 }
 
 async function callService(fn, ...args) {
@@ -329,9 +331,9 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   if (!det.isArticle) return fail(ERR.NOT_ARTICLE);
 
   const notices = [];
-  const pageDoc = await serverDocument(det, doc, url, services);
-  const dom = DOM_ADAPTERS[det.site.id](pageDoc, url, det.ids);
-  doc = pageDoc;
+  const page = await extractPage(det, doc, url, services);
+  const dom = page.ir;
+  doc = page.doc;
   // 单页应用换了文章、DOM 还没更新时，URL 里的 ID 和页面上的对不上：不导出旧文章（审查 N-D）
   if (staleDom(det.ids, dom.meta)) return fail(ERR.PAGE_CHANGED);
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
