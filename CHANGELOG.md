@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04
+
+### Fixed
+
+- Preserve exported `.md` and `.zip` filenames in Chrome / Edge via a local offscreen Blob download page when other installed extensions listen to `downloads.onDeterminingFilename` (preventing fallback to `download.md` / `下载.md`).
+- Fix status state colors and polish options/popup layout.
+
+### Changed
+
+- Reuse article extraction results and index ZIP assets for faster exports; update 14-site copy.
+
 ## [1.3.1] - 2026-11-29
 
 ### Fixed
