@@ -1,108 +1,47 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-  <img alt="Journal to Markdown" src="docs/assets/hero-light.svg" width="100%">
-</picture>
+<img src="docs/assets/hero.webp" alt="Journal to Markdown" width="100%" />
 
-<br/>
+<br />
 
-<p><strong>Save the journal article you are reading as clean Markdown in one click—with TeX math, tables, figure captions, and footnoted references intact.</strong></p>
+<h3>Save the journal article you are reading as clean Markdown in one click—with TeX math, tables, figure captions, and footnoted references intact.</h3>
 
 <p>
-  <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/github/v/release/Tendo33/journal-md?style=flat-square&label=Release&labelColor=18181B&color=0F766E&logo=github&logoColor=E4E4E7" alt="GitHub Release" /></a>
-  <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/badge/Chrome-121%2B-27272A?style=flat-square&labelColor=18181B&logo=googlechrome&logoColor=E4E4E7" alt="Chrome 121+" /></a>
-  <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/badge/Firefox-140%2B-27272A?style=flat-square&labelColor=18181B&logo=firefoxbrowser&logoColor=E4E4E7" alt="Firefox 140+" /></a>
-  <a href="src/manifest.json"><img src="https://img.shields.io/badge/Manifest-V3-27272A?style=flat-square&labelColor=18181B" alt="Manifest V3" /></a>
-  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Zero%20Server-27272A?style=flat-square&labelColor=18181B" alt="Privacy Zero Server" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-27272A?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+  <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/github/v/release/Tendo33/journal-md?style=flat&label=Release&labelColor=0D1117&color=14B8A6&logo=github&logoColor=E5E7EB" alt="GitHub Release" /></a>
+  <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/badge/Browsers-Chrome%20121%2B%20%C2%B7%20Firefox%20140%2B-1F2937?style=flat&labelColor=0D1117" alt="Chrome 121+ & Firefox 140+" /></a>
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Zero%20Server-1F2937?style=flat&labelColor=0D1117" alt="Privacy Zero Server" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>
 </p>
 
 <p>
-  <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
-  <a href="#capabilities">Capabilities</a> &nbsp;&middot;&nbsp;
-  <a href="#preview">Preview</a> &nbsp;&middot;&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#gallery">Gallery</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#reference">Reference</a>
 </p>
 
-<sub><a href="README.md">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></sub>
+<sub><a href="README.md">简体中文</a> &nbsp;/&nbsp; <strong>English</strong></sub>
+
+<br />
+<br />
+
+<img src="docs/assets/showcase.webp" alt="Journal to Markdown Showcase" width="100%" />
+
+<sub>Toolbar popup and bottom-right M↓ button on a PubMed Central article page (includes English and Chinese UI with automatic light and dark mode)</sub>
 
 </div>
 
-> [!NOTE]
-> **The "to Markdown" Series**: [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) · [Zhihu to Markdown](https://github.com/Tendo33/zhihu-md) · **Journal to Markdown** — three browser extensions sharing one interface and export workflow across arXiv preprints, Zhihu, and journal full text.
-
 ---
 
-## Preview
+## Highlights
 
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
-  <img src="docs/screenshots/hero-light.png" width="860" alt="The extension popup and the M↓ button on a PMC article page">
-</picture>
-
-<sub>Toolbar popup and bottom-right M↓ button on a PubMed Central article page</sub>
-
-</div>
-
-<br/>
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/page-entry.png" alt="The M↓ button and its menu at the bottom right of an article page" />
-      <br/>
-      <sub><strong>M↓ page button &amp; menu</strong> — download .md, bundle ZIP, or copy Markdown</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/markdown-output.png" alt="The exported Markdown file" />
-      <br/>
-      <sub><strong>Exported Markdown</strong> — YAML front matter, math, tables, and footnoted citations</sub>
-    </td>
-  </tr>
-</table>
-
----
-
-## Capabilities
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>01 · Structured Full Text Across 14 Publishers</h3>
-      Supports PMC, Europe PMC, PubMed, Springer / BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor &amp; Francis, and ScienceDirect—preferring Europe PMC JATS, Frontiers XML, or the Elsevier API and falling back cleanly to the page DOM.
-    </td>
-    <td width="50%" valign="top">
-      <h3>02 · Academic Front Matter &amp; Structure</h3>
-      Writes YAML front matter (<code>title</code>, <code>authors</code>, <code>journal</code>, <code>year</code>, <code>doi</code>, <code>pmid</code>, <code>pmcid</code>, <code>license</code>, <code>url</code>, <code>source_route</code>, <code>exported</code>), TeX math (<code>$...$</code> / <code>$$...$$</code>), GFM or merged-cell HTML tables, <code>[^n]</code> footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>03 · Legal Open-Access Discovery</h3>
-      On abstract-only pages, queries <strong>Unpaywall</strong> and <strong>bioRxiv / medRxiv</strong> by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export <code>abstract_only</code>). Shadow libraries such as Sci-Hub or LibGen are never used.
-    </td>
-    <td width="50%" valign="top">
-      <h3>04 · Local pdf.js Quick Parse + Optional OCR</h3>
-      When an article has a PDF, "Quick PDF parse" converts its text layer locally via <code>pdf.js</code> in seconds (columns, headings, hyphenation, captions, references)—<strong>sent to no service, no key needed</strong>. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>05 · Image ZIP &amp; Reveal in Folder</h3>
-      Downloads <code>article.md</code> + <code>images/</code> with local image links, fetching cross-site restricted figures (<code>media.springernature.com</code> and PLOS storage) in the background. After saving, the popup offers one-click "Show in folder" to reveal the file immediately.
-    </td>
-    <td width="50%" valign="top">
-      <h3>06 · Four Entry Points, Cross-Browser &amp; Bilingual</h3>
-      Accessible keyboard/screen-reader <strong>M↓ button</strong>, toolbar popup, right-click menu, and <code>Alt+Shift+J</code> shortcut. Works on Chrome 121+ and Firefox 140+ with English/Chinese UI and automatic dark mode.
-    </td>
-  </tr>
-</table>
+- **Structured Full Text Across 14 Publishers** — Supports PMC, Europe PMC, PubMed, Springer / BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis, and ScienceDirect—preferring Europe PMC JATS, Frontiers XML, or the Elsevier API and falling back cleanly to the page DOM.
+- **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
+- **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
+- **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Quick PDF parse" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
+- **Image ZIP & Reveal in Folder** — Downloads `article.md` + `images/` with local image links, fetching cross-site restricted figures (`media.springernature.com` and PLOS storage) in the background. After saving, the popup offers one-click "Show in folder" to reveal the file immediately.
+- **Four Entry Points, Cross-Browser & Bilingual** — Accessible keyboard/screen-reader **M↓ button**, toolbar popup, right-click menu, and `Alt+Shift+J` shortcut. Works on Chrome 121+ and Firefox 140+ with English/Chinese UI and automatic dark mode.
 
 ### Supported Sites
 
@@ -141,10 +80,6 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 2. Click the **M↓** button at the bottom right and choose **Download .md**, or click the toolbar icon and choose **Export Markdown**.
 3. Choose **Download ZIP** to keep images locally, or **Copy Markdown** to paste into Obsidian, Zotero, or an AI assistant.
 
-<table>
-  <tr>
-    <td width="64%" valign="top">
-
 | Entry point | What it does |
 | --- | --- |
 | **Page button** | **M↓** at the bottom right of article pages: Download .md, Download ZIP, Copy; hide from its menu or Settings |
@@ -152,17 +87,41 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |
 
-    </td>
-    <td width="36%" align="center" valign="middle">
-      <img src="docs/screenshots/popup.png" width="300" alt="Toolbar popup" />
-      <br/>
-      <sub>Toolbar popup &amp; article metadata</sub>
-    </td>
-  </tr>
-</table>
-
 > [!TIP]
 > When an article only exposes a PDF, try **Quick PDF parse** first—it runs locally via `pdf.js` in seconds with no API key required. Use PaddleOCR or MinerU when dealing with scanned PDFs or complex formulas and tables.
+
+---
+
+## Gallery
+
+<div align="center">
+
+<img src="docs/screenshots/page-entry.png" alt="The M↓ button and its menu at the bottom right of an article page" width="820" />
+
+<sub><strong>M↓ page button &amp; menu</strong> — download .md, bundle an image ZIP, or copy Markdown straight from the article page</sub>
+
+<br />
+<br />
+
+<img src="docs/screenshots/markdown-output.png" alt="The exported Markdown file" width="820" />
+
+<sub><strong>Exported Markdown</strong> — YAML front matter, TeX math, tables, figure captions, and DOI-linked footnotes preserved</sub>
+
+<br />
+<br />
+
+<img src="docs/screenshots/popup.png" alt="Toolbar popup" width="360" />
+
+<sub><strong>Toolbar popup</strong> — publisher detection, DOI / PMCID / PMID metadata, full-text route, and export actions</sub>
+
+<br />
+<br />
+
+<img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
+
+<sub><strong>Settings page</strong> — filename template, structured full-text routing, Elsevier / PDF parsing keys, and site toggles</sub>
+
+</div>
 
 ---
 
@@ -171,7 +130,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 Whichever entry point starts an export, the pipeline checks for structured full text first, falls back to the current page DOM, and only then looks up legal free versions or PDF parsing:
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F3F4F6', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
     A["Journal Article Page (M↓ / Popup / Menu / Shortcut)"] --> B{"Preferred Full Text"}
     B -->|Europe PMC| C["Fetch JATS XML by PMCID or DOI"]
@@ -190,69 +149,27 @@ flowchart LR
     J -->|ZIP| L["article.md + images/"]
     J -->|Copy| M["System Clipboard"]
 
-    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
-    classDef accent fill:#0F766E,stroke:#0F766E,color:#FFFFFF,stroke-width:1.2px
+    classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
+    classDef accent fill:#14B8A6,stroke:#14B8A6,color:#0D1117,stroke-width:1.2px
     class A,B,C,D,E,F,H,I,J,K,L,M surface
     class G accent
 ```
 
 > [!IMPORTANT]
-> **Zero-server, on-demand requests**: Nothing is requested when a page loads or the popup opens. On export, the extension asks Europe PMC for open-access full text (sending only a PMCID or DOI—no cookies, no page URL), and queries Unpaywall / bioRxiv / medRxiv by DOI only on abstract-only pages. Cloud PDF parsing occurs only when you supply a key and click Parse. See Privacy Details below and [PRIVACY.md](./PRIVACY.md).
+> **Zero-server, on-demand requests**: Nothing is requested when a page loads or the popup opens. On export, the extension asks Europe PMC for open-access full text (sending only a PMCID or DOI—no cookies, no page URL), and queries Unpaywall / bioRxiv / medRxiv by DOI only on abstract-only pages. Cloud PDF parsing occurs only when you supply a key and click Parse. See Privacy & Permissions below and [PRIVACY.md](./PRIVACY.md).
 
 ---
 
 ## Reference
 
-<details>
-<summary><strong>Settings Reference</strong></summary>
-
-<br/>
-
-<div align="center">
-  <img src="docs/screenshots/settings.png" width="720" alt="Settings page" />
-</div>
-
-<br/>
-
-| Setting | What it does | Default |
-| --- | --- | --- |
-| Filename template | Use `{title}` `{year}` `{journal}` `{firstAuthor}` `{doi}` `{pmid}` `{pmcid}` | `{title} ({year})` |
-| Include images | When off, only figure captions are kept | On |
-| Show the Markdown button on article pages | The M↓ button at the bottom right | On |
-| Prefer structured full text | Try Europe PMC JATS first (Frontiers: its own XML); fall back to the page on failure or timeout | On |
-| Look up free versions when abstract only | Query Unpaywall and bioRxiv / medRxiv by DOI (the DOI is the only thing sent) | On |
-| Elsevier API key | With a key, Elsevier articles (ScienceDirect, Cell, The Lancet, DOIs starting `10.1016/`, including when opened on PubMed) that show only an abstract are fetched as structured full text from the Elsevier API; Elsevier judges your subscription by your network. Request one free at the [Elsevier developer portal](https://dev.elsevier.com/apikey/manage). Stored in this browser only and sent only to `api.elsevier.com` | Not set |
-| Language | Follow browser / 中文 / English | Follow browser |
-| PDF parsing | Choose PaddleOCR (default) or MinerU, enter and test a key; keys stay in this browser (`chrome.storage.local`) | PaddleOCR, no key |
-| Sites | Turn off sites you don't want to export from | All on |
-
-Changes save automatically.
-
-</details>
-
-<details>
-<summary><strong>Permissions &amp; Privacy</strong></summary>
+### Privacy & Permissions
 
 - All permissions are granted at install; the extension never asks for one while you use it. See [docs/permissions.md](./docs/permissions.md) for what each permission is for, and [docs/store-listing.md](./docs/store-listing.md) for the store copy.
 - Nothing is requested when a page loads or the popup opens. On export the extension asks Europe PMC for open-access full text, sending only a PMCID or DOI (no cookies, no page address); when only an abstract is visible, it looks up Unpaywall and bioRxiv / medRxiv by DOI.
 - Cloud PDF parsing happens only when you have entered a key and click Parse, sending straight to the one provider you chose without asking again. With PaddleOCR, the extension downloads the PDF in your browser (using your network and sign-in) and uploads the file so subscribed articles can be parsed too (falling back to the link if download fails); MinerU always receives the link only. Only parse PDFs you are allowed to share with a third party.
 - Full policy in [PRIVACY.md](./PRIVACY.md).
 
-</details>
-
-<details>
-<summary><strong>Known Limitations</strong></summary>
-
-- On Springer Link / Nature pages tables show only their caption and a "full table" link (the table lives on a separate page); with Europe PMC JATS the tables are complete.
-- PLOS's JATS download redirects to a storage host without CORS, and MDPI's XML download sits behind a bot check, so those sites use Europe PMC or the page.
-- eLife folds long figure captions behind "see more"; a page-only export may carry the shortened caption (Europe PMC JATS has the full one).
-- MinerU gets only the PDF link and downloads it itself, so PDFs that need a login or subscription usually fail there; PaddleOCR gets the file downloaded by your browser and does not have this problem (50 MB per file).
-- Local `pdf.js` Quick PDF parse reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
-
-</details>
-
-<details>
-<summary><strong>Development &amp; Packaging</strong></summary>
+### Development & Packaging
 
 Requires Node 22 (see `.nvmrc`).
 
@@ -271,11 +188,41 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 - The PDF parsing core comes from `arxiv-md`; see [vendor/pdf-parse-core/README.md](./vendor/pdf-parse-core/README.md).
 - Releases: pushing a `v*` tag runs the Release workflow, which builds, verifies, and creates the GitHub Release ([.github/workflows/release.yml](./.github/workflows/release.yml)).
 
+<details>
+<summary><strong>Settings Reference</strong></summary>
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| Filename template | Use `{title}` `{year}` `{journal}` `{firstAuthor}` `{doi}` `{pmid}` `{pmcid}` | `{title} ({year})` |
+| Include images | When off, only figure captions are kept | On |
+| Show the Markdown button on article pages | The M↓ button at the bottom right | On |
+| Prefer structured full text | Try Europe PMC JATS first (Frontiers: its own XML); fall back to the page on failure or timeout | On |
+| Look up free versions when abstract only | Query Unpaywall and bioRxiv / medRxiv by DOI (the DOI is the only thing sent) | On |
+| Elsevier API key | With a key, Elsevier articles (ScienceDirect, Cell, The Lancet, DOIs starting `10.1016/`, including when opened on PubMed) that show only an abstract are fetched as structured full text from the Elsevier API; Elsevier judges your subscription by your network. Request one free at the [Elsevier developer portal](https://dev.elsevier.com/apikey/manage). Stored in this browser only and sent only to `api.elsevier.com` | Not set |
+| Language | Follow browser / 中文 / English | Follow browser |
+| PDF parsing | Choose PaddleOCR (default) or MinerU, enter and test a key; keys stay in this browser (`chrome.storage.local`) | PaddleOCR, no key |
+| Sites | Turn off sites you don't want to export from | All on |
+
+Changes save automatically.
+
+</details>
+
+<details>
+<summary><strong>Known Limitations</strong></summary>
+
+- On Springer Link / Nature pages tables show only their caption and a "full table" link (the table lives on a separate page); with Europe PMC JATS the tables are complete.
+- PLOS's JATS download redirects to a storage host without CORS, and MDPI's XML download sits behind a bot check, so those sites use Europe PMC or the page.
+- eLife folds long figure captions behind "see more"; a page-only export may carry the shortened caption (Europe PMC JATS has the full one).
+- MinerU gets only the PDF link and downloads it itself, so PDFs that need a login or subscription usually fail there; PaddleOCR gets the file downloaded by your browser and does not have this problem (50 MB per file).
+- Local `pdf.js` Quick PDF parse reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
+
 </details>
 
 ---
 
 ## The "to Markdown" Series
+
+Three browser extensions sharing one visual language and export workflow across arXiv preprints, Zhihu, and journal full text:
 
 | Extension | Scope | Get it |
 | --- | --- | --- |
