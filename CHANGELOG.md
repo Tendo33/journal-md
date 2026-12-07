@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
+### Added
+
+- **v3 UI Redesign & Apple-Grade Unified Motion System**: Unified `ui-v3.css` design language with manual Light / Dark / System theme switcher, popup quick bar (Images, Obsidian, one-click Copy BibTeX) and Recent Exports list, two-column settings navigation, tactile press/spring-release physics, sliding segmented indicators, origin-anchored FAB menu reveal, interruptible toast transitions, and refined `prefers-reduced-motion` support.
+- **Agent / MCP Local Bridge & Direct Vault Save**: Zero extra browser permissions via loopback `ws://127.0.0.1` + 32-hex pairing token for Claude Code / Cursor / Claude Desktop; starting `mcp/bin.js` with `--vault-dir` (`JOURNAL_MD_VAULT_DIR` / `TO_MD_VAULT_DIR`) unlocks one-click "Save to Vault" in the popup writing Markdown + uncompressed `images/` directly into the allowlisted Vault directory.
+- **Output Customization & Zotero / BibTeX Workflow**: Custom filename templates with `{citekey}`, `{year}`, `{author}`, `{title}`, `{doi}` placeholders, Obsidian YAML Front Matter with custom tags, and optional appended `@article` BibTeX citations.
+
+### Changed
+
+- **40× Faster JATS XML Engine & O(N) WebSocket Framing**: Replaced $O(N^2)$ `getElementsByTagName('*')` scans in `dom-utils.js` with iterative zero-allocation traversal, removed redundant `cloneNode(true)` mutations in `jats.js`, and introduced a strict single-pass `FastXmlDOMParser` in `mcp/jats-converter.js` (with full `xmlns` resolution and automatic JSDOM fallback for internal DTD `<!ENTITY>` declarations), cutting 200 KB JATS conversion from ~233 ms to ~5.8 ms with byte-identical output. Upgraded `mcp/ws-frame.js` to an $O(N)$ zero-copy chunk queue + 32-bit word XOR (~89× faster on 8 MB payloads).
+- Removed dead legacy `tokens.css` and deduplicated shared animation rules into `ui-v3.css`.
+
+### Fixed
+
+- Fixed narrow popup / options layout overflow on 320px–360px viewports, non-blocking recent export recording, and `prefers-reduced-motion` spinner overrides.
+
 ## [1.3.2] - 2026-12-04
 
 ### Fixed
