@@ -765,7 +765,7 @@
     "message": "Write Markdown & images directly to {dir} via local bridge"
   },
   "statusVaultSaving": {
-    "message": "Saving directly to Vault…"
+    "message": "Saving to Vault…"
   },
   "statusVaultSaved": {
     "message": "Saved to Vault: {path}"

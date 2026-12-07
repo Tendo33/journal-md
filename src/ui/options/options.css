@@ -138,16 +138,10 @@ body.opt-body {
   display: none;
   flex-direction: column;
   gap: 16px;
-  animation: jmd-panel-in var(--dur) var(--ease);
 }
 
 .panel.is-active {
   display: flex;
-}
-
-@keyframes jmd-panel-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
 }
 
 .panel-hd {
@@ -709,12 +703,12 @@ body.opt-body {
 }
 
 .saved::before { content: '✓'; font-weight: 700; }
-.saved:not(:empty) { animation: opt-toast 0.18s var(--ease); }
-.saved:empty { opacity: 0; padding: 0; border-color: transparent; box-shadow: none; }
+.saved:not(:empty) { animation: opt-toast var(--dur) var(--ease-spring); }
+.saved:empty { opacity: 0; transform: translateY(var(--motion-lift)) scale(var(--motion-pop-scale)); border-color: transparent; box-shadow: none; }
 .saved:empty::before { content: none; }
 
 @keyframes opt-toast {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(var(--motion-lift)) scale(var(--motion-pop-scale)); }
   to { opacity: 1; transform: none; }
 }
 

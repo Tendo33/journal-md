@@ -20,7 +20,7 @@ export function floatGraphic(node) {
   if (inAlt) return inAlt;
   return findAll(node, 'graphic').find((g) => {
     for (let p = g.parentNode; p && p !== node; p = p.parentNode) {
-      if (['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table'].includes(ln(p))) return false;
+      if (FLOAT_GRAPHIC_SKIP.has(ln(p))) return false;
     }
     return true;
   }) || null;
@@ -28,6 +28,8 @@ export function floatGraphic(node) {
 
 const CITATION_TAGS = ['element-citation', 'mixed-citation', 'citation', 'nlm-citation'];
 const SKIP_ABSTRACT_TYPES = new Set(['graphical', 'teaser', 'author-highlights', 'precis', 'editor-summary', 'web-summary', 'toc']);
+const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
+const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
 export function parseJatsXml(xmlText, DOMParserImpl = globalThis.DOMParser) {
@@ -62,6 +64,7 @@ class JatsParser {
     this.floatBoxes = new Map();
     this.placedBoxes = new Set();
     this.counter = 0;
+    this.skipCitationMeta = false;
   }
 
   uid(prefix) {
@@ -80,6 +83,7 @@ class JatsParser {
     if (node.nodeType === 3) return [{ t: 'text', v: node.nodeValue }];
     if (node.nodeType !== 1) return [];
     const tag = ln(node);
+    if (this.skipCitationMeta && (tag === 'pub-id' || tag === 'comment')) return [];
     switch (tag) {
     case 'italic': case 'i': case 'em':
       return [{ t: 'em', c: this.inlines(node) }];
@@ -212,7 +216,7 @@ class JatsParser {
     };
     for (const node of Array.from(p.childNodes || [])) {
       const tag = node.nodeType === 1 ? ln(node) : '';
-      if (['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material'].includes(tag)) {
+      if (BLOCK_IN_P_TAGS.has(tag)) {
         flush();
         blocks.push(...this.blockNode(node));
       } else {
@@ -221,12 +225,14 @@ class JatsParser {
     }
     flush();
     // floats-group 里的 boxed-text 放到第一次引用它的段落后面（QA JM-06）
-    for (const x of findAll(p, 'xref')) {
-      for (const rid of attr(x, 'rid').split(/\s+/)) {
-        const box = this.floatBoxes.get(rid);
-        if (box && !this.placedBoxes.has(rid)) {
-          this.placedBoxes.add(rid);
-          blocks.push(...this.blockNode(box));
+    if (this.floatBoxes.size > 0) {
+      for (const x of findAll(p, 'xref')) {
+        for (const rid of attr(x, 'rid').split(/\s+/)) {
+          const box = this.floatBoxes.get(rid);
+          if (box && !this.placedBoxes.has(rid)) {
+            this.placedBoxes.add(rid);
+            blocks.push(...this.blockNode(box));
+          }
         }
       }
     }
@@ -245,6 +251,7 @@ class JatsParser {
     }
     if (node.nodeType !== 1) return [];
     const tag = ln(node);
+    if (this.skipCitationMeta && (tag === 'pub-id' || tag === 'comment')) return [];
     switch (tag) {
     case 'p': case 'statement-p':
       return this.paragraphBlocks(node);
@@ -563,9 +570,16 @@ class JatsParser {
   }
 
   affText(aff) {
-    const clone = aff.cloneNode(true);
-    kids(clone, 'label').forEach((l) => l.parentNode.removeChild(l));
-    return textOf(clone).replace(/^[,;\s]+/, '');
+    let raw = '';
+    for (let n = aff.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1) {
+        if (ln(n) === 'label') continue;
+        raw += n.textContent || '';
+      } else if (n.nodeType === 3 || n.nodeType === 4) {
+        raw += n.nodeValue || '';
+      }
+    }
+    return raw.replace(/\s+/g, ' ').trim().replace(/^[,;\s]+/, '');
   }
 
   abstract(am) {
@@ -658,7 +672,10 @@ class JatsParser {
     for (const k of kids(back)) {
       const tag = ln(k);
       if (tag === 'ref-list') this.refList(k);
-      else if (tag === 'ack') this.ir.back.acknowledgements.push(...this.section(k).blocks, ...this.section(k).children.flatMap((c) => this.flattenSection(c)));
+      else if (tag === 'ack') {
+        const s = this.section(k);
+        this.ir.back.acknowledgements.push(...s.blocks, ...s.children.flatMap((c) => this.flattenSection(c)));
+      }
       else if (tag === 'fn-group') this.fnGroup(k);
       else if (tag === 'sec' || tag === 'notes' || tag === 'app' || tag === 'glossary') this.backSec(k);
       else if (tag === 'app-group') kids(k, 'app').forEach((a) => this.backSec(a));
@@ -721,9 +738,14 @@ class JatsParser {
     // 有的出版商（如 Springer Nature）在 mixed-citation 里只放结构化元素、没有标点；按 element-citation 拼（QA JM-03）
     const looseText = Array.from(cit.childNodes).some((n) => n.nodeType === 3 && /[^\s]/.test(n.nodeValue));
     if (!looseText && kids(cit, 'person-group', 'article-title', 'source', 'year').length >= 2) return this.elementCitation(cit);
-    const clone = cit.cloneNode(true);
-    findAll(clone, 'pub-id', 'comment').forEach((n) => n.parentNode && n.parentNode.removeChild(n));
-    const inl = trimInlines(this.inlines(clone));
+    const prevSkip = this.skipCitationMeta;
+    this.skipCitationMeta = true;
+    let inl;
+    try {
+      inl = trimInlines(this.inlines(cit));
+    } finally {
+      this.skipCitationMeta = prevSkip;
+    }
     const last = inl[inl.length - 1];
     // 去掉 pub-id 删除后留下的「doi: .」之类尾巴，但保留引文自己的句号
     if (last && last.t === 'text') last.v = last.v.replace(/[\s;,]*\b(doi:?|pmid:?|\[pubmed\]|pubmed)[\s.;,:]*$/i, '').replace(/[\s;,]+$/, '');

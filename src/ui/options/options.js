@@ -437,7 +437,9 @@ async function main() {
     try {
       await navigator.clipboard.writeText(val);
       announceSaved(t(lang, 'optMcpCopied'));
-    } catch (_) { /* ignore */ }
+    } catch (_) {
+      announceSaved(t(lang, 'err_clipboard_failed'));
+    }
   });
   $('mcp-copy-config').addEventListener('click', async () => {
     const text = $('mcp-config-json').textContent || '';
@@ -445,7 +447,9 @@ async function main() {
     try {
       await navigator.clipboard.writeText(text);
       announceSaved(t(lang, 'optMcpCopied'));
-    } catch (_) { /* ignore */ }
+    } catch (_) {
+      announceSaved(t(lang, 'err_clipboard_failed'));
+    }
   });
   $('mcp-reconnect-btn').addEventListener('click', () => {
     if (!chrome.runtime || !chrome.runtime.sendMessage) return;
@@ -458,10 +462,36 @@ async function main() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.settings && changes.settings.newValue) $('showFab').checked = changes.settings.newValue.showFab !== false;
   });
+  const syncSegmented = initSegmentedIndicators();
   document.querySelectorAll('input[name="language"]').forEach((r) => r.addEventListener('change', async () => {
     await update({ language: r.value });
     render();
+    syncSegmented();
   }));
+  syncSegmented();
+}
+
+function initSegmentedIndicators() {
+  const groups = Array.from(document.querySelectorAll('.segmented'));
+  const syncGroup = (group) => {
+    const checked = group.querySelector('input:checked');
+    const label = checked && checked.closest('label');
+    if (!label || !label.offsetWidth) return;
+    group.style.setProperty('--seg-x', `${label.offsetLeft}px`);
+    group.style.setProperty('--seg-w', `${label.offsetWidth}px`);
+    group.classList.add('has-indicator');
+  };
+  const syncAll = () => groups.forEach(syncGroup);
+  groups.forEach((group) => {
+    group.addEventListener('change', () => syncGroup(group));
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => syncGroup(group)).observe(group);
+    }
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncAll).catch(() => {});
+  }
+  return syncAll;
 }
 
 main();

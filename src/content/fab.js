@@ -30,6 +30,7 @@ export function fabLabels(lang) {
 const CSS = `
 :host { all: initial; }
 .wrap { position: fixed; right: 24px; bottom: var(--jmd-bottom, 24px); z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  transition: bottom 210ms cubic-bezier(0.22, 1, 0.36, 1);
   font: 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --brand: #0f766e; --brand-hover: #0d625b; --brand-press: #0a4f4a; --brand-on: #ffffff; --success: #0d7a3e; --danger: #b91c1c; --focus: #0f766e;
   --surface: #ffffff; --text: #0f172a; --text-2: #475569; --border: #e4e6ec; --state-hover: rgba(15, 23, 42, 0.05);
@@ -42,29 +43,33 @@ const CSS = `
 }
 .fab { position: relative; box-sizing: border-box; width: 44px; height: 44px; border-radius: 50%; border: 0; margin: 0; padding: 0; display: grid; place-items: center;
   background: var(--brand); color: var(--brand-on); cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: 0; user-select: none;
-  box-shadow: var(--ball-shadow); transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+  box-shadow: var(--ball-shadow); transition: transform 210ms cubic-bezier(0.34, 1.35, 0.64, 1), background-color 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 210ms cubic-bezier(0.22, 1, 0.36, 1); }
+.fab::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .fab:hover { transform: translateY(-2px); background: var(--brand-hover); box-shadow: var(--ball-shadow-hover); }
-.fab:active { transform: translateY(0); background: var(--brand-press); box-shadow: 0 2px 8px color-mix(in oklab, var(--brand) 30%, transparent); transition-duration: .1s; }
+.fab:active { transform: translateY(0) scale(0.96); background: var(--brand-press); box-shadow: 0 2px 8px color-mix(in oklab, var(--brand) 30%, transparent); transition-duration: 75ms; transition-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
 .fab:focus { outline: none; }
 .fab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .fab .ring { position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; pointer-events: none; }
-.fab.run .ring { border-color: var(--brand) transparent transparent transparent; animation: spin 1s linear infinite; }
+.fab.run .ring { border-color: var(--brand) transparent transparent transparent; animation: spin 750ms linear infinite; }
 .fab.run { cursor: progress; }
 .fab.ok { background: var(--success); color: var(--brand-on); }
 .fab.err { background: var(--danger); color: var(--brand-on); }
 .fab svg { width: 18px; height: 18px; }
 .menu { box-sizing: border-box; min-width: 200px; margin: 0; padding: 5px; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
-  box-shadow: var(--shadow-pop); }
+  box-shadow: var(--shadow-pop); transform-origin: bottom right; }
+.menu:not([hidden]) { animation: jmd-menu-in 190ms cubic-bezier(0.34, 1.32, 0.64, 1); }
 .menu[hidden] { display: none; }
 .item { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 32px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
-  font-family: inherit; font-size: 14px; line-height: 1.5; color: var(--text); transition: background-color 120ms cubic-bezier(.2,0,0,1); }
+  font-family: inherit; font-size: 14px; line-height: 1.5; color: var(--text); transition: background-color 130ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.34, 1.45, 0.64, 1); }
 .item:hover { background: var(--state-hover); }
+.item:active { transform: scale(0.98); transition-duration: 75ms; }
 .item:focus { outline: none; }
 .item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .item.quiet { color: var(--text-2); }
 .sep { height: 1px; margin: 5px 10px; background: var(--border); }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .fab, .item { transition: none; } .fab:hover { transform: none; } .fab.run .ring { animation: none; border-color: var(--brand); } }
+@keyframes jmd-menu-in { from { opacity: 0; transform: translateY(6px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wrap, .fab, .item { transition: none; } .fab:hover, .fab:active, .item:active { transform: none; } .menu:not([hidden]) { animation: none; } .fab.run .ring { animation: none; border-color: var(--brand); } }
 @media print { .wrap { display: none; } }
 `;
 
