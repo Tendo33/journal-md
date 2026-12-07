@@ -150,12 +150,18 @@ describe('action runner: every failure is visible (QA JM-M2-02)', () => {
   });
 
   test('pageNotice builds an alert in a shadow root', () => {
-    const { pageNotice } = require('@/background/run-action');
-    global.document = new (require('jsdom').JSDOM)('<body></body>').window.document;
-    pageNotice('Hello');
-    const host = document.getElementById('journal-md-notice-host');
-    expect(host.shadowRoot.querySelector('[role=alert]').textContent).toBe('Hello');
-    delete global.document;
+    jest.useFakeTimers();
+    try {
+      const { pageNotice } = require('@/background/run-action');
+      global.document = new (require('jsdom').JSDOM)('<body></body>').window.document;
+      pageNotice('Hello');
+      const host = document.getElementById('journal-md-notice-host');
+      expect(host.shadowRoot.querySelector('[role=alert]').textContent).toBe('Hello');
+      jest.runOnlyPendingTimers();
+    } finally {
+      delete global.document;
+      jest.useRealTimers();
+    }
   });
 });
 

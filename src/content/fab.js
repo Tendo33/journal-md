@@ -30,7 +30,7 @@ export function fabLabels(lang) {
 const CSS = `
 :host { all: initial; }
 .wrap { position: fixed; right: 24px; bottom: var(--jmd-bottom, 24px); z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  font: 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --brand: #0f766e; --brand-hover: #0d625b; --brand-press: #0a4f4a; --brand-on: #ffffff; --success: #0d7a3e; --danger: #b91c1c; --focus: #0f766e;
   --surface: #ffffff; --text: #0f172a; --text-2: #475569; --border: #e4e6ec; --state-hover: rgba(15, 23, 42, 0.05);
   --ball-shadow: 0 4px 12px rgba(0, 0, 0, .12); --ball-shadow-hover: 0 12px 32px rgba(0, 0, 0, .2), 0 4px 12px rgba(0, 0, 0, .1);

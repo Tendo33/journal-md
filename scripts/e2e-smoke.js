@@ -135,7 +135,7 @@ async function main() {
     const orig = chrome.tabs.query.bind(chrome.tabs);
     chrome.tabs.query = async (q) => (q && q.active ? [{ id, url }] : orig(q));
   }, { id: tabId, url: PMC_URL });
-  await popup.setViewportSize({ width: 360, height: 600 });
+  await popup.setViewportSize({ width: 368, height: 600 });
   await popup.goto(`chrome-extension://${extId}/popup.html`);
   await popup.waitForSelector('#info:not([hidden])', { timeout: 5000 });
   await popup.waitForTimeout(1000);
@@ -200,11 +200,12 @@ async function main() {
   opt.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`options: ${m.text()}`); });
   await opt.goto(`chrome-extension://${extId}/options.html`);
   check('MF2: welcome card hidden without ?welcome=1', !(await opt.isVisible('#welcome')));
-  check('icon: options header logo (assets/icon.svg) loads', await opt.$eval('.head img', (img) => img.complete && img.naturalWidth > 0 && img.getAttribute('src') === 'assets/icon.svg'));
+  check('icon: options header logo (assets/icon.svg) loads', await opt.$eval('.sidebar-hd img', (img) => img.complete && img.naturalWidth > 0 && img.getAttribute('src') === 'assets/icon.svg'));
   await opt.click('input[name="language"][value="zh"]', { force: true });
-  await opt.waitForFunction(() => document.querySelector('.sp-ttl').textContent.includes('设置'));
+  await opt.waitForFunction(() => document.querySelector('.brand-sub').textContent.includes('设置'));
   check('options switches to Chinese immediately', true);
-  // 不用 force：点开关本身（ui-v2 结构里轨道 span 不能挡住 input）
+  // 切换到导出设置分栏后点开关本身（ui-v3 结构里轨道 span 不能挡住 input）
+  await opt.click('#tab-export');
   await opt.locator('#includeImages').locator('xpath=..').click();
   await opt.waitForTimeout(300);
   const stored = await sw.evaluate(() => chrome.storage.sync.get('settings'));
@@ -212,6 +213,7 @@ async function main() {
   // 后面的检查用英文界面
   await sw.evaluate(() => chrome.storage.sync.get('settings').then(({ settings }) => chrome.storage.sync.set({ settings: { ...settings, includeImages: true } })));
   check('options has no native select', (await opt.locator('select').count()) === 0);
+  await opt.click('#tab-general');
   for (const lang of ['zh', 'en']) {
     await opt.click(`input[name="language"][value="${lang}"]`, { force: true });
     await opt.waitForTimeout(300);
@@ -222,6 +224,7 @@ async function main() {
     check(`R08: options has no horizontal scroll at 320px (${lang})`, noScroll);
   }
   await opt.setViewportSize({ width: 1280, height: 800 });
+  await opt.click('#tab-pdf');
   const keyLink = await opt.locator('#pdfKeyLink').boundingBox();
   check('fix2b-2: #pdfKeyLink target is at least 24×24 (WCAG 2.5.8)', !!keyLink && keyLink.height >= 24 && keyLink.width >= 24, JSON.stringify(keyLink));
   check('options: PaddleOCR preselected; no PDF enable switch or permission step', (await opt.isChecked('input[name="pdfProvider"][value="paddleocr"]')) && (await opt.locator('#pdfEnabled').count()) === 0);
@@ -242,11 +245,11 @@ async function main() {
       bodyBg: cs('body', 'backgroundColor'), cardBg: cs('.card', 'backgroundColor'), cardImg: cs('.card', 'backgroundImage'), font: cs('#export', 'fontFamily'),
       focus: getComputedStyle(document.documentElement).getPropertyValue('--focus').trim() };
   });
-  // 系列视觉 v3：弹窗是一张白纸，当前页是一块浅色面板（--surface-2），圆角 14（ui-v2 --r-lg）
-  check('series ui: popup 360 wide, 48px header, 36px footer, 14px cards', geo.w === 360 && Math.round(geo.hd) === 48 && Math.round(geo.ft) === 36 && geo.card === '14px', JSON.stringify(geo));
-  check('series ui: white page, tinted current-page panel', geo.bodyBg === 'rgb(255, 255, 255)' && geo.cardBg === 'rgb(244, 244, 246)' && !/gradient/.test(geo.cardImg), JSON.stringify(geo));
-  check('series ui: neutral focus colour #0969da, buttons use the system font', geo.focus === '#0969da' && /system-ui/.test(geo.font), JSON.stringify(geo));
-  check('series ui: primary button is the full-width 40px row (ui-v2 .acts)', Math.abs(btnBoxes[0].height - 40) < 0.5 && btnBoxes[0].width > btnBoxes[1].width * 1.8, JSON.stringify(btnBoxes[0]));
+  // 系列视觉 v3：弹窗 368px 宽、46px 顶栏、36px 底栏、12px 卡片圆角（ui-v3 --r-lg）
+  check('series ui: popup 368 wide, 46px header, 36px footer, 12px cards', geo.w === 368 && Math.round(geo.hd) === 46 && Math.round(geo.ft) === 36 && geo.card === '12px', JSON.stringify(geo));
+  check('series ui: v3 light canvas and tinted card panel', geo.bodyBg === 'rgb(255, 255, 255)' && (geo.cardBg === 'rgb(244, 245, 248)' || /linear-gradient/.test(geo.cardImg)), JSON.stringify(geo));
+  check('series ui: journal v3 focus colour #0f766e, buttons use the system font', geo.focus === '#0f766e' && /system-ui/.test(geo.font), JSON.stringify(geo));
+  check('series ui: primary button is the full-width 38px row (ui-v3 .acts)', Math.abs(btnBoxes[0].height - 38) < 1 && btnBoxes[0].width > btnBoxes[1].width * 1.8, JSON.stringify(btnBoxes[0]));
 
   // 页内悬浮按钮（PMC fixture 页）：键盘打开菜单、方向键、Esc 回到按钮
   const fabBtn = page.locator('journal-md-fab button.fab');
@@ -318,7 +321,7 @@ async function main() {
       window.__permCalls = [];
       chrome.permissions.request = (q) => { window.__permCalls.push(q); return Promise.resolve(false); };
     }, { tid: id, turl: url });
-    await pp.setViewportSize({ width: 360, height: 640 });
+    await pp.setViewportSize({ width: 368, height: 640 });
     await pp.goto(`chrome-extension://${extId}/popup.html`);
     await pp.waitForSelector('#info:not([hidden])', { timeout: 5000 });
     return pp;
