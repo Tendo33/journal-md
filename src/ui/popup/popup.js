@@ -322,20 +322,19 @@ async function run(action, allowAbstract = false) {
     const abs = (result.notices || []).find((n) => n.code === 'abstract_only');
     if (abs && abs.fullTextUrl) lines[lines.length - 1].href = abs.fullTextUrl;
     // 与 arxiv-md / zhihu-md 一致：保存后给出「打开文件」，不用自己去下载目录里翻
-    if (result.saved) {
-      await recordRecentExport({
-        title: (pageInfo && pageInfo.title) || result.filename,
-        filename: result.filename,
-        downloadId: result.downloadId != null ? result.downloadId : null,
-      });
-      renderRecent();
-    }
     if (result.saved && result.downloadId != null && chrome.downloads && chrome.downloads.show) {
       const downloadId = result.downloadId;
       lines.push({ cls: 'note', button: { label: t(lang, 'btnOpenFile'), onClick: () => chrome.downloads.show(downloadId) } });
     }
   }
   setStatus(lines);
+  if (result && result.ok && result.saved) {
+    recordRecentExport({
+      title: (pageInfo && pageInfo.title) || result.filename,
+      filename: result.filename,
+      downloadId: result.downloadId != null ? result.downloadId : null,
+    }).then(renderRecent).catch(() => {});
+  }
   buttons.forEach((b) => b.removeAttribute('aria-disabled'));
   $('actions').removeAttribute('aria-busy');
   busy = false;

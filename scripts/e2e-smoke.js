@@ -345,11 +345,15 @@ async function main() {
   const zipBefore = (await sw.evaluate(() => chrome.downloads.search({}))).filter((d) => /application\/zip/.test(d.mime || d.url || '')).length;
   await zp.click('#zip');
   await zp.waitForSelector('#status .ok, #status .err', { timeout: 15000 }).catch(() => {});
-  await zp.waitForTimeout(500);
+  let zipAfter = [];
+  for (let i = 0; i < 15; i += 1) {
+    await zp.waitForTimeout(200);
+    zipAfter = (await sw.evaluate(() => chrome.downloads.search({}))).filter((d) => d.state === 'complete' && /application\/zip/.test(d.mime || d.url || ''));
+    if (zipAfter.length >= zipBefore + 1) break;
+  }
   const permCalls = await zp.evaluate(() => window.__permCalls);
   check('fix2c: Nature ZIP — nothing called permissions.request', permCalls.length === 0, JSON.stringify(permCalls));
   const zpStatus = await zp.textContent('#status');
-  const zipAfter = (await sw.evaluate(() => chrome.downloads.search({}))).filter((d) => d.state === 'complete' && /application\/zip/.test(d.mime || d.url || ''));
   check('ZIP images unavailable: ZIP still saved, notice names the host, no permission wording', zipAfter.length === zipBefore + 1 && /\.zip/.test(zpStatus) && /could not be downloaded from media\.springernature\.com|downloading from media\.springernature\.com failed|没能从 media\.springernature\.com 下载|从 media\.springernature\.com 下载失败/.test(zpStatus) && !/permission|授权/.test(zpStatus), zpStatus);
   // downloads.search 不按时间排序：取最新开始的那一个
   const newestZip = zipAfter.slice().sort((x, y) => String(x.startTime).localeCompare(String(y.startTime))).pop();
