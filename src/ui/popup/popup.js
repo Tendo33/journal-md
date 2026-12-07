@@ -291,14 +291,79 @@ function abstractOnlyLines(result, action) {
   for (const l of lines.slice(1)) l.cls = `${l.cls} grouped`;
   const titleLine = lines.find((l) => l.text === t(lang, 'openVersionsTitle'));
   if (titleLine) titleLine.cls += ' note-title';
-  lines.push({ cls: 'note', button: { label: t(lang, 'btnExportAbstract'), onClick: () => run(action, true) } });
+  lines.push({ cls: 'note', button: { label: t(lang, 'btnExportAbstract'), onClick: () => (action === 'vault' ? runVaultSave(true) : run(action, true)) } });
   return lines;
+}
+
+async function runVaultSave(allowAbstract = false) {
+  if (busy) return;
+  busy = true;
+  const buttons = [$('export'), $('copy'), $('zip'), $('vault')].filter(Boolean);
+  buttons.forEach((b) => b.setAttribute('aria-disabled', 'true'));
+  $('actions').setAttribute('aria-busy', 'true');
+  setStatus([{ text: t(lang, 'statusVaultSaving'), cls: 'alert info run' }]);
+  let result;
+  try {
+    const settings = await loadSettings();
+    result = await sendToTab({
+      type: MSG.EXPORT,
+      action: ACTIONS.NONE,
+      allowAbstract,
+      downloadImages: Boolean(settings.includeImages),
+    });
+    if (result && result.ok) {
+      const res = await chrome.runtime.sendMessage({
+        action: 'mcpSaveToVault',
+        payload: {
+          filename: result.filename,
+          content: result.markdown,
+          images: Array.isArray(result.images) ? result.images : [],
+          imageDir: 'images',
+          overwrite: false,
+        },
+      });
+      if (!res || !res.ok) {
+        result = { ok: false, error: 'vault_save_failed', detail: res && res.error };
+      } else {
+        result = { ...result, vaultSaved: true, vaultResult: res.result };
+      }
+    }
+  } catch (e) {
+    result = { ok: false, error: 'vault_save_failed', detail: e && e.message };
+  }
+  let lines;
+  if (result && !result.ok && result.error === 'abstract_only') {
+    lines = abstractOnlyLines(result, 'vault');
+  } else if (result && result.ok && result.vaultSaved) {
+    const info = result.vaultResult || {};
+    const target = info.vaultDirName && info.relativePath
+      ? `${info.vaultDirName}/${info.relativePath}`
+      : (info.relativePath || result.filename);
+    lines = [{ text: t(lang, 'statusVaultSaved', { path: target }), cls: 'alert ok' }];
+    if (info.savedImages > 0) {
+      lines.push({ text: t(lang, 'statusVaultImages', { count: info.savedImages }), cls: 'note' });
+    }
+    recordRecentExport({
+      title: (pageInfo && pageInfo.title) || result.filename,
+      filename: target,
+      downloadId: null,
+    }).then(renderRecent).catch(() => {});
+  } else if (result && result.error === 'vault_save_failed') {
+    lines = [{ text: t(lang, 'statusVaultFailed', { error: result.detail || '' }), cls: 'alert err' }];
+  } else {
+    const text = describeResult(result, lang, ACTIONS.DOWNLOAD);
+    lines = [{ text: text.status, cls: 'alert err' }];
+  }
+  setStatus(lines);
+  buttons.forEach((b) => b.removeAttribute('aria-disabled'));
+  $('actions').removeAttribute('aria-busy');
+  busy = false;
 }
 
 async function run(action, allowAbstract = false) {
   if (busy) return;
   busy = true;
-  const buttons = [$('export'), $('copy'), $('zip')];
+  const buttons = [$('export'), $('copy'), $('zip'), $('vault')].filter(Boolean);
   buttons.forEach((b) => b.setAttribute('aria-disabled', 'true'));
   $('actions').setAttribute('aria-busy', 'true');
   setStatus([{ text: t(lang, 'statusWorking'), cls: 'alert info run' }]);
@@ -353,6 +418,14 @@ function renderMcpPill(status) {
   else title = t(lang, 'mcpStateDisabled');
   pill.title = title;
   pill.setAttribute('aria-label', title);
+  const vaultBtn = $('vault');
+  if (vaultBtn) {
+    const vaultReady = st === 'connected' && Boolean(status && status.vaultEnabled);
+    vaultBtn.hidden = !vaultReady;
+    if (vaultReady && status.vaultDirName) {
+      vaultBtn.title = t(lang, 'btnSaveVaultTitle', { dir: status.vaultDirName });
+    }
+  }
 }
 
 function pollMcpStatus() {
@@ -435,6 +508,7 @@ async function main() {
   $('export').addEventListener('click', () => run(ACTIONS.DOWNLOAD));
   $('copy').addEventListener('click', () => run(ACTIONS.COPY));
   $('zip').addEventListener('click', () => run(ACTIONS.ZIP));
+  if ($('vault')) $('vault').addEventListener('click', () => runVaultSave(false));
   $('pdf').addEventListener('click', onPdfClick);
   $('pdf-fast').addEventListener('click', startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;

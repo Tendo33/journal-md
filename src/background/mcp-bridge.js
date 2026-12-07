@@ -72,10 +72,14 @@ export function createMcpBridge({
   let state = 'disabled'; // 'disabled' | 'connecting' | 'connected' | 'error'
   let lastError = '';
   let connectedAt = null;
+  let vaultEnabled = false;
+  let vaultDirName = '';
   let retryAttempt = 0;
   let reconnectTimer = null;
   let heartbeatTimer = null;
   let stopped = false;
+  let nextClientReqId = 1;
+  const pendingClientReqs = new Map();
 
   const openAndWait = openAndWaitFn || (tabs ? createOpenAndWait({ tabs }) : null);
 
@@ -87,7 +91,17 @@ export function createMcpBridge({
       hasToken: Boolean(config.mcpToken),
       lastError,
       connectedAt,
+      vaultEnabled: state === 'connected' && vaultEnabled,
+      vaultDirName: state === 'connected' && vaultEnabled ? vaultDirName : '',
     };
+  }
+
+  function rejectPendingClientReqs(reason) {
+    for (const [id, entry] of pendingClientReqs) {
+      clearTimeout(entry.timer);
+      entry.reject(new Error(reason));
+      pendingClientReqs.delete(id);
+    }
   }
 
   function clearTimers() {
@@ -115,7 +129,12 @@ export function createMcpBridge({
     }
     state = nextState;
     lastError = errorMsg;
-    if (nextState !== 'connected') connectedAt = null;
+    if (nextState !== 'connected') {
+      connectedAt = null;
+      vaultEnabled = false;
+      vaultDirName = '';
+      rejectPendingClientReqs('Disconnected from local MCP server');
+    }
   }
 
   function scheduleReconnect() {
@@ -351,12 +370,24 @@ export function createMcpBridge({
         state = 'connected';
         lastError = '';
         connectedAt = Date.now();
+        vaultEnabled = Boolean(msg.vaultEnabled);
+        vaultDirName = typeof msg.vaultDirName === 'string' ? msg.vaultDirName : '';
         retryAttempt = 0;
         logger.warn?.('[journal-md] MCP Bridge connected:', wsUrl);
         if (heartbeatTimer) clearInterval(heartbeatTimer);
         heartbeatTimer = setInterval(() => {
           sendJson({ type: 'ping', ts: Date.now() });
         }, heartbeatMs);
+        return;
+      }
+
+      if (msg.type === 'vault_save_result' && msg.id != null) {
+        const entry = pendingClientReqs.get(msg.id);
+        if (!entry) return;
+        clearTimeout(entry.timer);
+        pendingClientReqs.delete(msg.id);
+        if (msg.ok) entry.resolve(msg.result);
+        else entry.reject(new Error(msg.error || 'Failed to save to vault'));
         return;
       }
 
@@ -395,6 +426,9 @@ export function createMcpBridge({
       clearTimers();
       ws = null;
       connectedAt = null;
+      vaultEnabled = false;
+      vaultDirName = '';
+      rejectPendingClientReqs('Disconnected from local MCP server');
       if (!config.mcpEnabled || stopped) {
         state = 'disabled';
         return;
@@ -454,6 +488,38 @@ export function createMcpBridge({
     disconnect('disabled', '');
   }
 
+  function saveToVault(payload, timeoutMs = 30000) {
+    if (state !== 'connected' || !ws || ws.readyState !== 1) {
+      return Promise.reject(new Error('Local MCP server is not connected'));
+    }
+    if (!vaultEnabled) {
+      return Promise.reject(new Error('Direct Vault Save is not enabled on the local MCP server'));
+    }
+    const id = nextClientReqId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pendingClientReqs.delete(id);
+        reject(new Error('Vault save request timed out'));
+      }, timeoutMs);
+      pendingClientReqs.set(id, { resolve, reject, timer });
+      const sent = sendJson({
+        type: 'vault_save',
+        id,
+        filename: payload.filename || 'article.md',
+        content: payload.content || '',
+        images: Array.isArray(payload.images) ? payload.images : [],
+        imageDir: payload.imageDir || 'images',
+        subdir: payload.subdir || '',
+        overwrite: Boolean(payload.overwrite),
+      });
+      if (!sent) {
+        clearTimeout(timer);
+        pendingClientReqs.delete(id);
+        reject(new Error('Failed to send vault save request'));
+      }
+    });
+  }
+
   return {
     start,
     stop,
@@ -462,5 +528,6 @@ export function createMcpBridge({
     applyConfig,
     getStatus,
     handleRpc,
+    saveToVault,
   };
 }

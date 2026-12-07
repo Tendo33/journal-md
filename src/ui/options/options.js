@@ -207,7 +207,10 @@ function renderMcpStatus(status) {
   const port = (status && status.port) || DEFAULT_MCP_PORT;
   if (st === 'connected') {
     titleEl.textContent = t(lang, 'optMcpStateConnected');
-    descEl.textContent = t(lang, 'optMcpStateConnectedDesc', { port });
+    const baseDesc = t(lang, 'optMcpStateConnectedDesc', { port });
+    descEl.textContent = status && status.vaultEnabled && status.vaultDirName
+      ? `${baseDesc} · ${t(lang, 'optMcpVaultLabel', { dir: status.vaultDirName })}`
+      : baseDesc;
   } else if (st === 'connecting') {
     titleEl.textContent = t(lang, 'optMcpStateConnecting');
     descEl.textContent = `ws://127.0.0.1:${port}`;

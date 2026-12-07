@@ -101,6 +101,12 @@ export function handleMessage(message, sender) {
     mcpBridge.connect();
     return Promise.resolve({ ok: true, status: mcpBridge.getStatus() });
   }
+  if (message.action === 'mcpSaveToVault' || message.type === MSG.MCP_SAVE_TO_VAULT) {
+    if (!isExtensionPageSender(sender, chrome.runtime.id)) return null;
+    return mcpBridge.saveToVault(message.payload || {})
+      .then((result) => ({ ok: true, result }))
+      .catch((err) => ({ ok: false, error: (err && err.message) || 'vault_save_failed' }));
+  }
   switch (message.type) {
   case MSG.FETCH_JATS:
     return jats.get(message.pmcid);

@@ -757,5 +757,26 @@
   },
   "popupRecentClear": {
     "message": "Clear"
+  },
+  "btnSaveVault": {
+    "message": "Save to Vault"
+  },
+  "btnSaveVaultTitle": {
+    "message": "Write Markdown & images directly to {dir} via local bridge"
+  },
+  "statusVaultSaving": {
+    "message": "Saving directly to Vault…"
+  },
+  "statusVaultSaved": {
+    "message": "Saved to Vault: {path}"
+  },
+  "statusVaultImages": {
+    "message": "Saved {count} uncompressed image(s) to images/."
+  },
+  "statusVaultFailed": {
+    "message": "Vault save failed: {error}"
+  },
+  "optMcpVaultLabel": {
+    "message": "Vault: {dir}"
   }
 }

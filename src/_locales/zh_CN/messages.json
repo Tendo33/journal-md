@@ -757,5 +757,26 @@
   },
   "popupRecentClear": {
     "message": "清空"
+  },
+  "btnSaveVault": {
+    "message": "直存知识库"
+  },
+  "btnSaveVaultTitle": {
+    "message": "通过本地桥接直接写入 {dir}（含未压缩图片）"
+  },
+  "statusVaultSaving": {
+    "message": "正在直存到知识库…"
+  },
+  "statusVaultSaved": {
+    "message": "已直存到知识库：{path}"
+  },
+  "statusVaultImages": {
+    "message": "已保存 {count} 张未压缩图片到 images/ 目录。"
+  },
+  "statusVaultFailed": {
+    "message": "直存知识库失败：{error}"
+  },
+  "optMcpVaultLabel": {
+    "message": "直存目录：{dir}"
   }
 }

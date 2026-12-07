@@ -287,4 +287,46 @@ describe('Safe local file writer & End-to-End loopback MCP Bridge', () => {
       await wsServer.stop();
     }
   });
+
+  test('Direct Vault Save via WS bridge writes Markdown + images and blocks path traversal', async () => {
+    const token = generateMcpToken();
+    const vaultRoot = path.join(tmpDir, 'MyObsidianVault');
+    const wsServer = createWsBridgeServer({ port: 0, token, vaultDir: vaultRoot, requestTimeoutMs: 5000 });
+    const addr = await wsServer.start();
+    const pngBase64 = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64');
+
+    const extBridge = createMcpBridge({
+      logger: { warn() {} },
+      storage: { local: { get: async () => ({ mcpEnabled: true, mcpPort: addr.port, mcpToken: token }) } },
+      runtime: { getManifest: () => ({ version: '1.3.2' }) },
+      WebSocketImpl: globalThis.WebSocket,
+      heartbeatMs: 60000,
+    });
+
+    try {
+      await extBridge.start();
+      const deadline = Date.now() + 3000;
+      while ((!wsServer.isConnected() || extBridge.getStatus().state !== 'connected') && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(extBridge.getStatus().vaultEnabled).toBe(true);
+      expect(extBridge.getStatus().vaultDirName).toBe('MyObsidianVault');
+
+      const saved = await extBridge.saveToVault({
+        filename: '2026-Lin-Genetics.md',
+        content: '# Genetics Paper\n\n![Fig](images/fig1.png)\n',
+        images: [{ filename: 'fig1.png', base64: pngBase64 }],
+        subdir: '../../Papers/Nature',
+      });
+      expect(saved.vaultDirName).toBe('MyObsidianVault');
+      expect(saved.savedImages).toBe(1);
+      expect(saved.markdownPath.startsWith(vaultRoot + path.sep)).toBe(true);
+      expect(saved.relativePath).toBe(path.join('Papers', 'Nature', '2026-Lin-Genetics.md'));
+      expect(await fs.readFile(saved.markdownPath, 'utf8')).toContain('# Genetics Paper');
+      expect(await fs.readFile(path.join(path.dirname(saved.markdownPath), 'images', 'fig1.png'))).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    } finally {
+      extBridge.stop();
+      await wsServer.stop();
+    }
+  });
 });

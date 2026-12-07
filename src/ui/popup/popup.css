@@ -339,6 +339,22 @@ html, body {
   min-height: 38px;
 }
 
+.acts .btn-vault {
+  grid-column: 1 / -1;
+  color: var(--brand-text);
+  border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
+  background: color-mix(in srgb, var(--brand) 6%, var(--surface));
+}
+
+.acts .btn-vault:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
+}
+
+.acts .btn-vault[hidden] {
+  display: none;
+}
+
 @media (max-width: 367px) {
   html, body { width: 100%; }
 }

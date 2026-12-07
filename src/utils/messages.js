@@ -16,6 +16,7 @@ export const MSG = Object.freeze({
   FETCH_ASSET: 'JMD_FETCH_ASSET', // content → background：页面里被 CORS 拦下的图片，只限已授权的支持站点
   MCP_GET_STATUS: 'JMD_MCP_GET_STATUS', // popup / options → background：读取本地 MCP Bridge 状态
   MCP_RECONNECT: 'JMD_MCP_RECONNECT', // options → background：重新连接本地 MCP Bridge
+  MCP_SAVE_TO_VAULT: 'JMD_MCP_SAVE_TO_VAULT', // popup → background：通过本地 MCP Bridge 直存知识库
 });
 
 export const ACTIONS = Object.freeze({ NONE: 'none', DOWNLOAD: 'download', COPY: 'copy', ZIP: 'zip' });
