@@ -290,17 +290,55 @@ async function run(action, allowAbstract = false) {
   busy = false;
 }
 
+function renderMcpPill(status) {
+  const pill = $('mcp-pill');
+  if (!pill) return;
+  const st = status && status.state ? status.state : 'disabled';
+  pill.dataset.state = st;
+  const port = (status && status.port) || 17391;
+  let title;
+  if (st === 'connected') title = t(lang, 'mcpStateConnected', { port });
+  else if (st === 'connecting') title = t(lang, 'mcpStateConnecting', { port });
+  else if (st === 'error') title = t(lang, 'mcpStateError');
+  else title = t(lang, 'mcpStateDisabled');
+  pill.title = title;
+  pill.setAttribute('aria-label', title);
+}
+
+function pollMcpStatus() {
+  if (!chrome.runtime || !chrome.runtime.sendMessage) return;
+  try {
+    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
+      .then((res) => { if (res && res.status) renderMcpPill(res.status); })
+      .catch(() => {});
+  } catch (_) { /* ignore */ }
+}
+
+function openMcpSettings() {
+  try {
+    const url = chrome.runtime.getURL('options.html#mcp');
+    if (chrome.tabs && chrome.tabs.create) {
+      chrome.tabs.create({ url });
+      return;
+    }
+  } catch (_) { /* fallback below */ }
+  if (chrome.runtime && chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
+}
+
 async function main() {
   const settings = await loadSettings();
   lang = resolveLanguage(settings.language);
   applyI18n(document, lang);
   $('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+  const mcpPill = $('mcp-pill');
+  if (mcpPill) mcpPill.addEventListener('click', openMcpSettings);
   $('export').addEventListener('click', () => run(ACTIONS.DOWNLOAD));
   $('copy').addEventListener('click', () => run(ACTIONS.COPY));
   $('zip').addEventListener('click', () => run(ACTIONS.ZIP));
   $('pdf').addEventListener('click', onPdfClick);
   $('pdf-fast').addEventListener('click', startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;
+  pollMcpStatus();
   chrome.commands.getAll().then((cmds) => {
     $('shortcut-kbd').textContent = exportShortcut(lang, cmds);
     $('shortcuts').title = shortcutText(lang, cmds);

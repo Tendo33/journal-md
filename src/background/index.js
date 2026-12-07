@@ -20,6 +20,7 @@ import { downloadPagePdf } from '../pdf/page-pdf';
 import { saveDeliverable } from '@pdf-core/output/save.js';
 import { requirePaddleOriginRule, installPaddleOriginRuleListeners } from './paddle-origin-rule';
 import { scheduleReloadWhenIdle } from './dnr-reinit';
+import { createMcpBridge } from './mcp-bridge';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
 const blobDownloader = createBlobDownloader({ logger: { warn: log } });
@@ -36,6 +37,13 @@ const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.ru
 const runner = createActionRunner({
   tabs: chrome.tabs, scripting: chrome.scripting, action: chrome.action, log,
   describeError: async (error) => errorText(await getLanguage(), error),
+});
+const mcpBridge = createMcpBridge({
+  logger: { warn: log },
+  tabs: chrome.tabs,
+  scripting: chrome.scripting,
+  storage: chrome.storage,
+  runtime: chrome.runtime,
 });
 
 function downloadPromise(opts) {
@@ -83,6 +91,16 @@ const pdf = createPdfRunner({
 export function handleMessage(message, sender) {
   // 只接受本扩展自己的页面和支持站点上的 content script（审查 N-4）
   if (!message || !isTrustedSender(sender, chrome.runtime.id)) return null;
+  if (message.action === 'mcpGetStatus' || message.type === MSG.MCP_GET_STATUS) {
+    return isExtensionPageSender(sender, chrome.runtime.id)
+      ? Promise.resolve({ ok: true, status: mcpBridge.getStatus() })
+      : null;
+  }
+  if (message.action === 'mcpReconnect' || message.type === MSG.MCP_RECONNECT) {
+    if (!isExtensionPageSender(sender, chrome.runtime.id)) return null;
+    mcpBridge.connect();
+    return Promise.resolve({ ok: true, status: mcpBridge.getStatus() });
+  }
   switch (message.type) {
   case MSG.FETCH_JATS:
     return jats.get(message.pmcid);
@@ -126,8 +144,9 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onStartup.addListener(() => menus.refresh());
 
-// 上一次被打断的 PDF 任务标成失败；有 DNR 权限时装好 PaddleOCR 的去 Origin 规则
+// 上一次被打断的 PDF 任务标成失败；有 DNR 权限时装好 PaddleOCR 的去 Origin 规则；按需启动本地 MCP Bridge（默认关闭）
 pdf.recover().catch(() => {});
+mcpBridge.start().catch(() => {});
 if (chrome.permissions && chrome.permissions.onAdded) installPaddleOriginRuleListeners(chrome);
 
 chrome.storage.onChanged.addListener((changes, area) => {

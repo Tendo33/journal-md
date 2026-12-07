@@ -8,6 +8,8 @@ export const LANGUAGES = ['auto', 'en', 'zh'];
 export const DEFAULT_SETTINGS = Object.freeze({
   language: 'auto',
   filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
+  frontMatterStyle: 'standard',
+  customTags: '',
   includeImages: true,
   preferJats: true,
   // 页面上只有摘要时，按 DOI 查 Unpaywall 和 bioRxiv / medRxiv 有没有合法的免费全文
@@ -23,9 +25,13 @@ export function normalizeSettings(raw) {
     for (const id of SUPPORTED_SITE_IDS) if (typeof r.sites[id] === 'boolean') sites[id] = r.sites[id];
   }
   const tpl = typeof r.filenameTemplate === 'string' ? r.filenameTemplate.trim().slice(0, 200) : '';
+  const fmStyle = r.frontMatterStyle === 'obsidian' ? 'obsidian' : DEFAULT_SETTINGS.frontMatterStyle;
+  const customTags = typeof r.customTags === 'string' ? r.customTags.trim().slice(0, 200) : DEFAULT_SETTINGS.customTags;
   return {
     language: LANGUAGES.includes(r.language) ? r.language : DEFAULT_SETTINGS.language,
     filenameTemplate: tpl || DEFAULT_SETTINGS.filenameTemplate,
+    frontMatterStyle: fmStyle,
+    customTags,
     includeImages: typeof r.includeImages === 'boolean' ? r.includeImages : DEFAULT_SETTINGS.includeImages,
     preferJats: typeof r.preferJats === 'boolean' ? r.preferJats : DEFAULT_SETTINGS.preferJats,
     findOpenVersions: typeof r.findOpenVersions === 'boolean' ? r.findOpenVersions : DEFAULT_SETTINGS.findOpenVersions,

@@ -30,15 +30,15 @@ export function fabLabels(lang) {
 const CSS = `
 :host { all: initial; }
 .wrap { position: fixed; right: 24px; bottom: var(--jmd-bottom, 24px); z-index: 2147483647; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans", sans-serif;
-  --brand: #0f766e; --brand-hover: #0b5f58; --brand-press: #084c46; --brand-on: #ffffff; --success: #0f7a3d; --danger: #b42318; --focus: #0969da;
-  --surface: #ffffff; --text: #17181c; --text-2: #5c6370; --border: #e8e8ec; --state-hover: rgb(17 18 22 / .06);
+  font: 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --brand: #0f766e; --brand-hover: #0d625b; --brand-press: #0a4f4a; --brand-on: #ffffff; --success: #0d7a3e; --danger: #b91c1c; --focus: #0f766e;
+  --surface: #ffffff; --text: #0f172a; --text-2: #475569; --border: #e4e6ec; --state-hover: rgba(15, 23, 42, 0.05);
   --ball-shadow: 0 4px 12px rgba(0, 0, 0, .12); --ball-shadow-hover: 0 12px 32px rgba(0, 0, 0, .2), 0 4px 12px rgba(0, 0, 0, .1);
-  --shadow-pop: 0 12px 32px -8px rgba(17, 18, 22, .22), 0 2px 6px -2px rgba(17, 18, 22, .08); }
+  --shadow-pop: 0 12px 32px -8px rgba(15, 23, 42, .2), 0 2px 6px -2px rgba(15, 23, 42, .08); }
 @media (prefers-color-scheme: dark) {
-  .wrap { --brand: #14b8a6; --brand-hover: #2dd4bf; --brand-press: #0d9488; --brand-on: #06142b; --success: #4ade80; --danger: #f87171; --focus: #79c0ff;
-    --surface: #141518; --text: #ecedf0; --text-2: #a4aab5; --border: #2b2d33; --state-hover: rgb(255 255 255 / .06);
-    --ball-shadow: 0 4px 12px rgba(0, 0, 0, .5); --ball-shadow-hover: 0 12px 32px rgba(0, 0, 0, .6); --shadow-pop: 0 8px 24px rgba(0, 0, 0, .5); }
+  .wrap { --brand: #14b8a6; --brand-hover: #2dd4bf; --brand-press: #0d9488; --brand-on: #041d1c; --success: #4ade80; --danger: #f87171; --focus: #5eead4;
+    --surface: #14171f; --text: #f1f5f9; --text-2: #9aa4b6; --border: #272c3a; --state-hover: rgba(255, 255, 255, 0.06);
+    --ball-shadow: 0 4px 12px rgba(0, 0, 0, .5); --ball-shadow-hover: 0 12px 32px rgba(0, 0, 0, .6); --shadow-pop: 0 10px 28px -8px rgba(0, 0, 0, .65); }
 }
 .fab { position: relative; box-sizing: border-box; width: 44px; height: 44px; border-radius: 50%; border: 0; margin: 0; padding: 0; display: grid; place-items: center;
   background: var(--brand); color: var(--brand-on); cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: 0; user-select: none;

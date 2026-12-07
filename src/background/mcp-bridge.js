@@ -1,0 +1,466 @@
+/**
+ * Local MCP WebSocket Bridge (Extension Side)
+ *
+ * Opt-in only (disabled by default). Connects strictly to ws://127.0.0.1:<port>
+ * with a user-controlled pairing token so local AI agents (via mcp/bin.js) can
+ * ask the authenticated browser extension to read or export supported journal articles.
+ * Requires zero additional browser permissions.
+ */
+
+import { detectSite } from '../core/sites/registry.js';
+import { MSG, ACTIONS } from '../utils/messages.js';
+import {
+  DEFAULT_MCP_PORT,
+  MCP_HEARTBEAT_MS,
+  MCP_STORAGE_DEFAULTS,
+  buildLoopbackWsUrl,
+  normalizeMcpPort,
+} from '../utils/mcp-protocol.js';
+
+const RECONNECT_DELAYS_MS = [2000, 5000, 10000, 20000];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Default helper to open a background tab and wait for initial load completion.
+ */
+export function createOpenAndWait({ tabs = globalThis.chrome?.tabs, timeoutMs = 25000 } = {}) {
+  return async function openAndWait({ url, active = false }) {
+    const created = await tabs.create({ url, active });
+    const tabId = created?.id;
+    if (tabId == null) throw new Error('Failed to open background tab');
+    if (created.status === 'complete') return { id: tabId, timedOut: false };
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (timedOut) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { tabs.onUpdated?.removeListener(onUpdated); } catch { /* ignore */ }
+        try { tabs.onRemoved?.removeListener(onRemoved); } catch { /* ignore */ }
+        resolve({ id: tabId, timedOut });
+      };
+      const onUpdated = (id, changeInfo) => {
+        if (id === tabId && changeInfo.status === 'complete') done(false);
+      };
+      const onRemoved = (id) => {
+        if (id === tabId) done(true);
+      };
+      const timer = setTimeout(() => done(true), timeoutMs);
+      tabs.onUpdated?.addListener(onUpdated);
+      tabs.onRemoved?.addListener(onRemoved);
+    });
+  };
+}
+
+/**
+ * Create the extension-side MCP bridge controller.
+ * All external APIs are injectable for deterministic Node/Jest testing.
+ */
+export function createMcpBridge({
+  logger = console,
+  tabs = globalThis.chrome?.tabs,
+  scripting = globalThis.chrome?.scripting,
+  storage = globalThis.chrome?.storage,
+  runtime = globalThis.chrome?.runtime,
+  openAndWaitFn,
+  WebSocketImpl = globalThis.WebSocket,
+  heartbeatMs = MCP_HEARTBEAT_MS,
+} = {}) {
+  let config = { ...MCP_STORAGE_DEFAULTS };
+  let ws = null;
+  let state = 'disabled'; // 'disabled' | 'connecting' | 'connected' | 'error'
+  let lastError = '';
+  let connectedAt = null;
+  let retryAttempt = 0;
+  let reconnectTimer = null;
+  let heartbeatTimer = null;
+  let stopped = false;
+
+  const openAndWait = openAndWaitFn || (tabs ? createOpenAndWait({ tabs }) : null);
+
+  function getStatus() {
+    return {
+      enabled: Boolean(config.mcpEnabled),
+      state,
+      port: normalizeMcpPort(config.mcpPort).port,
+      hasToken: Boolean(config.mcpToken),
+      lastError,
+      connectedAt,
+    };
+  }
+
+  function clearTimers() {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  }
+
+  function sendJson(obj) {
+    if (!ws || ws.readyState !== 1) return false;
+    try {
+      ws.send(JSON.stringify(obj));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function disconnect(nextState = 'disabled', errorMsg = '') {
+    clearTimers();
+    if (ws) {
+      const prev = ws;
+      ws = null;
+      try { prev.onopen = prev.onmessage = prev.onclose = prev.onerror = null; } catch { /* ignore */ }
+      try { prev.close(1000, 'disabled'); } catch { /* ignore */ }
+    }
+    state = nextState;
+    lastError = errorMsg;
+    if (nextState !== 'connected') connectedAt = null;
+  }
+
+  function scheduleReconnect() {
+    if (stopped || !config.mcpEnabled || !config.mcpToken) return;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    const delay = RECONNECT_DELAYS_MS[Math.min(retryAttempt, RECONNECT_DELAYS_MS.length - 1)];
+    retryAttempt += 1;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delay);
+  }
+
+  async function sendToTabWithRetry(tabId, message, attempts = 6, delayMs = 450) {
+    let lastErr;
+    let injected = false;
+    for (let i = 0; i < attempts; i += 1) {
+      try {
+        const res = await tabs.sendMessage(tabId, message);
+        if (res && res.ok) return res;
+        if (res && (res.error === 'no_content' || res.error === 'page_changed') && i < attempts - 1) {
+          await sleep(delayMs);
+          continue;
+        }
+        return res;
+      } catch (err) {
+        lastErr = err;
+        if (!injected && scripting && typeof scripting.executeScript === 'function') {
+          injected = true;
+          try {
+            await scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+          } catch { /* ignore injection error and retry */ }
+        }
+        if (i < attempts - 1) await sleep(delayMs);
+      }
+    }
+    throw lastErr || new Error('Could not reach content script');
+  }
+
+  function formatExportResult(res, url, siteName = '') {
+    const meta = res.meta || {};
+    return {
+      filename: res.filename || 'article.md',
+      title: meta.title || '',
+      authors: Array.isArray(meta.authors) ? meta.authors.map((a) => a.name).filter(Boolean) : [],
+      journal: meta.journal || '',
+      year: meta.year || null,
+      doi: meta.doi || '',
+      pmid: meta.pmid || '',
+      pmcid: meta.pmcid || '',
+      route: res.route || '',
+      site: siteName,
+      abstractOnly: Boolean(res.abstractOnly),
+      content: res.markdown || '',
+      imageDir: 'images',
+      images: Array.isArray(res.images) ? res.images : [],
+      failedImages: res.failedImages || 0,
+      keptImages: res.keptImages || 0,
+      notices: Array.isArray(res.notices) ? res.notices : [],
+      url,
+    };
+  }
+
+  async function handleRpc(method, params = {}) {
+    if (method === 'get_active_tab_info') {
+      const [tab] = await tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tab || !tab.url) return { supported: false, url: '', title: '' };
+      const det = detectSite(tab.url);
+      if (!det.supported || !det.isArticle) {
+        return {
+          supported: false,
+          url: tab.url,
+          title: tab.title || '',
+          siteId: det.site ? det.site.id : null,
+          siteName: det.site ? det.site.name : '',
+        };
+      }
+      let info = null;
+      try {
+        const res = await sendToTabWithRetry(tab.id, { type: MSG.INSPECT }, 3, 250);
+        if (res?.ok) info = res;
+      } catch { /* fallback to tab metadata */ }
+      return {
+        supported: true,
+        url: tab.url,
+        siteId: det.site.id,
+        siteName: det.site.name,
+        title: info?.title || tab.title || '',
+        ids: info?.ids || det.ids || {},
+        routes: info?.routes || null,
+      };
+    }
+
+    if (method === 'export_active_tab') {
+      const [tab] = await tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tab || !tab.id || !tab.url) {
+        const err = new Error('No active browser tab found');
+        err.reason = 'no_tab';
+        throw err;
+      }
+      const det = detectSite(tab.url);
+      if (!det.supported || !det.isArticle) {
+        const err = new Error(`Active tab is not a supported journal article page: ${tab.url}`);
+        err.reason = 'unsupported';
+        throw err;
+      }
+      const res = await sendToTabWithRetry(tab.id, {
+        type: MSG.EXPORT,
+        action: ACTIONS.NONE,
+        toast: false,
+        allowAbstract: Boolean(params.allowAbstract),
+        downloadImages: Boolean(params.downloadImages),
+        options: params.options || null,
+      });
+      if (!res || !res.ok) {
+        const err = new Error(res?.error || 'Export failed');
+        err.reason = res?.error || 'export_failed';
+        throw err;
+      }
+      return formatExportResult(res, tab.url, det.site.name);
+    }
+
+    if (method === 'export_url') {
+      const url = String(params.url || '').trim();
+      const det = detectSite(url);
+      if (!det.supported || !det.isArticle) {
+        const err = new Error(`Unsupported journal article URL: ${url}`);
+        err.reason = 'unsupported';
+        throw err;
+      }
+      if (!openAndWait) {
+        throw new Error('openAndWaitFn is not configured');
+      }
+
+      let createdTabId = null;
+      let targetTabId = null;
+      try {
+        const existingTabs = typeof tabs.query === 'function' ? await tabs.query({ url: url.split('#')[0] }) : [];
+        if (existingTabs && existingTabs.length > 0 && existingTabs[0].id != null) {
+          targetTabId = existingTabs[0].id;
+        } else {
+          const opened = await openAndWait({ url, active: false });
+          if (opened?.timedOut) {
+            if (opened.id != null && typeof tabs.remove === 'function') {
+              tabs.remove(opened.id).catch?.(() => {});
+            }
+            const err = new Error('Timed out loading journal article page');
+            err.reason = 'timeout';
+            throw err;
+          }
+          createdTabId = opened.id;
+          targetTabId = opened.id;
+          await sleep(500);
+        }
+
+        const res = await sendToTabWithRetry(targetTabId, {
+          type: MSG.EXPORT,
+          action: ACTIONS.NONE,
+          toast: false,
+          allowAbstract: Boolean(params.allowAbstract),
+          downloadImages: Boolean(params.downloadImages),
+          options: params.options || null,
+        });
+        if (!res || !res.ok) {
+          const err = new Error(res?.error || 'Export failed');
+          err.reason = res?.error || 'export_failed';
+          throw err;
+        }
+        return formatExportResult(res, url, det.site.name);
+      } finally {
+        if (createdTabId != null && typeof tabs.remove === 'function') {
+          try { await tabs.remove(createdTabId); } catch { /* tab may already be closed */ }
+        }
+      }
+    }
+
+    const err = new Error(`Unknown bridge method: ${method}`);
+    err.reason = 'unknown_method';
+    throw err;
+  }
+
+  function connect() {
+    if (stopped || !config.mcpEnabled) {
+      disconnect('disabled', '');
+      return;
+    }
+    if (!config.mcpToken) {
+      disconnect('error', 'Missing pairing token');
+      return;
+    }
+    if (typeof WebSocketImpl !== 'function') {
+      disconnect('error', 'WebSocket unavailable');
+      return;
+    }
+
+    disconnect('connecting', '');
+    const wsUrl = buildLoopbackWsUrl(config.mcpPort || DEFAULT_MCP_PORT);
+    let socket;
+    try {
+      socket = new WebSocketImpl(wsUrl);
+    } catch (err) {
+      state = 'error';
+      lastError = err?.message || 'Failed to open WebSocket';
+      scheduleReconnect();
+      return;
+    }
+    ws = socket;
+
+    socket.onopen = () => {
+      if (ws !== socket) return;
+      const version = (() => {
+        try { return runtime?.getManifest?.().version || '0.0.0'; } catch { return '0.0.0'; }
+      })();
+      sendJson({
+        type: 'hello',
+        token: config.mcpToken,
+        extensionVersion: version,
+        capabilities: ['export_url', 'export_active_tab', 'get_active_tab_info'],
+      });
+    };
+
+    socket.onmessage = (event) => {
+      if (ws !== socket) return;
+      let msg;
+      try {
+        msg = JSON.parse(String(event.data || ''));
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'welcome') {
+        state = 'connected';
+        lastError = '';
+        connectedAt = Date.now();
+        retryAttempt = 0;
+        logger.warn?.('[journal-md] MCP Bridge connected:', wsUrl);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          sendJson({ type: 'ping', ts: Date.now() });
+        }, heartbeatMs);
+        return;
+      }
+
+      if (msg.type === 'ping') {
+        sendJson({ type: 'pong', ts: msg.ts || Date.now() });
+        return;
+      }
+
+      if (msg.type === 'pong') return;
+
+      if (msg.type === 'request' && msg.id != null) {
+        Promise.resolve()
+          .then(() => handleRpc(msg.method, msg.params || {}))
+          .then((result) => {
+            sendJson({ type: 'response', id: msg.id, ok: true, result });
+          })
+          .catch((error) => {
+            sendJson({
+              type: 'response',
+              id: msg.id,
+              ok: false,
+              error: error?.message || 'Bridge RPC failed',
+              reason: error?.reason || 'unknown',
+            });
+          });
+      }
+    };
+
+    socket.onerror = () => {
+      if (ws !== socket) return;
+      lastError = 'Local MCP server not reachable';
+    };
+
+    socket.onclose = (ev) => {
+      if (ws !== socket) return;
+      clearTimers();
+      ws = null;
+      connectedAt = null;
+      if (!config.mcpEnabled || stopped) {
+        state = 'disabled';
+        return;
+      }
+      if (ev?.code === 4001) {
+        state = 'error';
+        lastError = 'Token mismatch';
+        return;
+      }
+      state = 'error';
+      lastError = lastError || 'Disconnected from local MCP server';
+      scheduleReconnect();
+    };
+  }
+
+  async function applyConfig(next) {
+    config = {
+      ...MCP_STORAGE_DEFAULTS,
+      ...config,
+      ...next,
+    };
+    retryAttempt = 0;
+    if (config.mcpEnabled) {
+      connect();
+    } else {
+      disconnect('disabled', '');
+    }
+    return getStatus();
+  }
+
+  async function start() {
+    stopped = false;
+    if (!storage?.local?.get) return getStatus();
+    try {
+      const stored = await storage.local.get({ ...MCP_STORAGE_DEFAULTS });
+      await applyConfig(stored || {});
+    } catch { /* ignore in mock envs */ }
+    if (storage?.onChanged?.addListener) {
+      storage.onChanged.addListener((changes, area) => {
+        if (area !== 'local') return;
+        const patch = {};
+        let touched = false;
+        for (const key of ['mcpEnabled', 'mcpPort', 'mcpToken']) {
+          if (changes[key]) {
+            patch[key] = changes[key].newValue;
+            touched = true;
+          }
+        }
+        if (touched) applyConfig(patch);
+      });
+    }
+    return getStatus();
+  }
+
+  function stop() {
+    stopped = true;
+    disconnect('disabled', '');
+  }
+
+  return {
+    start,
+    stop,
+    connect,
+    disconnect,
+    applyConfig,
+    getStatus,
+    handleRpc,
+  };
+}

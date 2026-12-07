@@ -56,7 +56,7 @@ describe('popup: Quick PDF status and Show in folder', () => {
   });
 
   test('the PDF row is separated from the primary actions and labelled', () => {
-    expect(popupCss).toMatch(/\.pdf-row\{[^}]*border-top:1px solid var\(--border\)/);
+    expect(popupCss).toMatch(/\.pdf-row\s*\{[^}]*border-top:\s*1px solid var\(--border\)/);
     expect(popupHtml).toContain('data-i18n="popupPdfSection"');
     expect(popupHtml).toContain('aria-labelledby="pdf-row-label"');
   });
@@ -82,7 +82,7 @@ describe('options: controls', () => {
   });
 
   test('the Saved chip is fixed inside the viewport', () => {
-    expect(optionsCss).toMatch(/\.sp-ft \.saved\{[^}]*position:fixed/);
+    expect(optionsCss).toMatch(/\.saved\s*\{[^}]*position:\s*fixed/);
     expect(optionsHtml).toContain('id="saved"');
     expect(optionsHtml).toContain('role="status"');
   });
@@ -117,11 +117,11 @@ describe('copy', () => {
   });
 });
 
-describe('dark overlay tokens follow the series palette', () => {
+describe('dark overlay tokens follow the v3 series palette', () => {
   test.each([['fab.js', fab], ['toast.js', toast]])('%s', (_name, src) => {
     const dark = src.split('@media (prefers-color-scheme: dark)')[1];
-    expect(token(dark, 'surface')).toBe('#141518');
-    expect(token(dark, 'border')).toBe('#2b2d33');
+    expect(token(dark, 'surface')).toBe('#14171f');
+    expect(token(dark, 'border')).toBe('#272c3a');
     expect(ratio(token(dark, 'text'), token(dark, 'surface'))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(token(dark, 'text-2'), token(dark, 'surface'))).toBeGreaterThanOrEqual(4.5);
     expect(src).not.toMatch(/#1b1d22|#33373e/i);

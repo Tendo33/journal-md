@@ -234,7 +234,7 @@
     "message": "文件名模板"
   },
   "optFilenameHelp": {
-    "message": "可用变量：{title} {year} {journal} {firstAuthor} {doi} {pmid} {pmcid}"
+    "message": "可用变量：{title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}"
   },
   "optFilenamePreview": {
     "message": "预览：{name}"
@@ -577,5 +577,143 @@
   },
   "optShowSecret": {
     "message": "显示密钥"
+  },
+  "mcpPillTitle": {
+    "message": "Agent / MCP 桥接设置"
+  },
+  "mcpStateConnected": {
+    "message": "MCP 桥接已连接（端口 {port}）"
+  },
+  "mcpStateConnecting": {
+    "message": "正在连接本机 MCP Server（端口 {port}）…"
+  },
+  "mcpStateError": {
+    "message": "MCP 桥接未连接 — 点击前往配置"
+  },
+  "mcpStateDisabled": {
+    "message": "MCP 桥接未启用 — 点击前往配置"
+  },
+  "optNavGeneral": {
+    "message": "常规与站点"
+  },
+  "optNavExport": {
+    "message": "导出与格式"
+  },
+  "optNavPdf": {
+    "message": "PDF 与接口"
+  },
+  "optNavMcp": {
+    "message": "Agent / MCP"
+  },
+  "optNavAbout": {
+    "message": "关于与系列"
+  },
+  "optSubGeneral": {
+    "message": "配置界面语言、文章页悬浮按钮与支持的期刊站点开关。"
+  },
+  "optSubExport": {
+    "message": "自定义全文来源偏好、文件名模板，以及标准与 Obsidian 风格 YAML Front Matter。"
+  },
+  "optSubPdf": {
+    "message": "按需配置第三方 PDF 版面解析服务与出版商全文接口密钥（仅保存在本机）。"
+  },
+  "optSubMcp": {
+    "message": "让 Claude Code、Cursor、Claude Desktop 等本机 AI Agent 通过当前浏览器权限读取或保存期刊论文。"
+  },
+  "optSubAbout": {
+    "message": "隐私说明、开源仓库与「to Markdown」同系列浏览器扩展。"
+  },
+  "optFrontMatterStyle": {
+    "message": "Front Matter 风格"
+  },
+  "optFrontMatterStyleHelp": {
+    "message": "标准模式保持精简题录字段；Obsidian 模式额外写入 source、saved_at、YAML 列表 tags 与 aliases。"
+  },
+  "optFmStandard": {
+    "message": "标准"
+  },
+  "optFmObsidian": {
+    "message": "Obsidian"
+  },
+  "optCustomTags": {
+    "message": "自定义标签"
+  },
+  "optCustomTagsHelp": {
+    "message": "可选，用逗号分隔（如 genomics, reading），自动写入 YAML tags。"
+  },
+  "optFilenamePreviewTag": {
+    "message": "预览"
+  },
+  "optTplErrSlash": {
+    "message": "文件名模板不能包含路径分隔符"
+  },
+  "optTplErrTooLong": {
+    "message": "文件名模板最多 120 个字符"
+  },
+  "optMcpTitle": {
+    "message": "Agent / MCP 桥接"
+  },
+  "optMcpEnabled": {
+    "message": "启用本地 MCP 桥接"
+  },
+  "optMcpEnabledHelp": {
+    "message": "开启后仅连接本机 ws://127.0.0.1 上运行的 node mcp/bin.js，响应 Agent 的读取与落盘保存请求。"
+  },
+  "optMcpPort": {
+    "message": "本机桥接端口"
+  },
+  "optMcpPortHelp": {
+    "message": "固定绑定 127.0.0.1，范围 1024–65535，默认 17391。"
+  },
+  "optMcpPortErr": {
+    "message": "端口需在 1024–65535 之间，已重置为 17391"
+  },
+  "optMcpToken": {
+    "message": "Pairing Token"
+  },
+  "optMcpTokenHelp": {
+    "message": "本机安全校验密钥，需与 MCP Server 的 JOURNAL_MD_TOKEN 一致。"
+  },
+  "optMcpCopy": {
+    "message": "复制"
+  },
+  "optMcpRegen": {
+    "message": "重新生成"
+  },
+  "optMcpReconnect": {
+    "message": "重新连接"
+  },
+  "optMcpConfigTitle": {
+    "message": "MCP 客户端配置（Claude Code / Cursor / Claude Desktop）"
+  },
+  "optMcpConfigSub": {
+    "message": "将 args 中的路径替换为你本机的 journal-md/mcp/bin.js 绝对路径。"
+  },
+  "optMcpCopyConfig": {
+    "message": "复制配置"
+  },
+  "optMcpCopied": {
+    "message": "已复制"
+  },
+  "optMcpStateConnected": {
+    "message": "已连接到本机 MCP Server"
+  },
+  "optMcpStateConnectedDesc": {
+    "message": "ws://127.0.0.1:{port} · Agent 可随时调用"
+  },
+  "optMcpStateConnecting": {
+    "message": "正在连接本机 MCP Server…"
+  },
+  "optMcpStateError": {
+    "message": "未检测到本机 MCP Server"
+  },
+  "optMcpStateErrorDesc": {
+    "message": "请确认已在 Claude Code / Cursor 中配置并启动 node mcp/bin.js，且端口与 Token 一致。"
+  },
+  "optMcpStateDisabled": {
+    "message": "未启用本地桥接"
+  },
+  "optMcpStateDisabledDesc": {
+    "message": "仅在本机 127.0.0.1 通信 · 零额外浏览器权限"
   }
 }

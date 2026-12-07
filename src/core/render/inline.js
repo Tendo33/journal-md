@@ -1,5 +1,5 @@
 // Inline[] → Markdown / HTML。
-import { cleanLatexFormula, stripTexDocument } from '../math/clean-latex';
+import { cleanLatexFormula, stripTexDocument } from '../math/clean-latex.js';
 
 /** 转义会被 Markdown 误解析的字符；词内下划线（snake_case）不转义 */
 export function escapeMarkdown(s) {

@@ -1,13 +1,13 @@
 // JATS（Europe PMC fullTextXML）→ ArticleIR。转换规则参考 litdown 的 JATS 处理思路（PRD §2.4），代码为新写。
-import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain } from '../article-ir';
-import { mathmlToLatex } from '../math/mathml-to-latex';
-import { stripTexDocument } from '../math/clean-latex';
-import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids';
-import { normalizeLicense } from '../license';
-import { classifyBackSection } from './back-matter';
-import { pmcAssetUrl } from '../assets';
-import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils';
-import { completeDanglingSentence } from './dangling';
+import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain } from '../article-ir.js';
+import { mathmlToLatex } from '../math/mathml-to-latex.js';
+import { stripTexDocument } from '../math/clean-latex.js';
+import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids.js';
+import { normalizeLicense } from '../license.js';
+import { classifyBackSection } from './back-matter.js';
+import { pmcAssetUrl } from '../assets.js';
+import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
+import { completeDanglingSentence } from './dangling.js';
 
 /**
  * 图 / 表自己的图片：先找直接子元素 <graphic>，再找不在图注、公式里的 <graphic>。

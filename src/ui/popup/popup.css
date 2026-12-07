@@ -1,56 +1,451 @@
-/* popup：骨架来自 ui-v2.css（arxiv-md / zhihu-md 同源），这里只放 journal-md popup 专有的补充，写法同 arxiv-md popup.css */
-html,body{width:360px}
-body{min-width:360px}
-/* 浏览器自带 popup 外框，不再画圆角和阴影（同 arxiv-md / zhihu-md） */
-.pop{border-color:transparent;border-radius:0;box-shadow:none}
+/* Popup v3 — Linear / Raycast refined utility surface */
 
-/* 当前页卡片：平台徽标 + 标题（两行省略）+ 题录小字 */
-.ctx .badge{max-width:100%}
-.kv{margin:0;display:grid;gap:2px;font-size:var(--fs-xs);line-height:1.5}
-.kv>div{display:grid;grid-template-columns:56px 1fr;gap:var(--sp-2)}
-.kv dt{color:var(--text-2)}
-.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
-#loading{white-space:normal}
-.route{display:inline-block;margin-right:var(--sp-2);white-space:nowrap}
-.route[data-state="yes"]{color:var(--success)}
-.route[data-state="no"],.route[data-state="deferred"]{color:var(--text-2)}
+html, body {
+  width: 368px;
+  min-width: 320px;
+}
 
-/* 按钮区：主按钮独占一行（ui-v2 .acts），复制和 ZIP 第二行 */
-.acts .btn{width:100%}
+.pop {
+  width: 100%;
+  max-height: 600px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
 
-/* 状态区（R05：在按钮行下方，出现/消失不移动按钮）：每种状态都用 ui-v2 .alert（审计 §4.2：不只用纯文字）——
-   进行中 info + 转圈、成功 ok、失败 err；补充说明是 12px 灰字 */
-.status{display:flex;flex-direction:column;gap:var(--sp-2);overflow-wrap:anywhere}
-.status:empty{display:none}
-.status .alert{font-weight:500}
-.status .run::before{content:"";flex:none;width:14px;height:14px;margin-top:2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-.status .note{color:var(--text-2);font-size:var(--fs-xs);line-height:1.5;padding:0 2px}
-.status .note .btn{margin-top:var(--sp-1)}
-.status .note:has(> .btn:only-child) .btn{margin-top:0}
+/* Header */
+.hd {
+  height: 46px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
 
-/* L3 PDF 解析：所选后端填了 Token 才显示 */
-/* 和上面的复制 / ZIP 之间一条细线 + 灰色小标题：PDF 兜底不和主操作抢 */
-.pdf-row{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--border)}
-.pdf-label{margin:0;color:var(--text-2);font-size:var(--fs-xs);font-weight:500;letter-spacing:.02em;line-height:1.4}
-.pdf-row>.btn{width:100%}
-.pdf-status{display:flex;gap:8px;padding:10px 12px;border-radius:var(--r-md);font-size:var(--fs-sm);line-height:1.45;overflow-wrap:anywhere;background:var(--surface-2);color:var(--text-2)}
-.pdf-status:empty{display:none}
-.pdf-status[data-state="done"],.pdf-status[data-state="fast_done"]{background:var(--success-bg);color:var(--success)}
-.pdf-status[data-state="failed"],.pdf-status[data-state="fast_failed"]{background:var(--danger-bg);color:var(--danger)}
-/* 进行中（快速解析 / 下载 / 检查 / 提交 / 解析中）：和 .status .run::before 同一个转圈 */
-.pdf-status:is([data-state="fast"],[data-state="downloading"],[data-state="checking"],[data-state="submitting"],[data-state="running"])::before{content:"";flex:none;width:14px;height:14px;margin-top:2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-@media (prefers-reduced-motion:reduce){.pdf-status::before{animation:none}}
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
 
-/* 只有摘要：获取全文的几条途径收进一块（左侧细线），比散落的灰字紧凑；「仍导出摘要」按钮留在块外 */
-.status .note-group{display:flex;flex-direction:column;gap:var(--sp-1);padding:2px 0 2px var(--sp-3);border-left:2px solid var(--border-strong)}
-.status .note-group .note{padding:0}
-.status .note-group .note-title{color:var(--text);font-weight:500}
-.status .note-group .note-title:not(:first-child){margin-top:var(--sp-1)}
+.logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
 
-/* 页脚：快捷键说明（ui-v2 .ft，12px）。
-   两段各占一侧，留出间隙；快捷键一段永不压缩，英文比中文长，放不下时只截右侧菜单提示的尾巴 */
-.ft{gap:12px}
-.ft>span{min-width:0;white-space:nowrap}
-.ft>span:first-child{flex:none}
-.ft>span:last-child{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;text-align:right}
-@media (max-width:319px){.ft .ft-hint{display:none}}
+.logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hd h1 {
+  margin: 0;
+  font: 600 13.5px/1.2 var(--font-sans);
+  letter-spacing: -0.015em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* MCP Bridge live indicator pill */
+.mcp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 var(--fs-2xs)/1 var(--font-mono);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.mcp-pill:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.mcp-pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.mcp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-disabled);
+  flex: none;
+}
+
+.mcp-pill[data-state="connected"] {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.mcp-pill[data-state="connected"] .mcp-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 24%, transparent);
+}
+
+.mcp-pill[data-state="connecting"] {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.mcp-pill[data-state="connecting"] .mcp-dot {
+  background: var(--warning);
+}
+
+.mcp-pill[data-state="error"] {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.mcp-pill[data-state="error"] .mcp-dot {
+  background: var(--danger);
+}
+
+/* Main Body */
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 12px 14px;
+}
+
+/* Current article context card */
+.ctx {
+  position: relative;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 5%, var(--surface-2)), var(--surface-2) 72%);
+}
+
+.ctx-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+
+.ctx .badge {
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: var(--fs-2xs);
+  border: 1px solid var(--success-border);
+}
+
+.ctx .badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.ctx .m {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.ctx .t {
+  margin: 0 0 8px;
+  font: 600 14px/1.4 var(--font-sans);
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kv {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.kv > div {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--sp-2);
+}
+
+.kv dt {
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+}
+
+.kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  color: var(--text);
+}
+
+#routes {
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+}
+
+.route {
+  display: inline-block;
+  margin-right: var(--sp-2);
+  white-space: nowrap;
+}
+
+.route[data-state="yes"] { color: var(--success); }
+.route[data-state="no"], .route[data-state="deferred"] { color: var(--text-2); }
+
+/* Unsupported empty state */
+.empty {
+  text-align: center;
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.empty .ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+
+.empty .empty-title {
+  color: var(--text);
+  font: 600 var(--fs-md)/1.3 var(--font-sans);
+}
+
+.empty .empty-desc {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  max-width: 290px;
+}
+
+/* Primary + Secondary actions */
+.acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.acts .btn {
+  width: 100%;
+  min-height: 36px;
+  font-size: var(--fs-sm);
+}
+
+.acts .btn-primary {
+  grid-column: 1 / -1;
+  min-height: 38px;
+}
+
+@media (max-width: 339px) {
+  html, body { width: 100%; }
+  .acts { grid-template-columns: 1fr; }
+}
+
+/* L3 PDF fallback section */
+.pdf-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.pdf-label {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.pdf-row > .btn { width: 100%; }
+
+.pdf-status {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.pdf-status:empty { display: none; }
+.pdf-status[data-state="done"],
+.pdf-status[data-state="fast_done"] {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+.pdf-status[data-state="failed"],
+.pdf-status[data-state="fast_failed"] {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+.pdf-status:is([data-state="fast"],[data-state="downloading"],[data-state="checking"],[data-state="submitting"],[data-state="running"])::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: jmd-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-status::before { animation: none; }
+}
+
+/* Status zone */
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+
+.status:empty { display: none; }
+.status .alert { font-weight: 500; }
+.status .run::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: jmd-spin 0.8s linear infinite;
+}
+
+.status .note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  padding: 0 2px;
+}
+
+.status .note a {
+  color: var(--brand-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.status .note .btn { margin-top: var(--sp-1); }
+.status .note:has(> .btn:only-child) .btn { margin-top: 0; }
+
+.status .note-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: 4px 0 4px var(--sp-3);
+  border-left: 2px solid var(--border-strong);
+}
+
+.status .note-group .note { padding: 0; }
+.status .note-group .note-title { color: var(--text); font-weight: 600; }
+.status .note-group .note-title:not(:first-child) { margin-top: var(--sp-1); }
+
+/* Footer */
+.ft {
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  font-size: var(--fs-2xs);
+  color: var(--text-2);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+#shortcuts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ft > span { min-width: 0; white-space: nowrap; }
+.ft > span:first-child { flex: none; }
+.ft > span:last-child { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+
+@media (max-width: 319px) {
+  .ft .ft-hint { display: none; }
+}

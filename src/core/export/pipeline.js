@@ -106,7 +106,13 @@ function finish(ir, settings, notices, now, format = 'md') {
   // ZIP：图片链接先写成包内路径（images/…），由调用方下载图片并打包
   const plan = format === 'zip' && settings.includeImages ? planAssets(ir) : null;
   const alternates = plan ? assetAlternates(ir) : null;
-  const markdown = renderMarkdown(ir, { includeImages: settings.includeImages, now, rewriteAsset: plan ? (src) => plan.get(src) : null });
+  const markdown = renderMarkdown(ir, {
+    includeImages: settings.includeImages,
+    now,
+    rewriteAsset: plan ? (src) => plan.get(src) : null,
+    frontMatterStyle: settings.frontMatterStyle,
+    customTags: settings.customTags,
+  });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
   return {
@@ -116,7 +122,17 @@ function finish(ir, settings, notices, now, format = 'md') {
     route: ir.sourceRoute,
     abstractOnly: !!ir.meta.abstractOnly,
     notices,
-    meta: { title: ir.meta.title, doi: ir.meta.doi, pmid: ir.meta.pmid, pmcid: ir.meta.pmcid, license: ir.meta.license, pdfUrl: ir.meta.pdfUrl || '' },
+    meta: {
+      title: ir.meta.title,
+      authors: (ir.meta.authors || []).slice(0, 50).map((a) => ({ name: a.name })),
+      journal: ir.meta.journal || '',
+      year: ir.meta.year || null,
+      doi: ir.meta.doi,
+      pmid: ir.meta.pmid,
+      pmcid: ir.meta.pmcid,
+      license: ir.meta.license,
+      pdfUrl: ir.meta.pdfUrl || '',
+    },
     ...(plan ? { assets: [...plan].map(([url, path]) => ({ url, path, alts: alternates.get(url) || [] })) } : {}),
   };
 }

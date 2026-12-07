@@ -1,7 +1,7 @@
 // 「Extended data / is available for this paper at 10.1038/…」：Springer Nature 把句子的主语放在节标题里。
 // JATS 和 PMC 页面（DOM）两条路共用（QA JM-09）。
-import { inlinesToPlain } from '../article-ir';
-import { normalizeDoi } from '../ids';
+import { inlinesToPlain } from '../article-ir.js';
+import { normalizeDoi } from '../ids.js';
 
 const DANGLING = /^\s*(is|are)\s+available\b/i;
 const BARE_DOI = /\b(10\.\d{4,9}\/[^\s"<>]*[^\s"<>.,;:)\]])/g;

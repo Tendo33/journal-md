@@ -1,8 +1,8 @@
 // ArticleIR → Markdown（PRD §2.3）。JATS 和 DOM 两条路共用这一个渲染器。
-import { inlinesToPlain, blocksToPlain } from '../article-ir';
-import { renderFrontMatter, formatExported } from './frontmatter';
-import { renderInlines, escapeLineStart, texForMarkdown, unwrapFootnoteGroups, encodeLinkTarget, safeUrl } from './inline';
-import { renderTableBody } from './table';
+import { inlinesToPlain, blocksToPlain } from '../article-ir.js';
+import { renderFrontMatter, formatExported } from './frontmatter.js';
+import { renderInlines, escapeLineStart, texForMarkdown, unwrapFootnoteGroups, encodeLinkTarget, safeUrl } from './inline.js';
+import { renderTableBody } from './table.js';
 
 export const ABSTRACT_ONLY_MARKER = 'Abstract only / 仅摘要';
 export const OTHER_VERSION_MARKER = 'Full text from another version / 全文来自其他版本';
@@ -258,6 +258,9 @@ class Renderer {
       sourceRoute: ir.sourceRoute,
       exported: this.opts.exported,
       tags: this.opts.tags,
+      frontMatterStyle: this.opts.frontMatterStyle,
+      customTags: this.opts.customTags,
+      savedAt: this.opts.savedAt,
     }));
     out.push(this.header());
     const abs = this.abstract();
@@ -292,7 +295,7 @@ class Renderer {
 
 /**
  * @param {object} ir ArticleIR
- * @param {{ includeImages?:boolean, now?:Date, exported?:string, tags?:string[] }} [options]
+ * @param {{ includeImages?:boolean, now?:Date, exported?:string, tags?:string[], frontMatterStyle?:'standard'|'obsidian', customTags?:string|string[], savedAt?:string }} [options]
  * @returns {string}
  */
 export function renderMarkdown(ir, options = {}) {
@@ -300,6 +303,9 @@ export function renderMarkdown(ir, options = {}) {
     includeImages: options.includeImages !== false,
     exported: options.exported || formatExported(options.now || new Date()),
     tags: options.tags || ['paper'],
+    frontMatterStyle: options.frontMatterStyle || 'standard',
+    customTags: options.customTags || '',
+    savedAt: options.savedAt,
     rewriteAsset: options.rewriteAsset || null,
   };
   return new Renderer(ir, opts).render();

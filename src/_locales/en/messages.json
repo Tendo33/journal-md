@@ -234,7 +234,7 @@
     "message": "File name template"
   },
   "optFilenameHelp": {
-    "message": "Variables: {title} {year} {journal} {firstAuthor} {doi} {pmid} {pmcid}"
+    "message": "Variables: {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}"
   },
   "optFilenamePreview": {
     "message": "Preview: {name}"
@@ -577,5 +577,143 @@
   },
   "optShowSecret": {
     "message": "Show key"
+  },
+  "mcpPillTitle": {
+    "message": "Agent / MCP Bridge settings"
+  },
+  "mcpStateConnected": {
+    "message": "MCP Bridge connected (port {port})"
+  },
+  "mcpStateConnecting": {
+    "message": "MCP Bridge connecting (port {port})…"
+  },
+  "mcpStateError": {
+    "message": "MCP Bridge disconnected — click to configure"
+  },
+  "mcpStateDisabled": {
+    "message": "MCP Bridge off — click to configure"
+  },
+  "optNavGeneral": {
+    "message": "General & Sites"
+  },
+  "optNavExport": {
+    "message": "Export & Format"
+  },
+  "optNavPdf": {
+    "message": "PDF & APIs"
+  },
+  "optNavMcp": {
+    "message": "Agent / MCP"
+  },
+  "optNavAbout": {
+    "message": "About & Series"
+  },
+  "optSubGeneral": {
+    "message": "Configure display language, the floating article button, and enabled journal platforms."
+  },
+  "optSubExport": {
+    "message": "Customize full-text source priority, filename templates, and Standard vs Obsidian YAML Front Matter."
+  },
+  "optSubPdf": {
+    "message": "Optional third-party PDF layout parsers and publisher full-text API keys stored locally on this device."
+  },
+  "optSubMcp": {
+    "message": "Let Claude Code, Cursor, or Claude Desktop read or save journal articles through your browser session."
+  },
+  "optSubAbout": {
+    "message": "Privacy commitments, open-source repository, and sibling extensions in the \"to Markdown\" series."
+  },
+  "optFrontMatterStyle": {
+    "message": "Front Matter style"
+  },
+  "optFrontMatterStyleHelp": {
+    "message": "Standard keeps compact academic metadata; Obsidian adds source, saved_at, YAML list tags, and aliases."
+  },
+  "optFmStandard": {
+    "message": "Standard"
+  },
+  "optFmObsidian": {
+    "message": "Obsidian"
+  },
+  "optCustomTags": {
+    "message": "Custom tags"
+  },
+  "optCustomTagsHelp": {
+    "message": "Optional comma-separated tags (e.g. genomics, reading) appended to YAML tags."
+  },
+  "optFilenamePreviewTag": {
+    "message": "Preview"
+  },
+  "optTplErrSlash": {
+    "message": "Filename template cannot contain path separators"
+  },
+  "optTplErrTooLong": {
+    "message": "Filename template must be 120 characters or fewer"
+  },
+  "optMcpTitle": {
+    "message": "Agent / MCP Bridge"
+  },
+  "optMcpEnabled": {
+    "message": "Enable local MCP bridge"
+  },
+  "optMcpEnabledHelp": {
+    "message": "Connects strictly to ws://127.0.0.1 running node mcp/bin.js so local AI agents can read or save articles."
+  },
+  "optMcpPort": {
+    "message": "Local bridge port"
+  },
+  "optMcpPortHelp": {
+    "message": "Bound strictly to 127.0.0.1, range 1024–65535, default 17391."
+  },
+  "optMcpPortErr": {
+    "message": "Port must be between 1024 and 65535; reset to 17391"
+  },
+  "optMcpToken": {
+    "message": "Pairing Token"
+  },
+  "optMcpTokenHelp": {
+    "message": "Local authentication secret; must match JOURNAL_MD_TOKEN in your MCP client config."
+  },
+  "optMcpCopy": {
+    "message": "Copy"
+  },
+  "optMcpRegen": {
+    "message": "Regenerate"
+  },
+  "optMcpReconnect": {
+    "message": "Reconnect"
+  },
+  "optMcpConfigTitle": {
+    "message": "MCP client config (Claude Code / Cursor / Claude Desktop)"
+  },
+  "optMcpConfigSub": {
+    "message": "Replace the path in args with your local absolute path to journal-md/mcp/bin.js."
+  },
+  "optMcpCopyConfig": {
+    "message": "Copy config"
+  },
+  "optMcpCopied": {
+    "message": "Copied"
+  },
+  "optMcpStateConnected": {
+    "message": "Connected to local MCP Server"
+  },
+  "optMcpStateConnectedDesc": {
+    "message": "ws://127.0.0.1:{port} · Ready for local Agent tool calls"
+  },
+  "optMcpStateConnecting": {
+    "message": "Connecting to local MCP Server…"
+  },
+  "optMcpStateError": {
+    "message": "Local MCP Server not detected"
+  },
+  "optMcpStateErrorDesc": {
+    "message": "Start node mcp/bin.js in Claude Code / Cursor and verify the port & pairing token match."
+  },
+  "optMcpStateDisabled": {
+    "message": "Local bridge disabled"
+  },
+  "optMcpStateDisabledDesc": {
+    "message": "Loopback 127.0.0.1 only · Zero extra browser permissions"
   }
 }

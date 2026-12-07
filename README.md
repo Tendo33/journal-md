@@ -37,11 +37,12 @@
 ## 核心亮点
 
 - **14 大期刊平台结构化优先** — 覆盖 PMC、Europe PMC、PubMed、Springer / BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 与 ScienceDirect。优先获取 Europe PMC JATS / Frontiers XML / Elsevier 接口全文，失败时平滑回退到当前页面 DOM。
-- **完整学术元信息与正文结构** — 输出带 YAML front matter（`title`、`authors`、`journal`、`year`、`doi`、`pmid`、`pmcid`、`license`、`url`、`source_route`、`exported`）的 Markdown；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
+- **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
 - **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「快速解析 PDF」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
+- **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 与 `node mcp/bin.js` 通信，让 Claude Code、Cursor、Claude Desktop 借助当前浏览器（含机构订阅访问权限）读取/保存期刊文章或离线转换 JATS XML（详见 [mcp/README.md](./mcp/README.md)）。
 - **ZIP 图片打包与保存后直达** — 下载 ZIP 包含 `article.md` + `images/` 并重写正文图片路径；自动由后台抓取 Springer / BMC / Nature（`media.springernature.com`）与 PLOS 的跨站受限图片。导出后弹窗提供「在文件夹中显示」，直接定位刚保存的文件。
-- **四入口、跨浏览器与双语主题** — 提供键盘与读屏友好的右下角 **M↓ 悬浮按钮**、工具栏弹窗、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面并跟随系统浅色/深色模式。
+- **v3 精炼工具界面、四入口与跨浏览器** — 双栏侧边栏设置工作台与弹窗 MCP 状态胶囊，配合右下角 **M↓ 悬浮按钮**、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面，浅色与深色模式均通过 WCAG AA 对比度校验。
 
 ### 支持的网站
 

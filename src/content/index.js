@@ -7,7 +7,7 @@ import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
 import { describeResult } from '../ui/shared/result-text';
 import { showToast } from './toast';
-import { buildArticleZip, base64FromBytes, zipFilename } from './zip-export';
+import { buildArticleZip, collectArticleImages, base64FromBytes, zipFilename } from './zip-export';
 import { mountFab, fabBottom, fabLabels } from './fab';
 import { detectSite } from '../core/sites/registry';
 import { saveSettings, SETTINGS_KEY } from '../config/settings';
@@ -86,11 +86,12 @@ export function waitForDomSettled(doc, { quietMs = 400, maxMs = 3000 } = {}) {
 // abstract_only 也重试：单页应用可能先渲染摘要、正文稍后才出来
 const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
-async function exportOnce(settings, action, allowAbstract) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, findOpenVersion, fetchElsevier }, format: action === ACTIONS.ZIP ? 'zip' : 'md', allowAbstract });
+async function exportOnce(settings, action, allowAbstract, wantImages = false) {
+  const format = action === ACTIONS.ZIP || wantImages ? 'zip' : 'md';
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, findOpenVersion, fetchElsevier }, format, allowAbstract });
 }
 
-async function deliver(result, action) {
+async function deliver(result, action, wantImages = false) {
   if (result.ok && action === ACTIONS.ZIP) {
     let zip = null;
     try {
@@ -104,6 +105,24 @@ async function deliver(result, action) {
     // markdown 换成 ZIP 里那份（下载失败的图片已换回原网址），供调用方复制
     return { ...result, saved: true, filename, downloadId: dl.id ?? null, zip: { packed: zip.packed, total: zip.total, failedHosts: zip.failedHosts } };
   }
+  if (result.ok && action === ACTIONS.NONE && wantImages && Array.isArray(result.assets) && result.assets.length > 0) {
+    try {
+      const { markdown, collected, packed, total, failed } = await collectArticleImages(result);
+      return {
+        ...result,
+        markdown,
+        images: collected.map((item) => ({
+          filename: item.path.replace(/^images\//, ''),
+          base64: base64FromBytes(item.bytes),
+        })),
+        keptImages: packed,
+        failedImages: failed.length,
+        totalImages: total,
+      };
+    } catch (e) {
+      console.error('[journal-md] collect images failed', e);
+    }
+  }
   if (result.ok && action === ACTIONS.DOWNLOAD) {
     const dl = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD, markdown: result.markdown, filename: result.filename });
     return !dl || !dl.ok ? { ...result, ok: false, error: 'download_failed' } : { ...result, saved: true, downloadId: dl.id ?? null };
@@ -115,20 +134,21 @@ async function deliver(result, action) {
   return result;
 }
 
-async function runExport(action, withToast, allowAbstract = false) {
+async function runExport(action, withToast, allowAbstract = false, { downloadImages = false, options = null } = {}) {
   let lang = 'en';
   let result;
   // 任何一步出错都要落到最后的提示上，不能静默失败（QA JM-M2-02）
   try {
-    const settings = await loadSettings();
+    const stored = await loadSettings();
+    const settings = options && typeof options === 'object' ? { ...stored, ...options } : stored;
     lang = resolveLanguage(settings.language);
     if (withToast) showToast(t(lang, 'statusWorking'), 'working', { lang, beside: fabBottom(document) });
-    result = await exportOnce(settings, action, allowAbstract);
+    result = await exportOnce(settings, action, allowAbstract, downloadImages);
     if (!result.ok && RETRY_ERRORS.includes(result.error)) {
       await waitForDomSettled(document);
-      result = await exportOnce(settings, action, allowAbstract);
+      result = await exportOnce(settings, action, allowAbstract, downloadImages);
     }
-    result = await deliver(result, action);
+    result = await deliver(result, action, downloadImages);
   } catch (e) {
     console.error('[journal-md] export failed', e);
     result = { ok: false, error: result && result.ok ? 'download_failed' : 'unknown' };
@@ -155,7 +175,10 @@ function onMessage(message, _sender, sendResponse) {
   }
   if (message.type === MSG.EXPORT) {
     const action = Object.values(ACTIONS).includes(message.action) ? message.action : ACTIONS.NONE;
-    runExport(action, !!message.toast, message.allowAbstract === true).then(sendResponse);
+    runExport(action, !!message.toast, message.allowAbstract === true, {
+      downloadImages: !!message.downloadImages,
+      options: message.options || null,
+    }).then(sendResponse);
     return true;
   }
   return false;

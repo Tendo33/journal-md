@@ -1,5 +1,5 @@
 // 表格：没有合并单元格 → GFM；有 rowspan/colspan → 原样 HTML <table>（PRD §2.3）。
-import { renderInlines, renderInlinesHtml } from './inline';
+import { renderInlines, renderInlinesHtml } from './inline.js';
 
 export function needsHtml(table) {
   return table.rows.some((r) => r.cells.some((c) => (c.colspan || 1) > 1 || (c.rowspan || 1) > 1));

@@ -51,10 +51,10 @@ async function fetchImageViaBackground(url, sendMessage) {
 }
 
 /**
- * @param {{markdown:string, assets:{url:string,path:string}[]}} result exportArticle(format:'zip') 的结果
- * @returns {Promise<{bytes:Uint8Array, packed:number, total:number, failed:{url:string,path:string}[]}>}
+ * Collect article image assets as raw Uint8Array entries and restore remote URLs for any failed images.
+ * Shared by ZIP export and the local MCP bridge (uncompressed image writing).
  */
-export async function buildArticleZip(result, { fetchInPage = fetchImageInPage, sendMessage = (m) => chrome.runtime.sendMessage(m), concurrency = 4 } = {}) {
+export async function collectArticleImages(result, { fetchInPage = fetchImageInPage, sendMessage = (m) => chrome.runtime.sendMessage(m), concurrency = 4 } = {}) {
   const assets = result.assets || [];
   const files = new Array(assets.length).fill(null);
   let total = 0;
@@ -78,10 +78,23 @@ export async function buildArticleZip(result, { fetchInPage = fetchImageInPage, 
   await Promise.all(Array.from({ length: Math.min(concurrency, assets.length) }, worker));
   const failed = assets.filter((_, i) => !files[i]);
   const markdown = restoreRemoteImages(result.markdown, failed);
-  const entries = [{ name: 'article.md', data: markdown }];
-  assets.forEach((a, i) => { if (files[i]) entries.push({ name: a.path, data: files[i] }); });
+  const collected = [];
+  assets.forEach((a, i) => {
+    if (files[i]) collected.push({ path: a.path, bytes: files[i] });
+  });
   const failedHosts = [...new Set(failed.map((a) => { try { return new URL(a.url).hostname; } catch (_) { return ''; } }).filter(Boolean))];
-  return { bytes: createZip(entries), packed: assets.length - failed.length, total: assets.length, failed, failedHosts };
+  return { markdown, collected, packed: assets.length - failed.length, total: assets.length, failed, failedHosts };
+}
+
+/**
+ * @param {{markdown:string, assets:{url:string,path:string}[]}} result exportArticle(format:'zip') 的结果
+ * @returns {Promise<{bytes:Uint8Array, packed:number, total:number, failed:{url:string,path:string}[]}>}
+ */
+export async function buildArticleZip(result, opts = {}) {
+  const { markdown, collected, packed, total, failed, failedHosts } = await collectArticleImages(result, opts);
+  const entries = [{ name: 'article.md', data: markdown }];
+  collected.forEach((item) => { entries.push({ name: item.path, data: item.bytes }); });
+  return { bytes: createZip(entries), packed, total, failed, failedHosts };
 }
 
 export function zipFilename(mdFilename) {

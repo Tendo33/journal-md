@@ -14,6 +14,8 @@ export const MSG = Object.freeze({
   PDF_FAST: 'JMD_PDF_FAST', // popup → 注入的 pdf-fast.js：在文章页里用 pdf.js 读 PDF 文字层（不经过第三方）
   PDF_TEST: 'JMD_PDF_TEST', // options → background：测试后端 Token（不提交任务）
   FETCH_ASSET: 'JMD_FETCH_ASSET', // content → background：页面里被 CORS 拦下的图片，只限已授权的支持站点
+  MCP_GET_STATUS: 'JMD_MCP_GET_STATUS', // popup / options → background：读取本地 MCP Bridge 状态
+  MCP_RECONNECT: 'JMD_MCP_RECONNECT', // options → background：重新连接本地 MCP Bridge
 });
 
 export const ACTIONS = Object.freeze({ NONE: 'none', DOWNLOAD: 'download', COPY: 'copy', ZIP: 'zip' });

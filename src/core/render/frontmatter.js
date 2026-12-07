@@ -28,11 +28,32 @@ export function formatExported(date = new Date(), offsetMinutes = -date.getTimez
     + `T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
+function parseTagList(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw ?? '').split(/[,，\n]/);
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const tag = String(item ?? '').trim().replace(/^#+/, '').replace(/\s+/g, '-');
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    out.push(tag);
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 /**
  * @param {object} meta ArticleIR.meta
- * @param {{sourceRoute:string, exported:string, tags?:string[]}} extra
+ * @param {{sourceRoute:string, exported:string, tags?:string[], frontMatterStyle?:'standard'|'obsidian', customTags?:string|string[], savedAt?:string}} extra
  */
-export function renderFrontMatter(meta, { sourceRoute, exported, tags = ['paper'] }) {
+export function renderFrontMatter(meta, {
+  sourceRoute,
+  exported,
+  tags = ['paper'],
+  frontMatterStyle = 'standard',
+  customTags = '',
+  savedAt,
+}) {
   const lines = ['---'];
   const add = (key, val) => { lines.push(`${key}: ${val}`); };
   add('title', yamlScalar(meta.title));
@@ -51,7 +72,25 @@ export function renderFrontMatter(meta, { sourceRoute, exported, tags = ['paper'
   }
   if (meta.abstractOnly) add('abstract_only', 'true');
   add('exported', exported);
-  add('tags', yamlList(tags));
+
+  const extraTags = parseTagList(customTags);
+  if (frontMatterStyle === 'obsidian') {
+    const mergedTags = parseTagList([...(tags || ['paper']), 'journal', ...extraTags]);
+    add('source', '"journal"');
+    add('saved_at', JSON.stringify(savedAt || new Date().toISOString()));
+    if (mergedTags.length) {
+      lines.push('tags:');
+      for (const tag of mergedTags) lines.push(`  - ${JSON.stringify(tag)}`);
+    }
+    if (meta.title) {
+      lines.push('aliases:');
+      lines.push(`  - ${JSON.stringify(String(meta.title).replace(/\s+/g, ' ').trim())}`);
+    }
+  } else {
+    const mergedTags = extraTags.length ? parseTagList([...(tags || ['paper']), ...extraTags]) : tags;
+    add('tags', yamlList(mergedTags));
+  }
+
   lines.push('---');
   return lines.join('\n');
 }

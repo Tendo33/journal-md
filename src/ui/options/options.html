@@ -4,143 +4,338 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Journal to Markdown</title>
-  <link rel="stylesheet" href="ui-v2.css">
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="series.css">
+  <link rel="stylesheet" href="ui-v3.css">
   <link rel="stylesheet" href="options.css">
 </head>
-<body class="sp-body">
-  <main class="sp">
-    <header class="sp-hd head">
-      <img src="assets/icon.svg" alt="" width="40" height="40">
-      <div class="sp-ttl">
-        <h1 data-i18n="extName">Journal to Markdown</h1>
-        <p data-i18n="optSubtitle">Settings</p>
-      </div>
-      <div class="sp-acts"><span id="version" class="chip"></span></div>
-    </header>
-
-    <section id="welcome" class="welcome" aria-labelledby="welcome-title" hidden>
-      <h2 id="welcome-title" data-i18n="optWelcomeTitle"></h2>
-      <p data-i18n="optWelcomeBody"></p>
-    </section>
-
-    <section class="grp" aria-labelledby="sec-output">
-      <h2 id="sec-output" data-i18n="optSectionOutput"></h2>
-      <div class="it it-col">
-        <label for="filename" class="lbl" data-i18n="optFilename"></label>
-        <input id="filename" class="field" type="text" spellcheck="false" autocomplete="off" aria-describedby="filename-help filename-preview">
-        <small id="filename-help" class="help" data-i18n="optFilenameHelp"></small>
-        <small id="filename-preview" class="help preview"></small>
-      </div>
-      <div class="it">
-        <div class="tx">
-          <label for="includeImages" class="lbl" data-i18n="optIncludeImages"></label>
-          <small id="includeImages-help" class="help" data-i18n="optIncludeImagesHelp"></small>
-        </div>
-        <span class="switch"><input id="includeImages" type="checkbox" role="switch" aria-describedby="includeImages-help"><span aria-hidden="true"></span></span>
-      </div>
-      <div class="it">
-        <div class="tx">
-          <label for="showFab" class="lbl" data-i18n="optShowFab"></label>
-          <small id="showFab-help" class="help" data-i18n="optShowFabHelp"></small>
-        </div>
-        <span class="switch"><input id="showFab" type="checkbox" role="switch" aria-describedby="showFab-help"><span aria-hidden="true"></span></span>
-      </div>
-      <div class="it">
-        <div class="tx">
-          <label for="preferJats" class="lbl" data-i18n="optPreferJats"></label>
-          <small id="preferJats-help" class="help" data-i18n="optPreferJatsHelp"></small>
-        </div>
-        <span class="switch"><input id="preferJats" type="checkbox" role="switch" aria-describedby="preferJats-help"><span aria-hidden="true"></span></span>
-      </div>
-      <div class="it">
-        <div class="tx">
-          <label for="findOpenVersions" class="lbl" data-i18n="optFindOpenVersions"></label>
-          <small id="findOpenVersions-help" class="help" data-i18n="optFindOpenVersionsHelp"></small>
-        </div>
-        <span class="switch"><input id="findOpenVersions" type="checkbox" role="switch" aria-describedby="findOpenVersions-help"><span aria-hidden="true"></span></span>
-      </div>
-    </section>
-
-    <section class="grp" aria-labelledby="sec-language">
-      <h2 id="sec-language" data-i18n="optSectionLanguage"></h2>
-      <div class="it">
-        <div class="tx"><span id="lang-label" class="lbl" data-i18n="optLanguage"></span></div>
-        <fieldset class="segmented" aria-labelledby="lang-label">
-          <label><input type="radio" name="language" value="auto"><span data-i18n="optLangAuto"></span></label>
-          <label><input type="radio" name="language" value="zh"><span data-i18n="optLangZh"></span></label>
-          <label><input type="radio" name="language" value="en"><span data-i18n="optLangEn"></span></label>
-        </fieldset>
-      </div>
-    </section>
-
-    <section class="grp" aria-labelledby="sec-pdf">
-      <h2 id="sec-pdf" data-i18n="optSectionPdf"></h2>
-      <p class="grp-desc" data-i18n="optPdfHelp"></p>
-      <div class="it it-col">
-        <fieldset id="pdf-provider" class="segmented" aria-labelledby="pdf-provider-label">
-          <legend id="pdf-provider-label" class="sr-only" data-i18n="optPdfProvider"></legend>
-          <label><input type="radio" name="pdfProvider" value="paddleocr"><span data-i18n="optPdfPaddle"></span></label>
-          <label><input type="radio" name="pdfProvider" value="mineru"><span data-i18n="optPdfMineru"></span></label>
-        </fieldset>
-        <small id="pdf-provider-note" class="help"></small>
-      </div>
-      <div class="it it-col">
-        <label for="pdfToken" id="pdfToken-label" class="lbl"></label>
-        <div class="token-row">
-          <div class="secret">
-            <input id="pdfToken" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="pdfToken-help pdf-status">
-            <button id="pdfTokenToggle" type="button" class="eye" aria-pressed="false" data-secret-for="pdfToken" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+<body class="opt-body">
+  <div class="opt-shell">
+    <aside class="opt-sidebar" aria-label="Settings navigation">
+      <header class="sidebar-hd">
+        <img class="brand-logo" src="assets/icon.svg" alt="" width="34" height="34">
+        <div class="brand-text">
+          <h1 data-i18n="extName">Journal to Markdown</h1>
+          <div class="brand-meta">
+            <span class="brand-sub" data-i18n="optSubtitle">Settings</span>
+            <span id="version" class="chip">v</span>
           </div>
-          <button id="pdfTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
         </div>
-        <small id="pdfToken-help" class="help"><span data-i18n="optPdfTokenHelp"></span> <a id="pdfKeyLink" href="#" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></small>
-        <p id="pdf-status" class="pdf-status" role="status" aria-live="polite"></p>
-      </div>
-    </section>
+      </header>
 
-    <section class="grp" aria-labelledby="sec-publisher">
-      <h2 id="sec-publisher" data-i18n="optSectionPublisher"></h2>
-      <p class="grp-desc" data-i18n="optPublisherHelp"></p>
-      <div class="it it-col">
-        <label for="elsevierKey" class="lbl" data-i18n="optElsevierKey"></label>
-        <div class="token-row">
-          <div class="secret">
-            <input id="elsevierKey" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="elsevierKey-help elsevier-status">
-            <button id="elsevierKeyToggle" type="button" class="eye" aria-pressed="false" data-secret-for="elsevierKey" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
-          </div>
-          <button id="elsevierTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
-        </div>
-        <small id="elsevierKey-help" class="help"><span data-i18n="optElsevierKeyHelp"></span> <a id="elsevierKeyLink" href="https://dev.elsevier.com/apikey/manage" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></small>
-        <p id="elsevier-status" class="pdf-status" role="status" aria-live="polite"></p>
-      </div>
-    </section>
-
-    <section class="grp" aria-labelledby="sec-sites">
-      <h2 id="sec-sites" data-i18n="optSectionSites"></h2>
-      <p class="grp-desc" data-i18n="optSitesHelp"></p>
-      <ul id="sites" class="sites"></ul>
-      <p id="sites-planned" class="grp-desc sites-planned"></p>
-    </section>
-
-    <footer class="sp-ft">
-      <p id="saved" class="saved" role="status" aria-live="polite"></p>
-      <p data-i18n="optPrivacy"></p>
-      <nav class="sp-links" data-i18n-aria-label="optLinks">
-        <a href="https://github.com/Tendo33/journal-md" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/Tendo33/journal-md/issues" target="_blank" rel="noopener noreferrer" data-i18n="optLinkIssues"></a>
-        <a href="https://github.com/Tendo33/journal-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="optLinkPrivacy"></a>
-        <a href="https://github.com/Tendo33/journal-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="optLinkChangelog"></a>
+      <nav class="sidebar-nav" role="tablist" aria-label="Settings sections">
+        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" data-tab="general" id="tab-general">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+          <span data-i18n="optNavGeneral">General &amp; Sites</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="export" id="tab-export">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          <span data-i18n="optNavExport">Export &amp; Format</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="pdf" id="tab-pdf">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+          <span data-i18n="optNavPdf">PDF &amp; APIs</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="mcp" id="tab-mcp">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.8 14-3.5 2"/><path d="m20.7 16-3.5-2"/><path d="M6.8 10 3.3 8"/><path d="m20.7 8-3.5 2"/><circle cx="12" cy="12" r="4"/><path d="M12 18v4"/></svg>
+          <span data-i18n="optNavMcp">Agent / MCP</span>
+          <span id="sidebar-mcp-dot" class="nav-dot" aria-hidden="true"></span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" data-tab="about" id="tab-about">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span data-i18n="optNavAbout">About &amp; Series</span>
+        </button>
       </nav>
-      <div class="series">
-        <span data-i18n="optSeries"></span>
-        <a data-p="arxiv" href="https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd" target="_blank" rel="noopener noreferrer">arXiv to Markdown</a>
-        <a data-p="zhihu" href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh" target="_blank" rel="noopener noreferrer">Zhihu to Markdown</a>
-      </div>
-      <p>© 2026 SimonSun</p>
-    </footer>
-  </main>
+    </aside>
+
+    <main class="opt-main">
+      <!-- Panel 1: General & Sites -->
+      <section class="panel is-active" data-panel="general" aria-labelledby="sec-language">
+        <div class="panel-hd">
+          <h2 id="sec-language" data-i18n="optNavGeneral">General &amp; Sites</h2>
+          <p class="panel-sub" data-i18n="optSubGeneral"></p>
+        </div>
+
+        <section id="welcome" class="welcome-card" aria-labelledby="welcome-title" hidden>
+          <h3 id="welcome-title" data-i18n="optWelcomeTitle"></h3>
+          <p data-i18n="optWelcomeBody"></p>
+        </section>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <span id="lang-label" class="option-label" data-i18n="optLanguage"></span>
+            </div>
+            <fieldset class="segmented" aria-labelledby="lang-label">
+              <label><input type="radio" name="language" value="auto"><span data-i18n="optLangAuto"></span></label>
+              <label><input type="radio" name="language" value="zh"><span data-i18n="optLangZh"></span></label>
+              <label><input type="radio" name="language" value="en"><span data-i18n="optLangEn"></span></label>
+            </fieldset>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label for="showFab" class="option-label" data-i18n="optShowFab"></label>
+              <div id="showFab-help" class="option-desc" data-i18n="optShowFabHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="showFab" type="checkbox" role="switch" aria-describedby="showFab-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grp" aria-labelledby="sec-sites">
+          <div class="grp-hd">
+            <h3 id="sec-sites" data-i18n="optSectionSites"></h3>
+            <p class="grp-desc" data-i18n="optSitesHelp"></p>
+          </div>
+          <ul id="sites" class="sites"></ul>
+          <p id="sites-planned" class="grp-desc sites-planned"></p>
+        </div>
+      </section>
+
+      <!-- Panel 2: Export & Format -->
+      <section class="panel" data-panel="export" aria-labelledby="sec-output">
+        <div class="panel-hd">
+          <h2 id="sec-output" data-i18n="optNavExport">Export &amp; Format</h2>
+          <p class="panel-sub" data-i18n="optSubExport"></p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <label for="includeImages" class="option-label" data-i18n="optIncludeImages"></label>
+              <div id="includeImages-help" class="option-desc" data-i18n="optIncludeImagesHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="includeImages" type="checkbox" role="switch" aria-describedby="includeImages-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label for="preferJats" class="option-label" data-i18n="optPreferJats"></label>
+              <div id="preferJats-help" class="option-desc" data-i18n="optPreferJatsHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="preferJats" type="checkbox" role="switch" aria-describedby="preferJats-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label for="findOpenVersions" class="option-label" data-i18n="optFindOpenVersions"></label>
+              <div id="findOpenVersions-help" class="option-desc" data-i18n="optFindOpenVersionsHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="findOpenVersions" type="checkbox" role="switch" aria-describedby="findOpenVersions-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label for="filename" class="option-label" data-i18n="optFilename"></label>
+                <div id="filename-help" class="option-desc" data-i18n="optFilenameHelp"></div>
+              </div>
+              <div class="field-col">
+                <input id="filename" class="field text-input text-input--wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="filename-help filename-preview note-filename">
+                <div class="field-note" id="note-filename" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-tpl="{title} ({year})">{title} ({year})</button>
+              <button type="button" class="preset-chip" data-tpl="{year}-{author}-{title}">{year}-{author}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{doi}-{title}">{doi}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}-{journal}-{title}">{date}-{journal}-{title}</button>
+            </div>
+            <div class="live-preview">
+              <span class="preview-tag" data-i18n="optFilenamePreviewTag">Preview</span>
+              <code id="filename-preview"></code>
+            </div>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <div id="label-frontMatterStyle" class="option-label" data-i18n="optFrontMatterStyle">Front Matter style</div>
+                <div class="option-desc" data-i18n="optFrontMatterStyleHelp"></div>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
+                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span data-i18n="optFmStandard">Standard</span></label>
+                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span data-i18n="optFmObsidian">Obsidian</span></label>
+              </div>
+            </div>
+
+            <div class="option-row-top option-sub-row">
+              <div class="option-content">
+                <label for="customTags" class="option-label" data-i18n="optCustomTags">Custom tags</label>
+                <div id="customTags-help" class="option-desc" data-i18n="optCustomTagsHelp"></div>
+              </div>
+              <input id="customTags" name="customTags" type="text" placeholder="genomics, reading" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="customTags-help">
+            </div>
+
+            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 3: PDF & Services -->
+      <section class="panel" data-panel="pdf" aria-labelledby="sec-pdf">
+        <div class="panel-hd">
+          <h2 id="sec-pdf" data-i18n="optNavPdf">PDF &amp; APIs</h2>
+          <p class="panel-sub" data-i18n="optSubPdf"></p>
+        </div>
+
+        <div class="grp" aria-labelledby="sec-pdf-card">
+          <div class="grp-hd">
+            <h3 id="sec-pdf-card" data-i18n="optSectionPdf"></h3>
+            <p class="grp-desc" data-i18n="optPdfHelp"></p>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <fieldset id="pdf-provider" class="segmented" aria-labelledby="pdf-provider-label">
+              <legend id="pdf-provider-label" class="sr-only" data-i18n="optPdfProvider"></legend>
+              <label><input type="radio" name="pdfProvider" value="paddleocr"><span data-i18n="optPdfPaddle"></span></label>
+              <label><input type="radio" name="pdfProvider" value="mineru"><span data-i18n="optPdfMineru"></span></label>
+            </fieldset>
+            <div id="pdf-provider-note" class="option-desc"></div>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <label for="pdfToken" id="pdfToken-label" class="option-label"></label>
+            <div class="token-row">
+              <div class="secret">
+                <input id="pdfToken" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="pdfToken-help pdf-status">
+                <button id="pdfTokenToggle" type="button" class="eye" aria-pressed="false" data-secret-for="pdfToken" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+              </div>
+              <button id="pdfTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
+            </div>
+            <div id="pdfToken-help" class="option-desc"><span data-i18n="optPdfTokenHelp"></span> <a id="pdfKeyLink" href="#" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></div>
+            <p id="pdf-status" class="pdf-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="grp" aria-labelledby="sec-publisher">
+          <div class="grp-hd">
+            <h3 id="sec-publisher" data-i18n="optSectionPublisher"></h3>
+            <p class="grp-desc" data-i18n="optPublisherHelp"></p>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <label for="elsevierKey" class="option-label" data-i18n="optElsevierKey"></label>
+            <div class="token-row">
+              <div class="secret">
+                <input id="elsevierKey" class="field" type="password" spellcheck="false" autocomplete="off" aria-describedby="elsevierKey-help elsevier-status">
+                <button id="elsevierKeyToggle" type="button" class="eye" aria-pressed="false" data-secret-for="elsevierKey" data-i18n-aria-label="optShowSecret" data-i18n-title="optShowSecret"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="ic-on"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ic-off"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+              </div>
+              <button id="elsevierTest" type="button" class="btn btn-secondary" data-i18n="optPdfTest"></button>
+            </div>
+            <div id="elsevierKey-help" class="option-desc"><span data-i18n="optElsevierKeyHelp"></span> <a id="elsevierKeyLink" href="https://dev.elsevier.com/apikey/manage" target="_blank" rel="noopener noreferrer" data-i18n="optPdfGetToken"></a></div>
+            <p id="elsevier-status" class="pdf-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Agent / MCP Bridge -->
+      <section class="panel" data-panel="mcp" aria-labelledby="sec-mcp">
+        <div class="panel-hd">
+          <h2 id="sec-mcp" data-i18n="optMcpTitle">Agent / MCP Bridge</h2>
+          <p class="panel-sub" data-i18n="optSubMcp"></p>
+        </div>
+
+        <div class="mcp-status-banner" id="mcp-status-banner" data-state="disabled">
+          <div class="mcp-status-left">
+            <span class="mcp-status-dot" aria-hidden="true"></span>
+            <div>
+              <b id="mcp-status-title" data-i18n="optMcpStateDisabled">Local bridge disabled</b>
+              <span id="mcp-status-desc" data-i18n="optMcpStateDisabledDesc">Loopback 127.0.0.1 only · Zero extra browser permissions</span>
+            </div>
+          </div>
+          <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button" data-i18n="optMcpReconnect">Reconnect</button>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <label for="mcpEnabled" class="option-label" data-i18n="optMcpEnabled">Enable local MCP bridge</label>
+              <div id="desc-mcpEnabled" class="option-desc" data-i18n="optMcpEnabledHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="mcpEnabled" type="checkbox" role="switch" aria-describedby="desc-mcpEnabled">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+
+          <div class="option-item option-item--field">
+            <div class="option-content">
+              <label for="mcpPort" class="option-label" data-i18n="optMcpPort">Local bridge port</label>
+              <div id="desc-mcpPort" class="option-desc" data-i18n="optMcpPortHelp"></div>
+            </div>
+            <div class="field-col">
+              <input id="mcpPort" name="mcpPort" type="number" min="1024" max="65535" value="17391" inputmode="numeric" autocomplete="off" class="field number-input" aria-describedby="desc-mcpPort note-mcpPort">
+              <div class="field-note" id="note-mcpPort" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label for="mcpToken" class="option-label" data-i18n="optMcpToken">Pairing Token</label>
+                <div id="desc-mcpToken" class="option-desc" data-i18n="optMcpTokenHelp"></div>
+              </div>
+              <div class="token-actions">
+                <input id="mcpToken" name="mcpToken" type="text" readonly class="field text-input token-input" aria-describedby="desc-mcpToken">
+                <button id="mcp-copy-token" class="btn btn-secondary btn-xs" type="button" data-i18n="optMcpCopy">Copy</button>
+                <button id="mcp-regen-token" class="btn btn-ghost btn-xs" type="button" data-i18n="optMcpRegen">Regenerate</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grp code-card">
+          <div class="code-card-hd">
+            <div>
+              <b data-i18n="optMcpConfigTitle">MCP client config (Claude Code / Cursor / Claude Desktop)</b>
+              <span class="code-card-sub" data-i18n="optMcpConfigSub"></span>
+            </div>
+            <button id="mcp-copy-config" class="btn btn-primary btn-xs" type="button" data-i18n="optMcpCopyConfig">Copy config</button>
+          </div>
+          <pre class="code-preview"><code id="mcp-config-json"></code></pre>
+        </div>
+      </section>
+
+      <!-- Panel 5: About & Series -->
+      <section class="panel" data-panel="about" aria-labelledby="sec-about">
+        <div class="panel-hd">
+          <h2 id="sec-about" data-i18n="optNavAbout">About &amp; Series</h2>
+          <p class="panel-sub" data-i18n="optSubAbout"></p>
+        </div>
+
+        <div class="grp about-card">
+          <p data-i18n="optPrivacy"></p>
+          <nav class="sp-links" data-i18n-aria-label="optLinks">
+            <a href="https://github.com/Tendo33/journal-md" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://github.com/Tendo33/journal-md/issues" target="_blank" rel="noopener noreferrer" data-i18n="optLinkIssues"></a>
+            <a href="https://github.com/Tendo33/journal-md/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="optLinkPrivacy"></a>
+            <a href="https://github.com/Tendo33/journal-md/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="optLinkChangelog"></a>
+          </nav>
+          <div class="series">
+            <span data-i18n="optSeries"></span>
+            <a data-p="arxiv" href="https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd" target="_blank" rel="noopener noreferrer">arXiv to Markdown</a>
+            <a data-p="zhihu" href="https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh" target="_blank" rel="noopener noreferrer">Zhihu to Markdown</a>
+          </div>
+          <p class="copyright">© 2026 SimonSun</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <p id="saved" class="saved" role="status" aria-live="polite"></p>
   <script src="options.js"></script>
 </body>
 </html>

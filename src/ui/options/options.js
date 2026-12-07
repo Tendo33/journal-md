@@ -1,9 +1,21 @@
-// 设置页：改动即时保存（无保存按钮），保存后在页脚播报「已保存」。
+// 设置页：改动即时保存（无保存按钮），保存后播报「已保存」。
 import { loadSettings, saveSettings } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { SITES, SITE_STATUS } from '../../core/sites/registry';
 import { loadPublisherKeys, savePublisherKeys } from '../../core/elsevier/client';
-import { buildFilename } from '../../core/filename';
+import {
+  buildFrontMatter,
+  normalizeFilenameTemplate,
+  normalizeFrontMatterStyle,
+  renderFilename,
+} from '../../core/export-options';
+import {
+  DEFAULT_MCP_PORT,
+  MCP_STORAGE_DEFAULTS,
+  buildMcpClientConfig,
+  generateMcpToken,
+  normalizeMcpPort,
+} from '../../utils/mcp-protocol';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -18,18 +30,22 @@ const SAMPLE_META = {
   doi: '10.1186/s12711-025-00001-2',
   pmid: '40000001',
   pmcid: 'PMC11000001',
+  license: 'CC-BY-4.0',
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11000001/',
 };
 
 let settings;
 let pdfSettings;
 let lang = 'en';
+let lastMcpStatus = null;
 const pdfRegistry = createPdfRegistry();
 let savedTimer = null;
 
-function announceSaved() {
+function announceSaved(customText) {
   const el = $('saved');
+  if (!el) return;
   el.textContent = '';
-  requestAnimationFrame(() => { el.textContent = t(lang, 'optSaved'); });
+  requestAnimationFrame(() => { el.textContent = customText || t(lang, 'optSaved'); });
   clearTimeout(savedTimer);
   savedTimer = setTimeout(() => { el.textContent = ''; }, 2500);
 }
@@ -39,12 +55,34 @@ async function update(patch) {
   announceSaved();
 }
 
+function getSelectedFrontMatterStyle() {
+  const checked = document.querySelector('input[name="frontMatterStyle"]:checked');
+  return normalizeFrontMatterStyle(checked && checked.value);
+}
+
 function renderPreview() {
-  $('filename-preview').textContent = t(lang, 'optFilenamePreview', { name: buildFilename(SAMPLE_META, $('filename').value) });
+  const fnEl = $('filename-preview');
+  const fnInput = $('filename');
+  if (fnEl && fnInput) {
+    fnEl.textContent = renderFilename(fnInput.value, SAMPLE_META);
+  }
+  const fmEl = $('frontmatter-preview');
+  if (fmEl) {
+    const style = getSelectedFrontMatterStyle();
+    const customTags = ($('customTags') && $('customTags').value) || '';
+    fmEl.textContent = buildFrontMatter(SAMPLE_META, {
+      frontMatterStyle: style,
+      customTags,
+      sourceRoute: 'jats-europepmc',
+      exported: '2026-12-06T14:00+08:00',
+      savedAt: '2026-12-06T06:00:00.000Z',
+    });
+  }
 }
 
 function renderSites() {
   const ul = $('sites');
+  if (!ul) return;
   ul.textContent = '';
   // 还不支持的站点不占开关行，在列表下面合成一行说明（设置页只放能改的东西）
   const planned = [];
@@ -62,10 +100,11 @@ function renderSites() {
     sw.setAttribute('role', 'switch');
     sw.checked = settings.sites[site.id] !== false;
     sw.addEventListener('change', () => update({ sites: { [site.id]: sw.checked } }));
-    // ui-v2 开关结构：<span class="switch"><input><span></span></span>
+    // ui-v3 开关结构：<span class="switch"><input><span class="slider"></span></span>
     const wrap = document.createElement('span');
     wrap.className = 'switch';
     const track = document.createElement('span');
+    track.className = 'slider';
     track.setAttribute('aria-hidden', 'true');
     wrap.append(sw, track);
     li.append(wrap);
@@ -108,7 +147,7 @@ function elsevierStatus(text, state = '') {
   if (text) requestAnimationFrame(() => { el.textContent = text; });
 }
 
-// data-state 只用 options.css 里有样式的三个值：ok / err / running（之前写成 done / failed，样式匹配不上，一直是灰色）
+// data-state 只用 options.css 里有样式的三个值：ok / err / running
 async function onElsevierTest() {
   const key = $('elsevierKey').value.trim();
   if (!key) return elsevierStatus(t(lang, 'optElsevierNoKey'), 'err');
@@ -122,7 +161,6 @@ async function onElsevierTest() {
   return elsevierStatus(text === key2 ? t(lang, 'optElsevierErr_network') : text, 'err');
 }
 
-// 换后端只是保存选择：两个后端的域名都在安装时授予，不再申请权限（Simon 2026-10-30 18:06）
 async function onPdfProvider(e) {
   const id = e.target.value;
   pdfSettings = await savePdfSettings({ provider: id });
@@ -146,6 +184,155 @@ async function onPdfTest() {
   else pdfStatus(pdfErrorText(lang, { ...(r || {}), provider: id }), 'err');
 }
 
+// ---- Local MCP Bridge (stored in chrome.storage.local, never synced across devices) ----
+function updateMcpConfigPreview() {
+  const codeEl = $('mcp-config-json');
+  if (!codeEl) return;
+  const port = normalizeMcpPort($('mcpPort') && $('mcpPort').value).port;
+  const token = ($('mcpToken') && $('mcpToken').value) || '';
+  codeEl.textContent = buildMcpClientConfig({ port, token });
+}
+
+function renderMcpStatus(status) {
+  lastMcpStatus = status || lastMcpStatus;
+  const st = (status && status.state) || 'disabled';
+  const banner = $('mcp-status-banner');
+  const titleEl = $('mcp-status-title');
+  const descEl = $('mcp-status-desc');
+  const dot = $('sidebar-mcp-dot');
+  if (banner) banner.dataset.state = st;
+  if (dot) dot.dataset.state = st;
+  if (!titleEl || !descEl) return;
+
+  const port = (status && status.port) || DEFAULT_MCP_PORT;
+  if (st === 'connected') {
+    titleEl.textContent = t(lang, 'optMcpStateConnected');
+    descEl.textContent = t(lang, 'optMcpStateConnectedDesc', { port });
+  } else if (st === 'connecting') {
+    titleEl.textContent = t(lang, 'optMcpStateConnecting');
+    descEl.textContent = `ws://127.0.0.1:${port}`;
+  } else if (st === 'error') {
+    titleEl.textContent = t(lang, 'optMcpStateError');
+    descEl.textContent = (status && status.lastError) || t(lang, 'optMcpStateErrorDesc');
+  } else {
+    titleEl.textContent = t(lang, 'optMcpStateDisabled');
+    descEl.textContent = t(lang, 'optMcpStateDisabledDesc');
+  }
+}
+
+function pollMcpStatus() {
+  if (!chrome.runtime || !chrome.runtime.sendMessage) return;
+  try {
+    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
+      .then((res) => { if (res && res.status) renderMcpStatus(res.status); })
+      .catch(() => {});
+  } catch (_) { /* ignore */ }
+}
+
+async function saveMcpOptions({ regenToken = false } = {}) {
+  if (!chrome.storage || !chrome.storage.local || !chrome.storage.local.set) return;
+  const enabled = Boolean($('mcpEnabled') && $('mcpEnabled').checked);
+  const portInput = $('mcpPort');
+  const portNote = $('note-mcpPort');
+  const tokenInput = $('mcpToken');
+  const parsedPort = normalizeMcpPort(portInput && portInput.value);
+
+  if (parsedPort.error) {
+    if (portNote) portNote.textContent = t(lang, 'optMcpPortErr');
+  } else if (portNote) {
+    portNote.textContent = '';
+  }
+  if (portInput) portInput.value = parsedPort.port;
+
+  let token = (tokenInput && tokenInput.value && tokenInput.value.trim()) || '';
+  if (regenToken || (enabled && !token)) {
+    token = generateMcpToken();
+    if (tokenInput) tokenInput.value = token;
+  }
+
+  updateMcpConfigPreview();
+  await chrome.storage.local.set({
+    mcpEnabled: enabled,
+    mcpPort: parsedPort.port,
+    mcpToken: token,
+  });
+  announceSaved();
+  setTimeout(pollMcpStatus, 250);
+}
+
+async function restoreMcpOptions() {
+  if (!chrome.storage || !chrome.storage.local || !chrome.storage.local.get) {
+    updateMcpConfigPreview();
+    return;
+  }
+  try {
+    const items = await chrome.storage.local.get({ ...MCP_STORAGE_DEFAULTS });
+    const enabledEl = $('mcpEnabled');
+    const portEl = $('mcpPort');
+    const tokenEl = $('mcpToken');
+    if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
+    if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
+    let token = items.mcpToken || '';
+    if (!token) {
+      token = generateMcpToken();
+      await chrome.storage.local.set({ mcpToken: token });
+    }
+    if (tokenEl) tokenEl.value = token;
+    updateMcpConfigPreview();
+    pollMcpStatus();
+  } catch (_) {
+    updateMcpConfigPreview();
+  }
+}
+
+// ---- Sidebar tabs & hash deep-linking ----
+const VALID_TABS = ['general', 'export', 'pdf', 'mcp', 'about'];
+
+function activateTab(tabName) {
+  const target = VALID_TABS.includes(tabName) ? tabName : 'general';
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    const active = btn.dataset.tab === target;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.panel').forEach((panel) => {
+    panel.classList.toggle('is-active', panel.dataset.panel === target);
+  });
+  if (target === 'mcp') pollMcpStatus();
+}
+
+function initTabs() {
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      activateTab(tab);
+      try { history.replaceState(null, '', `#${tab}`); } catch (_) { /* ignore */ }
+    });
+  });
+  const syncFromHash = () => {
+    const hash = String(location.hash || '').replace(/^#/, '');
+    if (hash) activateTab(hash);
+  };
+  window.addEventListener('hashchange', syncFromHash);
+  syncFromHash();
+}
+
+function saveFilenameField() {
+  const input = $('filename');
+  const note = $('note-filename');
+  if (!input) return;
+  const res = normalizeFilenameTemplate(input.value);
+  if (res.error) {
+    const errKey = res.error === 'slash' ? 'optTplErrSlash' : 'optTplErrTooLong';
+    if (note) note.textContent = t(lang, errKey);
+    input.classList.add('is-invalid');
+    return;
+  }
+  input.classList.remove('is-invalid');
+  if (note) note.textContent = '';
+  update({ filenameTemplate: res.template });
+}
+
 function render() {
   lang = resolveLanguage(settings.language);
   applyI18n(document, lang);
@@ -153,9 +340,11 @@ function render() {
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
   renderPreview();
   renderSites();
+  renderMcpStatus(lastMcpStatus);
 }
 
 async function main() {
+  initTabs();
   settings = await loadSettings();
   pdfSettings = await loadPdfSettings();
   $('welcome').hidden = new URLSearchParams(location.search).get('welcome') !== '1';
@@ -164,15 +353,44 @@ async function main() {
   $('preferJats').checked = settings.preferJats;
   $('findOpenVersions').checked = settings.findOpenVersions;
   $('showFab').checked = settings.showFab;
+  const tagsEl = $('customTags');
+  if (tagsEl) tagsEl.value = settings.customTags || '';
+  document.querySelectorAll('input[name="frontMatterStyle"]').forEach((r) => {
+    r.checked = r.value === normalizeFrontMatterStyle(settings.frontMatterStyle);
+  });
   document.querySelectorAll('input[name="language"]').forEach((r) => { r.checked = r.value === settings.language; });
   render();
+  await restoreMcpOptions();
 
   let typing = null;
   $('filename').addEventListener('input', () => {
     renderPreview();
     clearTimeout(typing);
-    typing = setTimeout(() => update({ filenameTemplate: $('filename').value }), 400);
+    typing = setTimeout(saveFilenameField, 400);
   });
+  document.querySelectorAll('.preset-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('filename').value = btn.dataset.tpl || '{title} ({year})';
+      renderPreview();
+      saveFilenameField();
+    });
+  });
+
+  document.querySelectorAll('input[name="frontMatterStyle"]').forEach((r) => {
+    r.addEventListener('change', () => {
+      renderPreview();
+      update({ frontMatterStyle: getSelectedFrontMatterStyle() });
+    });
+  });
+  let tagsTimer = null;
+  if (tagsEl) {
+    tagsEl.addEventListener('input', () => {
+      renderPreview();
+      clearTimeout(tagsTimer);
+      tagsTimer = setTimeout(() => update({ customTags: tagsEl.value.trim() }), 400);
+    });
+  }
+
   $('includeImages').addEventListener('change', (e) => update({ includeImages: e.target.checked }));
   $('preferJats').addEventListener('change', (e) => update({ preferJats: e.target.checked }));
   $('findOpenVersions').addEventListener('change', (e) => update({ findOpenVersions: e.target.checked }));
@@ -197,6 +415,34 @@ async function main() {
   });
   $('elsevierTest').addEventListener('click', onElsevierTest);
   document.querySelectorAll('[data-secret-for]').forEach((b) => b.addEventListener('click', onSecretToggle));
+
+  // MCP Bridge bindings
+  $('mcpEnabled').addEventListener('change', () => saveMcpOptions());
+  $('mcpPort').addEventListener('change', () => saveMcpOptions());
+  $('mcp-regen-token').addEventListener('click', () => saveMcpOptions({ regenToken: true }));
+  $('mcp-copy-token').addEventListener('click', async () => {
+    const val = $('mcpToken').value || '';
+    if (!val) return;
+    try {
+      await navigator.clipboard.writeText(val);
+      announceSaved(t(lang, 'optMcpCopied'));
+    } catch (_) { /* ignore */ }
+  });
+  $('mcp-copy-config').addEventListener('click', async () => {
+    const text = $('mcp-config-json').textContent || '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      announceSaved(t(lang, 'optMcpCopied'));
+    } catch (_) { /* ignore */ }
+  });
+  $('mcp-reconnect-btn').addEventListener('click', () => {
+    if (!chrome.runtime || !chrome.runtime.sendMessage) return;
+    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpReconnect' }))
+      .then((res) => { if (res && res.status) renderMcpStatus(res.status); })
+      .catch(() => {});
+  });
+
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.settings && changes.settings.newValue) $('showFab').checked = changes.settings.newValue.showFab !== false;

@@ -4,27 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Journal to Markdown</title>
-  <!-- 系列共用骨架（arxiv-md / zhihu-md 同源）→ journal 品牌层 → popup 专有补充 -->
-  <link rel="stylesheet" href="ui-v2.css">
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="series.css">
+  <link rel="stylesheet" href="ui-v3.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <div class="pop">
     <header class="hd">
-      <div class="logo"><img src="assets/icon.svg" alt="" width="24" height="24"></div>
-      <h1 data-i18n="popupHeading">Journal to Markdown</h1>
-      <button id="settings" type="button" class="icon-btn" data-i18n-aria-label="linkSettings" data-i18n-title="linkSettings">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      </button>
+      <div class="brand-lockup">
+        <div class="logo"><img src="assets/icon.svg" alt="" width="22" height="22"></div>
+        <h1 data-i18n="popupHeading">Journal to Markdown</h1>
+      </div>
+      <div class="hd-actions">
+        <button id="mcp-pill" class="mcp-pill" type="button" data-i18n-title="mcpPillTitle" data-i18n-aria-label="mcpPillTitle">
+          <span class="mcp-dot" aria-hidden="true"></span>
+          <span class="mcp-label">MCP</span>
+        </button>
+        <button id="settings" type="button" class="icon-btn" data-i18n-aria-label="linkSettings" data-i18n-title="linkSettings">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
     </header>
 
     <main class="body">
       <section id="ctx" class="card ctx" aria-labelledby="ctx-title">
         <p id="loading" class="m" data-i18n="popupLoading"></p>
         <div id="info" hidden>
-          <span id="platform" class="badge ok"></span>
+          <div class="ctx-top">
+            <span id="platform" class="badge ok"></span>
+          </div>
           <p id="ctx-title" class="t"></p>
           <dl class="kv">
             <div id="row-doi" hidden><dt>DOI</dt><dd id="doi"></dd></div>
@@ -36,12 +43,15 @@
       </section>
 
       <div id="empty" class="card empty" role="alert" hidden>
-        <div class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9.5 12.5 5 5m0-5-5 5"/></svg></div>
+        <div class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9.5 12.5 5 5m0-5-5 5"/></svg></div>
         <b id="empty-title" class="empty-title"></b><span id="empty-desc" class="empty-desc"></span>
       </div>
 
       <div id="actions" class="acts" hidden>
-        <button id="export" type="button" class="btn btn-primary" data-i18n-title="btnExportTitle"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span data-i18n="btnExport"></span></button>
+        <button id="export" type="button" class="btn btn-primary" data-i18n-title="btnExportTitle">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+          <span data-i18n="btnExport"></span>
+        </button>
         <button id="copy" type="button" class="btn btn-secondary" data-i18n="btnCopy" data-i18n-title="btnCopyTitle"></button>
         <button id="zip" type="button" class="btn btn-secondary" data-i18n="btnZip" data-i18n-title="btnZipTitle"></button>
       </div>

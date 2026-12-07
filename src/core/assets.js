@@ -4,7 +4,7 @@
 //   → 302 → cdn.ncbi.nlm.nih.gov/pmc/blobs/…，200 image/jpeg。
 // 去掉扩展名的同一地址返回 404，所以无扩展名的图片补 .jpg。
 // 这些链接只写进 Markdown，扩展从不下载它们。
-import { normalizePmcid } from './ids';
+import { normalizePmcid } from './ids.js';
 
 export function pmcAssetUrl(pmcid, href, kind = 'image') {
   if (!href) return '';

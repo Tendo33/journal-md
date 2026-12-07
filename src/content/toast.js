@@ -9,14 +9,14 @@ const HIDE_MS = 6000;
 
 const STYLE = `
 :host { all: initial; }
-.toast { --surface: #fff; --text: #17181c; --text-2: #5c6370; --border: #e8e8ec; --success: #0f7a3d; --danger: #b42318;
-  --focus: #0969da; --state-hover: rgb(0 0 0 / .05);
+.toast { --surface: #ffffff; --text: #0f172a; --text-2: #475569; --border: #e4e6ec; --success: #0d7a3e; --danger: #b91c1c;
+  --focus: #0f766e; --state-hover: rgba(15, 23, 42, 0.05);
   position: fixed; right: 24px; bottom: 24px; z-index: 2147483647; max-width: min(280px, calc(100vw - 48px));
-  box-sizing: border-box; display: flex; gap: 4px; align-items: flex-start; padding: 6px 4px 6px 10px; border-radius: 6px;
-  font: 500 12px/18px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans", sans-serif;
-  background: color-mix(in oklab, var(--surface) 90%, transparent); color: var(--text); border: 1px solid var(--border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .06); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  transition: opacity 200ms cubic-bezier(.25,.1,.25,1); }
+  box-sizing: border-box; display: flex; gap: 4px; align-items: flex-start; padding: 6px 4px 6px 10px; border-radius: 8px;
+  font: 500 12px/18px "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: color-mix(in oklab, var(--surface) 92%, transparent); color: var(--text); border: 1px solid var(--border);
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, .12), 0 2px 6px -2px rgba(15, 23, 42, .05); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: opacity 200ms cubic-bezier(.2,0,0,1); }
 /* 贴在悬浮按钮左边：按钮右 24 + 宽 44 + 间距 16；垂直中线对齐按钮中心（--fab-bottom + 22px） */
 .toast[data-beside] { right: 84px; bottom: calc(var(--fab-bottom, 24px) + 22px); transform: translateY(50%); max-width: min(280px, calc(100vw - 96px)); }
 .toast[data-kind="error"] { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
@@ -26,8 +26,8 @@ button { all: unset; box-sizing: border-box; cursor: pointer; width: 24px; heigh
 button:hover { background: var(--state-hover); color: var(--text); }
 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-color-scheme: dark) {
-  .toast { --surface: #141518; --text: #ecedf0; --text-2: #a4aab5; --border: #2b2d33; --success: #4ade80; --danger: #f87171;
-    --focus: #79c0ff; --state-hover: rgb(255 255 255 / .06); box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+  .toast { --surface: #14171f; --text: #f1f5f9; --text-2: #9aa4b6; --border: #272c3a; --success: #4ade80; --danger: #f87171;
+    --focus: #5eead4; --state-hover: rgba(255, 255, 255, 0.06); box-shadow: 0 10px 28px -8px rgba(0, 0, 0, .65); }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 `;
