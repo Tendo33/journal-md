@@ -73,6 +73,18 @@
 
           <div class="option-item">
             <div class="option-content">
+              <span id="theme-label" class="option-label" data-i18n="optTheme"></span>
+              <div class="option-desc" data-i18n="optThemeHelp"></div>
+            </div>
+            <fieldset class="segmented" aria-labelledby="theme-label">
+              <label><input type="radio" name="themePreference" value="auto" checked><span data-i18n="optThemeAuto"></span></label>
+              <label><input type="radio" name="themePreference" value="light"><span data-i18n="optThemeLight"></span></label>
+              <label><input type="radio" name="themePreference" value="dark"><span data-i18n="optThemeDark"></span></label>
+            </fieldset>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
               <label for="showFab" class="option-label" data-i18n="optShowFab"></label>
               <div id="showFab-help" class="option-desc" data-i18n="optShowFabHelp"></div>
             </div>
@@ -133,6 +145,17 @@
               <span class="slider" aria-hidden="true"></span>
             </span>
           </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label for="appendBibtex" class="option-label" data-i18n="optAppendBibtex"></label>
+              <div id="appendBibtex-help" class="option-desc" data-i18n="optAppendBibtexHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="appendBibtex" type="checkbox" role="switch" aria-describedby="appendBibtex-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
         </div>
 
         <div class="grp">
@@ -150,6 +173,7 @@
             <div class="preset-row">
               <button type="button" class="preset-chip" data-tpl="{title} ({year})">{title} ({year})</button>
               <button type="button" class="preset-chip" data-tpl="{year}-{author}-{title}">{year}-{author}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{citekey}-{title}">{citekey}-{title}</button>
               <button type="button" class="preset-chip" data-tpl="{doi}-{title}">{doi}-{title}</button>
               <button type="button" class="preset-chip" data-tpl="{date}-{journal}-{title}">{date}-{journal}-{title}</button>
             </div>

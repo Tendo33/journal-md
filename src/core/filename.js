@@ -1,8 +1,9 @@
-// 文件名模板：{title} {year} {journal} {firstAuthor} {author} {doi} {pmid} {pmcid} {date}。
+// 文件名模板：{title} {year} {journal} {firstAuthor} {author} {citekey} {doi} {pmid} {pmcid} {date}。
 // 只去掉文件系统非法字符，不把中文/重音字母换成下划线（修 arxiv-md downloadBlob 的 ASCII 化问题，见 cross-browser-plan §5 #3）。
+import { buildCitekey } from './render/bibtex.js';
 
 export const DEFAULT_FILENAME_TEMPLATE = '{title} ({year})';
-export const FILENAME_TOKENS = ['title', 'year', 'journal', 'firstAuthor', 'author', 'doi', 'pmid', 'pmcid', 'date'];
+export const FILENAME_TOKENS = ['title', 'year', 'journal', 'firstAuthor', 'author', 'citekey', 'doi', 'pmid', 'pmcid', 'date'];
 
 export function sanitizeFilename(name, maxLength = 150) {
   const cleaned = Array.from(String(name || ''), (ch) => (ch.charCodeAt(0) < 32 ? ' ' : ch)).join('')
@@ -22,6 +23,7 @@ function tokenValues(meta) {
     journal: meta.journal || '',
     firstAuthor: first,
     author: first,
+    citekey: buildCitekey(meta),
     doi: (meta.doi || '').replace(/\//g, '_'),
     pmid: meta.pmid || '',
     pmcid: meta.pmcid || '',

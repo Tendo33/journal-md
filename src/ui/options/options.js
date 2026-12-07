@@ -1,5 +1,5 @@
 // 设置页：改动即时保存（无保存按钮），保存后播报「已保存」。
-import { loadSettings, saveSettings } from '../../config/settings';
+import { loadSettings, saveSettings, applyThemePreference } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { SITES, SITE_STATUS } from '../../core/sites/registry';
 import { loadPublisherKeys, savePublisherKeys } from '../../core/elsevier/client';
@@ -348,10 +348,12 @@ async function main() {
   settings = await loadSettings();
   pdfSettings = await loadPdfSettings();
   $('welcome').hidden = new URLSearchParams(location.search).get('welcome') !== '1';
+  applyThemePreference(settings.themePreference);
   $('filename').value = settings.filenameTemplate;
   $('includeImages').checked = settings.includeImages;
   $('preferJats').checked = settings.preferJats;
   $('findOpenVersions').checked = settings.findOpenVersions;
+  if ($('appendBibtex')) $('appendBibtex').checked = Boolean(settings.appendBibtex);
   $('showFab').checked = settings.showFab;
   const tagsEl = $('customTags');
   if (tagsEl) tagsEl.value = settings.customTags || '';
@@ -359,6 +361,7 @@ async function main() {
     r.checked = r.value === normalizeFrontMatterStyle(settings.frontMatterStyle);
   });
   document.querySelectorAll('input[name="language"]').forEach((r) => { r.checked = r.value === settings.language; });
+  document.querySelectorAll('input[name="themePreference"]').forEach((r) => { r.checked = r.value === settings.themePreference; });
   render();
   await restoreMcpOptions();
 
@@ -394,7 +397,12 @@ async function main() {
   $('includeImages').addEventListener('change', (e) => update({ includeImages: e.target.checked }));
   $('preferJats').addEventListener('change', (e) => update({ preferJats: e.target.checked }));
   $('findOpenVersions').addEventListener('change', (e) => update({ findOpenVersions: e.target.checked }));
+  if ($('appendBibtex')) $('appendBibtex').addEventListener('change', (e) => update({ appendBibtex: e.target.checked }));
   $('showFab').addEventListener('change', (e) => update({ showFab: e.target.checked }));
+  document.querySelectorAll('input[name="themePreference"]').forEach((r) => r.addEventListener('change', async () => {
+    applyThemePreference(r.value);
+    await update({ themePreference: r.value });
+  }));
   document.querySelectorAll('input[name="pdfProvider"]').forEach((r) => r.addEventListener('change', onPdfProvider));
   let tokenTimer = null;
   $('pdfToken').addEventListener('input', () => {

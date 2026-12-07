@@ -60,7 +60,19 @@ export function inspectPage(doc, url, rawSettings) {
     ids: { doi: m.doi, pmid: m.pmid, pmcid: m.pmcid },
     // L3 PDF 解析用：PDF 地址、是否开放获取（只用于显示，不拦截上传），任务文件名和 front matter 用的题录
     pdf: m.pdfUrl ? { url: m.pdfUrl, openAccess: isOpenAccessPdf({ pageUrl: url, pdfUrl: m.pdfUrl, license: m.license }), license: m.license } : null,
-    meta: { title: m.title, year: m.year, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid, journal: m.journal, authors: (m.authors || []).slice(0, 50).map((a) => ({ name: a.name })) },
+    meta: {
+      title: m.title,
+      year: m.year,
+      doi: m.doi,
+      pmid: m.pmid,
+      pmcid: m.pmcid,
+      journal: m.journal,
+      volume: m.volume,
+      issue: m.issue,
+      pages: m.pages,
+      url: m.url || url,
+      authors: (m.authors || []).slice(0, 50).map((a) => ({ name: a.name })),
+    },
     routes: {
       // jats：有 PMCID 才可能；是否真的可用（OA）要由后台探测
       jats: det.site.publisher
@@ -112,6 +124,7 @@ function finish(ir, settings, notices, now, format = 'md') {
     rewriteAsset: plan ? (src) => plan.get(src) : null,
     frontMatterStyle: settings.frontMatterStyle,
     customTags: settings.customTags,
+    appendBibtex: settings.appendBibtex,
   });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });

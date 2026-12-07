@@ -715,5 +715,47 @@
   },
   "optMcpStateDisabledDesc": {
     "message": "Loopback 127.0.0.1 only · Zero extra browser permissions"
+  },
+  "optTheme": {
+    "message": "Appearance"
+  },
+  "optThemeHelp": {
+    "message": "Choose light or dark theme manually for popup and settings; follows system by default."
+  },
+  "optThemeAuto": {
+    "message": "System"
+  },
+  "optThemeLight": {
+    "message": "Light"
+  },
+  "optThemeDark": {
+    "message": "Dark"
+  },
+  "optAppendBibtex": {
+    "message": "Append BibTeX citation"
+  },
+  "optAppendBibtexHelp": {
+    "message": "Include a standard @article BibTeX block at the end of exported Markdown."
+  },
+  "popupQuickBar": {
+    "message": "Quick options"
+  },
+  "popupQuickImages": {
+    "message": "Images"
+  },
+  "popupQuickObsidian": {
+    "message": "Obsidian"
+  },
+  "popupQuickBibtex": {
+    "message": "Copy BibTeX"
+  },
+  "popupQuickBibtexCopied": {
+    "message": "BibTeX ✓"
+  },
+  "popupRecentTitle": {
+    "message": "Recent exports"
+  },
+  "popupRecentClear": {
+    "message": "Clear"
   }
 }

@@ -1,6 +1,7 @@
 // ArticleIR → Markdown（PRD §2.3）。JATS 和 DOM 两条路共用这一个渲染器。
 import { inlinesToPlain, blocksToPlain } from '../article-ir.js';
 import { renderFrontMatter, formatExported } from './frontmatter.js';
+import { renderBibtex } from './bibtex.js';
 import { renderInlines, escapeLineStart, texForMarkdown, unwrapFootnoteGroups, encodeLinkTarget, safeUrl } from './inline.js';
 import { renderTableBody } from './table.js';
 
@@ -289,6 +290,9 @@ class Renderer {
     if (supp) out.push(supp);
     const refs = this.references();
     if (refs) out.push(refs);
+    if (this.opts.appendBibtex) {
+      out.push(`${heading(2, 'BibTeX')}\n\n\`\`\`bibtex\n${renderBibtex(ir.meta)}\n\`\`\``);
+    }
     return `${out.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
   }
 }
@@ -305,6 +309,7 @@ export function renderMarkdown(ir, options = {}) {
     tags: options.tags || ['paper'],
     frontMatterStyle: options.frontMatterStyle || 'standard',
     customTags: options.customTags || '',
+    appendBibtex: Boolean(options.appendBibtex),
     savedAt: options.savedAt,
     rewriteAsset: options.rewriteAsset || null,
   };

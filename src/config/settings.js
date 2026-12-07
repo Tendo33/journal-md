@@ -4,12 +4,15 @@ import { SUPPORTED_SITE_IDS } from '../core/sites/registry';
 
 export const SETTINGS_KEY = 'settings';
 export const LANGUAGES = ['auto', 'en', 'zh'];
+export const THEMES = ['auto', 'light', 'dark'];
 
 export const DEFAULT_SETTINGS = Object.freeze({
   language: 'auto',
+  themePreference: 'auto',
   filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
   frontMatterStyle: 'standard',
   customTags: '',
+  appendBibtex: false,
   includeImages: true,
   preferJats: true,
   // 页面上只有摘要时，按 DOI 查 Unpaywall 和 bioRxiv / medRxiv 有没有合法的免费全文
@@ -17,6 +20,16 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showFab: true,
   sites: Object.freeze(Object.fromEntries(SUPPORTED_SITE_IDS.map((id) => [id, true]))),
 });
+
+export function applyThemePreference(pref, doc = typeof document !== 'undefined' ? document : null) {
+  const safe = THEMES.includes(pref) ? pref : 'auto';
+  const root = doc && doc.documentElement;
+  if (root) {
+    if (safe === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', safe);
+  }
+  return safe;
+}
 
 export function normalizeSettings(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
@@ -29,9 +42,11 @@ export function normalizeSettings(raw) {
   const customTags = typeof r.customTags === 'string' ? r.customTags.trim().slice(0, 200) : DEFAULT_SETTINGS.customTags;
   return {
     language: LANGUAGES.includes(r.language) ? r.language : DEFAULT_SETTINGS.language,
+    themePreference: THEMES.includes(r.themePreference) ? r.themePreference : DEFAULT_SETTINGS.themePreference,
     filenameTemplate: tpl || DEFAULT_SETTINGS.filenameTemplate,
     frontMatterStyle: fmStyle,
     customTags,
+    appendBibtex: typeof r.appendBibtex === 'boolean' ? r.appendBibtex : DEFAULT_SETTINGS.appendBibtex,
     includeImages: typeof r.includeImages === 'boolean' ? r.includeImages : DEFAULT_SETTINGS.includeImages,
     preferJats: typeof r.preferJats === 'boolean' ? r.preferJats : DEFAULT_SETTINGS.preferJats,
     findOpenVersions: typeof r.findOpenVersions === 'boolean' ? r.findOpenVersions : DEFAULT_SETTINGS.findOpenVersions,

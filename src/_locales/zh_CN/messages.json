@@ -715,5 +715,47 @@
   },
   "optMcpStateDisabledDesc": {
     "message": "仅在本机 127.0.0.1 通信 · 零额外浏览器权限"
+  },
+  "optTheme": {
+    "message": "外观主题"
+  },
+  "optThemeHelp": {
+    "message": "手动指定弹窗与设置页的浅色或深色外观，默认跟随系统。"
+  },
+  "optThemeAuto": {
+    "message": "跟随系统"
+  },
+  "optThemeLight": {
+    "message": "浅色"
+  },
+  "optThemeDark": {
+    "message": "深色"
+  },
+  "optAppendBibtex": {
+    "message": "文末附带 BibTeX 引用"
+  },
+  "optAppendBibtexHelp": {
+    "message": "导出 Markdown 时在文末追加标准 @article BibTeX 引用代码块。"
+  },
+  "popupQuickBar": {
+    "message": "快捷选项"
+  },
+  "popupQuickImages": {
+    "message": "含图片"
+  },
+  "popupQuickObsidian": {
+    "message": "Obsidian"
+  },
+  "popupQuickBibtex": {
+    "message": "复制 BibTeX"
+  },
+  "popupQuickBibtexCopied": {
+    "message": "已复制 ✓"
+  },
+  "popupRecentTitle": {
+    "message": "最近导出"
+  },
+  "popupRecentClear": {
+    "message": "清空"
   }
 }

@@ -1,10 +1,12 @@
-import { loadSettings } from '../../config/settings';
+import { loadSettings, saveSettings, applyThemePreference } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { MSG, ACTIONS } from '../../utils/messages';
 import { describeResult, errorText, openLinkText } from '../shared/result-text';
 import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut } from './popup-view';
 import { loadPdfSettings, pdfReady, PDF_TASK_KEY } from '../../pdf/settings';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
+import { renderBibtex } from '../../core/render/bibtex';
+import { loadRecentExports, recordRecentExport, clearRecentExports } from '../shared/recent-exports';
 
 const $ = (id) => document.getElementById(id);
 let lang = 'en';
@@ -20,12 +22,52 @@ function show(id, visible) {
 /** 空状态和另外两款插件同一写法：图标 + 标题 + 去哪里 / 为什么 */
 function setEmpty(text, titleKey = 'popupReadFailTitle') {
   show('ctx', false);
+  show('quick-bar', false);
   // 同另外两款：按钮留在原位置灰，让人知道到了文章页能做什么
   show('actions', true);
   $('actions').querySelectorAll('button').forEach((b) => { b.disabled = true; });
   $('empty-title').textContent = t(lang, titleKey);
   $('empty-desc').textContent = text;
   show('empty', true);
+}
+
+function syncQuickBar(settings) {
+  const imgBtn = $('quick-images');
+  const obsBtn = $('quick-obsidian');
+  if (imgBtn) imgBtn.setAttribute('aria-pressed', settings.includeImages ? 'true' : 'false');
+  if (obsBtn) obsBtn.setAttribute('aria-pressed', settings.frontMatterStyle === 'obsidian' ? 'true' : 'false');
+}
+
+async function renderRecent() {
+  const list = await loadRecentExports();
+  const box = $('recent');
+  const container = $('recent-list');
+  if (!box || !container) return;
+  container.textContent = '';
+  if (!list.length) {
+    box.hidden = true;
+    return;
+  }
+  const canShow = !!(chrome.downloads && chrome.downloads.show);
+  for (const item of list) {
+    const row = document.createElement('div');
+    row.className = 'recent-row';
+    const name = document.createElement('span');
+    name.className = 'recent-name';
+    name.textContent = item.filename || item.title;
+    name.title = item.title || item.filename;
+    row.append(name);
+    if (canShow && item.downloadId != null) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost btn-xs';
+      btn.textContent = t(lang, 'btnOpenFile');
+      btn.addEventListener('click', () => chrome.downloads.show(item.downloadId));
+      row.append(btn);
+    }
+    container.append(row);
+  }
+  box.hidden = false;
 }
 
 /**
@@ -122,6 +164,7 @@ async function inspect(settings) {
   if (!info || !info.ok) return setEmpty(errorText(lang, (info && info.error) || 'no_content', info || {}));
   show('loading', false);
   show('info', true);
+  show('quick-bar', true);
   show('actions', true);
   $('ctx-title').textContent = info.title;
   $('ctx-title').title = info.title;
@@ -279,6 +322,14 @@ async function run(action, allowAbstract = false) {
     const abs = (result.notices || []).find((n) => n.code === 'abstract_only');
     if (abs && abs.fullTextUrl) lines[lines.length - 1].href = abs.fullTextUrl;
     // 与 arxiv-md / zhihu-md 一致：保存后给出「打开文件」，不用自己去下载目录里翻
+    if (result.saved) {
+      await recordRecentExport({
+        title: (pageInfo && pageInfo.title) || result.filename,
+        filename: result.filename,
+        downloadId: result.downloadId != null ? result.downloadId : null,
+      });
+      renderRecent();
+    }
     if (result.saved && result.downloadId != null && chrome.downloads && chrome.downloads.show) {
       const downloadId = result.downloadId;
       lines.push({ cls: 'note', button: { label: t(lang, 'btnOpenFile'), onClick: () => chrome.downloads.show(downloadId) } });
@@ -327,11 +378,61 @@ function openMcpSettings() {
 
 async function main() {
   const settings = await loadSettings();
+  applyThemePreference(settings.themePreference);
   lang = resolveLanguage(settings.language);
   applyI18n(document, lang);
+  syncQuickBar(settings);
   $('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   const mcpPill = $('mcp-pill');
   if (mcpPill) mcpPill.addEventListener('click', openMcpSettings);
+  const quickImages = $('quick-images');
+  if (quickImages) {
+    quickImages.addEventListener('click', async () => {
+      const next = quickImages.getAttribute('aria-pressed') !== 'true';
+      quickImages.setAttribute('aria-pressed', next ? 'true' : 'false');
+      await saveSettings({ includeImages: next });
+    });
+  }
+  const quickObsidian = $('quick-obsidian');
+  if (quickObsidian) {
+    quickObsidian.addEventListener('click', async () => {
+      const next = quickObsidian.getAttribute('aria-pressed') !== 'true';
+      quickObsidian.setAttribute('aria-pressed', next ? 'true' : 'false');
+      await saveSettings({ frontMatterStyle: next ? 'obsidian' : 'standard' });
+    });
+  }
+  const quickBibtex = $('quick-bibtex');
+  if (quickBibtex) {
+    quickBibtex.addEventListener('click', async () => {
+      if (!pageInfo || !pageInfo.meta) return;
+      try {
+        await navigator.clipboard.writeText(renderBibtex(pageInfo.meta));
+        const label = $('quick-bibtex-label');
+        const prev = label ? label.textContent : '';
+        quickBibtex.classList.add('is-done');
+        if (label) label.textContent = t(lang, 'popupQuickBibtexCopied');
+        setTimeout(() => {
+          quickBibtex.classList.remove('is-done');
+          if (label) label.textContent = prev || t(lang, 'popupQuickBibtex');
+        }, 1600);
+      } catch (_) { /* clipboard denied */ }
+    });
+  }
+  const recentClear = $('recent-clear');
+  if (recentClear) {
+    recentClear.addEventListener('click', async () => {
+      await clearRecentExports();
+      renderRecent();
+    });
+  }
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'sync' && changes.settings && changes.settings.newValue) {
+        applyThemePreference(changes.settings.newValue.themePreference);
+        syncQuickBar(changes.settings.newValue);
+      }
+    });
+  }
   $('export').addEventListener('click', () => run(ACTIONS.DOWNLOAD));
   $('copy').addEventListener('click', () => run(ACTIONS.COPY));
   $('zip').addEventListener('click', () => run(ACTIONS.ZIP));
@@ -339,6 +440,7 @@ async function main() {
   $('pdf-fast').addEventListener('click', startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;
   pollMcpStatus();
+  renderRecent();
   chrome.commands.getAll().then((cmds) => {
     $('shortcut-kbd').textContent = exportShortcut(lang, cmds);
     $('shortcuts').title = shortcutText(lang, cmds);
