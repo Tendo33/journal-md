@@ -7,6 +7,7 @@ import { restoreRemoteImages } from '../core/export/zip-plan';
 import { MSG } from '../utils/messages';
 
 export const IMAGE_TIMEOUT_MS = 15000;
+export const IMAGE_BATCH_TIMEOUT_MS = 45000;
 export const MAX_IMAGE_BYTES = 20 * 1000 * 1000;
 // 消息通道有大小上限（Chrome 64 MiB，base64 再大 1/3）：总量超过就不再打包后面的图
 export const MAX_ZIP_BYTES = 40 * 1000 * 1000;
@@ -54,19 +55,34 @@ async function fetchImageViaBackground(url, sendMessage) {
  * Collect article image assets as raw Uint8Array entries and restore remote URLs for any failed images.
  * Shared by ZIP export and the local MCP bridge (uncompressed image writing).
  */
-export async function collectArticleImages(result, { fetchInPage = fetchImageInPage, sendMessage = (m) => chrome.runtime.sendMessage(m), concurrency = 4 } = {}) {
+export async function collectArticleImages(result, {
+  fetchInPage = fetchImageInPage,
+  sendMessage = (m) => chrome.runtime.sendMessage(m),
+  concurrency = 4,
+  batchTimeoutMs = IMAGE_BATCH_TIMEOUT_MS,
+} = {}) {
   const assets = result.assets || [];
   const files = new Array(assets.length).fill(null);
+  const urlCache = new Map();
+  const batchDeadline = Date.now() + batchTimeoutMs;
   let total = 0;
   let next = 0;
+  async function fetchOnce(u) {
+    if (urlCache.has(u)) return urlCache.get(u);
+    const p = (async () => (await fetchInPage(u)) || (await fetchImageViaBackground(u, sendMessage)))();
+    urlCache.set(u, p);
+    return p;
+  }
   async function worker() {
     while (next < assets.length) {
       const i = next++;
+      if (Date.now() >= batchDeadline) continue;
       const { url, alts = [] } = assets[i];
       let bytes = null;
-      // 先试页面上的地址，再试备选（PMC）；每个地址先在页面里按 CORS 取，再请后台代取
+      // 先试页面上的地址，再试备选（PMC）；相同 URL 去重复用结果，总预算超时则保留原网址
       for (const u of [url, ...alts]) {
-        bytes = (await fetchInPage(u)) || (await fetchImageViaBackground(u, sendMessage));
+        if (Date.now() >= batchDeadline) break;
+        bytes = await fetchOnce(u);
         if (bytes) break;
       }
       if (bytes && total + bytes.length <= MAX_ZIP_BYTES) {

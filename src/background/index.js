@@ -44,6 +44,7 @@ const mcpBridge = createMcpBridge({
   scripting: chrome.scripting,
   storage: chrome.storage,
   runtime: chrome.runtime,
+  lookupDoiFn: (doi) => doiLookup.get(doi),
 });
 
 function downloadPromise(opts) {

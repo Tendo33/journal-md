@@ -8,6 +8,7 @@
  */
 
 import { detectSite } from '../core/sites/registry.js';
+import { normalizeDoi, normalizePmcid } from '../core/ids.js';
 import { MSG, ACTIONS } from '../utils/messages.js';
 import {
   DEFAULT_MCP_PORT,
@@ -15,10 +16,50 @@ import {
   MCP_STORAGE_DEFAULTS,
   buildLoopbackWsUrl,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '../utils/mcp-protocol.js';
 
 const RECONNECT_DELAYS_MS = [2000, 5000, 10000, 20000];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Resolve a journal URL, bare PMCID (PMC7095418), bare PMID (PMID:32284562),
+ * or DOI (10.xxxx/...) into a supported journal article URL.
+ * @param {string} input
+ * @param {Function} [lookupDoiFn]
+ * @returns {Promise<string>}
+ */
+export async function resolveJournalInputUrl(input, lookupDoiFn) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) && !/^https?:\/\/(?:dx\.)?doi\.org\//i.test(raw)) {
+    return raw;
+  }
+  const pmcMatch = raw.match(/^(?:pmcid\s*:\s*)?(PMC\d+)$/i);
+  if (pmcMatch) {
+    const id = normalizePmcid(pmcMatch[1]);
+    return id ? `https://pmc.ncbi.nlm.nih.gov/articles/${id}/` : '';
+  }
+  const pmidMatch = raw.match(/^pmid\s*:\s*(\d{4,10})$/i);
+  if (pmidMatch) {
+    return `https://pubmed.ncbi.nlm.nih.gov/${pmidMatch[1]}/`;
+  }
+  const doiCandidate = raw
+    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+    .replace(/^doi\s*:\s*/i, '')
+    .trim();
+  const doi = normalizeDoi(doiCandidate);
+  if (doi && typeof lookupDoiFn === 'function') {
+    try {
+      const look = await lookupDoiFn(doi);
+      if (look && look.pmcid) {
+        const pmcid = normalizePmcid(look.pmcid);
+        if (pmcid) return `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`;
+      }
+    } catch { /* fall through */ }
+  }
+  return raw;
+}
 
 /**
  * Default helper to open a background tab and wait for initial load completion.
@@ -64,6 +105,7 @@ export function createMcpBridge({
   storage = globalThis.chrome?.storage,
   runtime = globalThis.chrome?.runtime,
   openAndWaitFn,
+  lookupDoiFn,
   WebSocketImpl = globalThis.WebSocket,
   heartbeatMs = MCP_HEARTBEAT_MS,
 } = {}) {
@@ -77,6 +119,8 @@ export function createMcpBridge({
   let retryAttempt = 0;
   let reconnectTimer = null;
   let heartbeatTimer = null;
+  let lastPongAt = 0;
+  let storageListenerAttached = false;
   let stopped = false;
   let nextClientReqId = 1;
   const pendingClientReqs = new Map();
@@ -93,6 +137,7 @@ export function createMcpBridge({
       connectedAt,
       vaultEnabled: state === 'connected' && vaultEnabled,
       vaultDirName: state === 'connected' && vaultEnabled ? vaultDirName : '',
+      vaultSubdir: normalizeVaultSubdir(config.mcpVaultSubdir).subdir,
     };
   }
 
@@ -258,10 +303,11 @@ export function createMcpBridge({
     }
 
     if (method === 'export_url') {
-      const url = String(params.url || '').trim();
+      const rawInput = String(params.url || params.article || '').trim();
+      const url = await resolveJournalInputUrl(rawInput, lookupDoiFn);
       const det = detectSite(url);
       if (!det.supported || !det.isArticle) {
-        const err = new Error(`Unsupported journal article URL: ${url}`);
+        const err = new Error(`Unsupported journal article URL or identifier: ${rawInput}`);
         err.reason = 'unsupported';
         throw err;
       }
@@ -370,12 +416,18 @@ export function createMcpBridge({
         state = 'connected';
         lastError = '';
         connectedAt = Date.now();
+        lastPongAt = connectedAt;
         vaultEnabled = Boolean(msg.vaultEnabled);
         vaultDirName = typeof msg.vaultDirName === 'string' ? msg.vaultDirName : '';
         retryAttempt = 0;
         logger.warn?.('[journal-md] MCP Bridge connected:', wsUrl);
         if (heartbeatTimer) clearInterval(heartbeatTimer);
         heartbeatTimer = setInterval(() => {
+          if (lastPongAt && Date.now() - lastPongAt > heartbeatMs * 2.5) {
+            logger.warn?.('[journal-md] MCP Bridge heartbeat timeout; reconnecting...');
+            try { ws?.close(4002, 'Heartbeat timeout'); } catch { /* ignore */ }
+            return;
+          }
           sendJson({ type: 'ping', ts: Date.now() });
         }, heartbeatMs);
         return;
@@ -396,7 +448,10 @@ export function createMcpBridge({
         return;
       }
 
-      if (msg.type === 'pong') return;
+      if (msg.type === 'pong') {
+        lastPongAt = Date.now();
+        return;
+      }
 
       if (msg.type === 'request' && msg.id != null) {
         Promise.resolve()
@@ -466,18 +521,24 @@ export function createMcpBridge({
       const stored = await storage.local.get({ ...MCP_STORAGE_DEFAULTS });
       await applyConfig(stored || {});
     } catch { /* ignore in mock envs */ }
-    if (storage?.onChanged?.addListener) {
+    if (!storageListenerAttached && storage?.onChanged?.addListener) {
+      storageListenerAttached = true;
       storage.onChanged.addListener((changes, area) => {
         if (area !== 'local') return;
         const patch = {};
         let touched = false;
-        for (const key of ['mcpEnabled', 'mcpPort', 'mcpToken']) {
+        let reconnectNeeded = false;
+        for (const key of ['mcpEnabled', 'mcpPort', 'mcpToken', 'mcpVaultSubdir']) {
           if (changes[key]) {
             patch[key] = changes[key].newValue;
             touched = true;
+            if (key !== 'mcpVaultSubdir') reconnectNeeded = true;
           }
         }
-        if (touched) applyConfig(patch);
+        if (touched) {
+          if (reconnectNeeded) applyConfig(patch);
+          else config = { ...config, ...patch };
+        }
       });
     }
     return getStatus();
@@ -502,6 +563,9 @@ export function createMcpBridge({
         reject(new Error('Vault save request timed out'));
       }, timeoutMs);
       pendingClientReqs.set(id, { resolve, reject, timer });
+      const subdir = payload.subdir !== undefined
+        ? payload.subdir
+        : normalizeVaultSubdir(config.mcpVaultSubdir).subdir;
       const sent = sendJson({
         type: 'vault_save',
         id,
@@ -509,7 +573,7 @@ export function createMcpBridge({
         content: payload.content || '',
         images: Array.isArray(payload.images) ? payload.images : [],
         imageDir: payload.imageDir || 'images',
-        subdir: payload.subdir || '',
+        subdir,
         overwrite: Boolean(payload.overwrite),
       });
       if (!sent) {

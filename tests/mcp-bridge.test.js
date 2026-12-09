@@ -10,8 +10,10 @@ import {
   buildMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '@utils/mcp-protocol';
-import { createMcpBridge } from '@/background/mcp-bridge';
+import { estimateMarkdownStats, formatTokenCount } from '@core/export-options';
+import { createMcpBridge, resolveJournalInputUrl } from '@/background/mcp-bridge';
 import { FrameParser, OPCODE, encodeClientFrame, encodeServerFrame } from '../mcp/ws-frame.js';
 import { createWsBridgeServer } from '../mcp/ws-bridge.js';
 import { createMcpServer } from '../mcp/server.js';
@@ -217,7 +219,19 @@ describe('Safe local file writer & End-to-End loopback MCP Bridge', () => {
         'journal_read_article',
         'journal_save_active_tab',
         'journal_convert_jats',
+        'journal_batch_save',
+        'journal_bridge_status',
       ]);
+
+      const statusRes = await mcp.handleJsonRpc({
+        jsonrpc: '2.0',
+        id: 21,
+        method: 'tools/call',
+        params: { name: 'journal_bridge_status', arguments: {} },
+      });
+      const stJson = JSON.parse(statusRes.result.content[0].text);
+      expect(stJson.connected).toBe(true);
+      expect(stJson.service).toBe('journal-md-mcp-bridge');
 
       // journal_save_article (opens temp tab, writes .md + uncompressed image, closes temp tab)
       const saveRes = await mcp.handleJsonRpc({
@@ -282,6 +296,25 @@ describe('Safe local file writer & End-to-End loopback MCP Bridge', () => {
       const jatsSummary = JSON.parse(jatsRes.result.content[0].text);
       expect(jatsSummary.saved).toBe(true);
       expect(await fs.readFile(jatsSummary.markdown_path, 'utf8')).toContain('source: "journal"');
+
+      // journal_batch_save (bounded concurrency + per-item error isolation)
+      const batchRes = await mcp.handleJsonRpc({
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'tools/call',
+        params: {
+          name: 'journal_batch_save',
+          arguments: {
+            articles: ['https://www.nature.com/articles/s41588-026-00001-1', 'https://example.com/nope'],
+            output_dir: path.join(tmpDir, 'batch'),
+          },
+        },
+      });
+      const batchSummary = JSON.parse(batchRes.result.content[0].text);
+      expect(batchSummary.total).toBe(2);
+      expect(batchSummary.succeeded).toBe(1);
+      expect(batchSummary.failed).toBe(1);
+      expect(batchSummary.total_estimated_tokens).toBeGreaterThan(0);
     } finally {
       extBridge.stop();
       await wsServer.stop();
@@ -328,5 +361,15 @@ describe('Safe local file writer & End-to-End loopback MCP Bridge', () => {
       extBridge.stop();
       await wsServer.stop();
     }
+  });
+
+  test('resolves bare PMCID / PMID / OA DOI inputs, validates vault subdir, and estimates tokens', async () => {
+    expect(await resolveJournalInputUrl('PMC7095418')).toBe('https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/');
+    expect(await resolveJournalInputUrl('PMID:32284562')).toBe('https://pubmed.ncbi.nlm.nih.gov/32284562/');
+    expect(await resolveJournalInputUrl('10.1038/s41586-020-2649-2', async () => ({ ok: true, pmcid: 'PMC7095418' })))
+      .toBe('https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/');
+    expect(normalizeVaultSubdir('Papers/Journal')).toEqual({ subdir: 'Papers/Journal', error: '' });
+    expect(normalizeVaultSubdir('../oops').error).toBe('traversal');
+    expect(formatTokenCount(estimateMarkdownStats('CRISPR gene editing 论文正文').estimatedTokens)).toMatch(/^~\d+ tokens$/);
   });
 });

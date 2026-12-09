@@ -6,6 +6,7 @@ import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut } from 
 import { loadPdfSettings, pdfReady, PDF_TASK_KEY } from '../../pdf/settings';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { renderBibtex } from '../../core/render/bibtex';
+import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
 import { loadRecentExports, recordRecentExport, clearRecentExports } from '../shared/recent-exports';
 
 const $ = (id) => document.getElementById(id);
@@ -339,7 +340,8 @@ async function runVaultSave(allowAbstract = false) {
     const target = info.vaultDirName && info.relativePath
       ? `${info.vaultDirName}/${info.relativePath}`
       : (info.relativePath || result.filename);
-    lines = [{ text: t(lang, 'statusVaultSaved', { path: target }), cls: 'alert ok' }];
+    const tokenHint = result.markdown ? ` · ${formatTokenCount(estimateMarkdownStats(result.markdown).estimatedTokens)}` : '';
+    lines = [{ text: `${t(lang, 'statusVaultSaved', { path: target })}${tokenHint}`, cls: 'alert ok' }];
     if (info.savedImages > 0) {
       lines.push({ text: t(lang, 'statusVaultImages', { count: info.savedImages }), cls: 'note' });
     }
@@ -379,7 +381,10 @@ async function run(action, allowAbstract = false) {
     result = { ok: false, error: action === ACTIONS.COPY && result && result.ok ? 'clipboard_failed' : 'content_unreachable' };
   }
   const text = describeResult(result, lang, action);
-  let lines = [{ text: text.status, cls: result && result.ok ? 'alert ok' : 'alert err' }];
+  const tokenHint = result && result.ok && typeof result.markdown === 'string' && result.markdown
+    ? ` · ${formatTokenCount(estimateMarkdownStats(result.markdown).estimatedTokens)}`
+    : '';
+  let lines = [{ text: `${text.status}${tokenHint}`, cls: result && result.ok ? 'alert ok' : 'alert err' }];
   if (result && !result.ok && result.error === 'abstract_only') lines = abstractOnlyLines(result, action);
   if (result && result.ok) {
     lines.push({ text: text.route, cls: 'note' });

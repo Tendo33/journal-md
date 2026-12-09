@@ -757,7 +757,8 @@ body.opt-body {
     align-items: flex-start;
   }
 
-  .field-col { align-items: flex-start; }
+  .field-col { align-items: flex-start; width: 100%; min-width: 0; }
+  .token-actions { flex-wrap: wrap; width: 100%; }
   .field-note { text-align: left; }
-  .text-input, .text-input--wide, .token-input { width: 100%; max-width: 320px; }
+  .text-input, .text-input--wide, .token-input { width: 100%; max-width: 100%; }
 }

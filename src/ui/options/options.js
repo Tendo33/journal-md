@@ -15,6 +15,7 @@ import {
   buildMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeVaultSubdir,
 } from '../../utils/mcp-protocol';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
@@ -238,6 +239,8 @@ async function saveMcpOptions({ regenToken = false } = {}) {
   const portInput = $('mcpPort');
   const portNote = $('note-mcpPort');
   const tokenInput = $('mcpToken');
+  const subdirInput = $('mcpVaultSubdir');
+  const subdirNote = $('note-mcpVaultSubdir');
   const parsedPort = normalizeMcpPort(portInput && portInput.value);
 
   if (parsedPort.error) {
@@ -246,6 +249,15 @@ async function saveMcpOptions({ regenToken = false } = {}) {
     portNote.textContent = '';
   }
   if (portInput) portInput.value = parsedPort.port;
+
+  const parsedSubdir = normalizeVaultSubdir(subdirInput && subdirInput.value);
+  if (subdirNote) {
+    subdirNote.textContent = parsedSubdir.error ? t(lang, 'optMcpVaultSubdirErr') : '';
+  }
+  if (subdirInput) {
+    subdirInput.classList.toggle('is-invalid', Boolean(parsedSubdir.error));
+    if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
+  }
 
   let token = (tokenInput && tokenInput.value && tokenInput.value.trim()) || '';
   if (regenToken || (enabled && !token)) {
@@ -258,6 +270,7 @@ async function saveMcpOptions({ regenToken = false } = {}) {
     mcpEnabled: enabled,
     mcpPort: parsedPort.port,
     mcpToken: token,
+    ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
   });
   announceSaved();
   setTimeout(pollMcpStatus, 250);
@@ -273,8 +286,10 @@ async function restoreMcpOptions() {
     const enabledEl = $('mcpEnabled');
     const portEl = $('mcpPort');
     const tokenEl = $('mcpToken');
+    const subdirEl = $('mcpVaultSubdir');
     if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
     if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
+    if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
     let token = items.mcpToken || '';
     if (!token) {
       token = generateMcpToken();
@@ -288,8 +303,9 @@ async function restoreMcpOptions() {
   }
 }
 
-// ---- Sidebar tabs & hash deep-linking ----
+// ---- Sidebar tabs, WAI-ARIA keyboard nav & hash deep-linking ----
 const VALID_TABS = ['general', 'export', 'pdf', 'mcp', 'about'];
+let syncSegmentedAll = null;
 
 function activateTab(tabName) {
   const target = VALID_TABS.includes(tabName) ? tabName : 'general';
@@ -297,19 +313,39 @@ function activateTab(tabName) {
     const active = btn.dataset.tab === target;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.setAttribute('tabindex', active ? '0' : '-1');
   });
   document.querySelectorAll('.panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.dataset.panel === target);
   });
   if (target === 'mcp') pollMcpStatus();
+  if (typeof syncSegmentedAll === 'function') {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncSegmentedAll);
+    else syncSegmentedAll();
+  }
 }
 
 function initTabs() {
-  document.querySelectorAll('.nav-item').forEach((btn) => {
+  const tabs = Array.from(document.querySelectorAll('.nav-item'));
+  tabs.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
       activateTab(tab);
       try { history.replaceState(null, '', `#${tab}`); } catch (_) { /* ignore */ }
+    });
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = -1;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        const targetBtn = tabs[nextIdx];
+        activateTab(targetBtn.dataset.tab);
+        targetBtn.focus();
+        try { history.replaceState(null, '', `#${targetBtn.dataset.tab}`); } catch (_) { /* ignore */ }
+      }
     });
   });
   const syncFromHash = () => {
@@ -457,18 +493,20 @@ async function main() {
       .then((res) => { if (res && res.status) renderMcpStatus(res.status); })
       .catch(() => {});
   });
+  if ($('mcpVaultSubdir')) $('mcpVaultSubdir').addEventListener('change', () => saveMcpOptions());
 
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.settings && changes.settings.newValue) $('showFab').checked = changes.settings.newValue.showFab !== false;
   });
-  const syncSegmented = initSegmentedIndicators();
+  syncSegmentedAll = initSegmentedIndicators();
   document.querySelectorAll('input[name="language"]').forEach((r) => r.addEventListener('change', async () => {
     await update({ language: r.value });
     render();
-    syncSegmented();
+    syncSegmentedAll();
   }));
-  syncSegmented();
+  window.addEventListener('resize', syncSegmentedAll);
+  syncSegmentedAll();
 }
 
 function initSegmentedIndicators() {

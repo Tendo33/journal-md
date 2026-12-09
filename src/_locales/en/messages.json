@@ -778,5 +778,14 @@
   },
   "optMcpVaultLabel": {
     "message": "Vault: {dir}"
+  },
+  "optMcpVaultSubdir": {
+    "message": "Vault subfolder"
+  },
+  "optMcpVaultSubdirHelp": {
+    "message": "Optional relative folder inside your Vault for Direct Vault Save (e.g. Papers/Journal)."
+  },
+  "optMcpVaultSubdirErr": {
+    "message": "Use a relative path without .. (max 120 chars)"
   }
 }

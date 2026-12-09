@@ -778,5 +778,14 @@
   },
   "optMcpVaultLabel": {
     "message": "直存目录：{dir}"
+  },
+  "optMcpVaultSubdir": {
+    "message": "知识库子目录"
+  },
+  "optMcpVaultSubdirHelp": {
+    "message": "可选，直存知识库时写入 Vault 下的相对子路径（例如 Papers/Journal）。"
+  },
+  "optMcpVaultSubdirErr": {
+    "message": "请填写不含 .. 的相对路径（最多 120 字符）"
   }
 }

@@ -9,11 +9,12 @@
 
 import { saveMarkdownToDisk } from './file-writer.js';
 import { convertJatsXml } from './jats-converter.js';
+import { estimateMarkdownStats } from '../src/core/export-options.js';
 
 export const MCP_SPEC_VERSION = '2024-11-05';
 export const SERVER_INFO = Object.freeze({
   name: 'journal-md-mcp',
-  version: '2.0.0',
+  version: '1.4.0',
 });
 
 export const MCP_TOOLS = [
@@ -23,7 +24,7 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        url: { type: 'string', description: 'Supported journal article URL (e.g. https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/ or https://www.nature.com/articles/...)' },
+        url: { type: 'string', description: 'Supported journal article URL, PMCID (e.g. PMC7095418), PMID (e.g. PMID:32284562), or OA DOI (e.g. 10.1038/...)' },
         output_dir: { type: 'string', description: 'Local directory where the .md file (and optional images folder) will be written' },
         download_images: { type: 'boolean', description: 'Download article figures into an uncompressed local images/ folder alongside the Markdown file (default: false)' },
         image_dir: { type: 'string', description: 'Subfolder name for downloaded images (default: images)' },
@@ -42,7 +43,7 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        url: { type: 'string', description: 'Supported journal article URL to read' },
+        url: { type: 'string', description: 'Supported journal article URL, PMCID, PMID, or OA DOI to read' },
         allow_abstract: { type: 'boolean', description: 'Return abstract-only Markdown if full text is unavailable (default: false)' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
@@ -86,6 +87,38 @@ export const MCP_TOOLS = [
       required: ['xml'],
     },
   },
+  {
+    name: 'journal_batch_save',
+    description: 'Fetch and save multiple journal articles (URLs, PMCIDs, PMIDs, or OA DOIs) to output_dir with bounded concurrency and per-article error isolation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        articles: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'List of journal article URLs, PMCIDs (PMC7095418), PMIDs (PMID:32284562), or OA DOIs (max 25 per call)',
+        },
+        output_dir: { type: 'string', description: 'Local directory where the .md files (and optional images) will be written' },
+        concurrency: { type: 'integer', description: 'Parallel exports (1-4, default: 2)' },
+        download_images: { type: 'boolean', description: 'Download figures into local images/ folder (default: false)' },
+        image_dir: { type: 'string', description: 'Subfolder name for images (default: images)' },
+        allow_abstract: { type: 'boolean', description: 'Save abstract-only Markdown if full text is unavailable (default: false)' },
+        filename_template: { type: 'string', description: 'Optional filename template' },
+        front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
+        custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        overwrite: { type: 'boolean', description: 'Overwrite existing files if present (default: true)' },
+      },
+      required: ['articles', 'output_dir'],
+    },
+  },
+  {
+    name: 'journal_bridge_status',
+    description: 'Inspect the local Journal-MD browser extension bridge connection status, extension version, capabilities, and Direct Vault Save state.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
 ];
 
 function extractBridgeOptions(args = {}) {
@@ -116,6 +149,7 @@ export function createMcpServer({ bridge }) {
         imageDir: args.image_dir || exported.imageDir || 'images',
         overwrite: args.overwrite !== false,
       });
+      const stats = estimateMarkdownStats(exported.content);
       const summary = {
         saved: true,
         markdown_path: saved.markdownPath,
@@ -132,6 +166,8 @@ export function createMcpServer({ bridge }) {
         route: exported.route || '',
         url: exported.url,
         characters: exported.content.length,
+        estimated_tokens: stats.estimatedTokens,
+        reading_minutes: stats.readingMinutes,
       };
       return {
         content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }],
@@ -166,6 +202,7 @@ export function createMcpServer({ bridge }) {
           imageDir: args.image_dir || exported.imageDir || 'images',
           overwrite: args.overwrite !== false,
         });
+        const stats = estimateMarkdownStats(exported.content);
         const summary = {
           saved: true,
           markdown_path: saved.markdownPath,
@@ -180,6 +217,8 @@ export function createMcpServer({ bridge }) {
           route: exported.route || '',
           url: exported.url,
           characters: exported.content.length,
+          estimated_tokens: stats.estimatedTokens,
+          reading_minutes: stats.readingMinutes,
         };
         return {
           content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }],
@@ -220,12 +259,96 @@ export function createMcpServer({ bridge }) {
               doi: converted.doi,
               pmcid: converted.pmcid,
               characters: converted.content.length,
+              estimated_tokens: saved.estimatedTokens,
+              reading_minutes: saved.readingMinutes,
             }, null, 2),
           }],
         };
       }
       return {
         content: [{ type: 'text', text: converted.content }],
+      };
+    }
+
+    if (name === 'journal_batch_save') {
+      const list = Array.isArray(args.articles) ? args.articles.filter(Boolean).slice(0, 25) : [];
+      if (!list.length) throw new Error('articles must be a non-empty array of URLs, PMCIDs, PMIDs, or DOIs');
+      if (!args.output_dir) throw new Error('output_dir is required');
+      const concurrency = Math.max(1, Math.min(4, Number(args.concurrency) || 2));
+      const bridgeOpts = extractBridgeOptions(args);
+      const results = new Array(list.length);
+      let cursor = 0;
+
+      const worker = async () => {
+        while (cursor < list.length) {
+          const idx = cursor++;
+          const article = String(list[idx]);
+          try {
+            const exported = await bridge.call('export_url', {
+              url: article,
+              downloadImages: Boolean(args.download_images),
+              allowAbstract: Boolean(args.allow_abstract),
+              options: bridgeOpts,
+            });
+            const saved = await saveMarkdownToDisk({
+              outputDir: args.output_dir,
+              filename: exported.filename,
+              content: exported.content,
+              images: exported.images || [],
+              imageDir: args.image_dir || exported.imageDir || 'images',
+              overwrite: args.overwrite !== false,
+            });
+            results[idx] = {
+              article,
+              ok: true,
+              markdown_path: saved.markdownPath,
+              saved_images: saved.savedImages.length,
+              title: exported.title,
+              doi: exported.doi || '',
+              pmcid: exported.pmcid || '',
+              route: exported.route || '',
+              characters: exported.content.length,
+              estimated_tokens: saved.estimatedTokens,
+              reading_minutes: saved.readingMinutes,
+            };
+          } catch (err) {
+            results[idx] = {
+              article,
+              ok: false,
+              error: err?.message || String(err),
+            };
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+      const succeeded = results.filter((r) => r.ok);
+      const failed = results.filter((r) => !r.ok);
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            total: list.length,
+            succeeded: succeeded.length,
+            failed: failed.length,
+            total_estimated_tokens: succeeded.reduce((acc, r) => acc + (r.estimated_tokens || 0), 0),
+            results,
+          }, null, 2),
+        }],
+      };
+    }
+
+    if (name === 'journal_bridge_status') {
+      const status = typeof bridge.getStatus === 'function'
+        ? bridge.getStatus()
+        : {
+          service: 'journal-md-mcp-bridge',
+          connected: typeof bridge.isConnected === 'function' ? bridge.isConnected() : false,
+          address: typeof bridge.getAddress === 'function' ? bridge.getAddress() : null,
+          extension: typeof bridge.getExtensionInfo === 'function' ? bridge.getExtensionInfo() : null,
+        };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(status, null, 2) }],
       };
     }
 
@@ -317,28 +440,46 @@ export function createMcpServer({ bridge }) {
    */
   function attachStdio(input = process.stdin, output = process.stdout) {
     let buffer = '';
+    const safeWrite = (obj) => {
+      try {
+        output.write(JSON.stringify(obj) + '\n');
+      } catch { /* ignore broken pipe */ }
+    };
+    const processLine = (raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        safeWrite({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32700, message: 'Parse error' },
+        });
+        return;
+      }
+      handleJsonRpc(parsed)
+        .then((response) => {
+          if (response) safeWrite(response);
+        })
+        .catch(() => { /* never crash stdio loop */ });
+    };
     input.setEncoding('utf8');
     input.on('data', (chunk) => {
       buffer += chunk;
       let idx;
       while ((idx = buffer.indexOf('\n')) >= 0) {
-        const line = buffer.slice(0, idx).trim();
+        const raw = buffer.slice(0, idx);
         buffer = buffer.slice(idx + 1);
-        if (!line) continue;
-        let parsed;
-        try {
-          parsed = JSON.parse(line);
-        } catch {
-          output.write(JSON.stringify({
-            jsonrpc: '2.0',
-            id: null,
-            error: { code: -32700, message: 'Parse error' },
-          }) + '\n');
-          continue;
-        }
-        handleJsonRpc(parsed).then((response) => {
-          if (response) output.write(JSON.stringify(response) + '\n');
-        });
+        processLine(raw);
+      }
+    });
+    input.on('end', () => {
+      if (buffer.trim()) {
+        const tail = buffer;
+        buffer = '';
+        processLine(tail);
       }
     });
   }
