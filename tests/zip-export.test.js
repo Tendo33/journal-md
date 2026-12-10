@@ -82,6 +82,20 @@ describe('buildArticleZip', () => {
     expect(zipFilename('Title (2025).md')).toBe('Title (2025).zip');
     expect(Array.from(bytesFromBase64(base64FromBytes(new Uint8Array([0, 255, 7]))))).toEqual([0, 255, 7]);
   });
+
+  test('deduplicates identical image URLs during ZIP collection', async () => {
+    const dupResult = {
+      markdown: '![A](images/01-a.jpg)\n![B](images/02-a.jpg)',
+      assets: [
+        { url: 'https://cors.example/same.jpg', path: 'images/01-a.jpg' },
+        { url: 'https://cors.example/same.jpg', path: 'images/02-a.jpg' },
+      ],
+    };
+    const fetchInPage = jest.fn(async () => new Uint8Array([7, 8, 9]));
+    const z = await buildArticleZip(dupResult, { fetchInPage, sendMessage: jest.fn() });
+    expect(z).toMatchObject({ packed: 2, total: 2 });
+    expect(fetchInPage).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('background: ZIP download and asset proxy', () => {

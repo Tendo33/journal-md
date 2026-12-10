@@ -81,6 +81,9 @@ describe('v3 design system: stylesheet wiring & layout structure', () => {
     expect(optHtml).toContain('id="frontmatter-preview"');
     expect(optHtml).toContain('id="mcp-config-json"');
     expect(optHtml).toContain('id="mcp-status-banner"');
+    expect(optHtml).toContain('id="mcpVaultSubdir"');
+    expect(optHtml).toContain('role="tabpanel"');
+    expect(optHtml).toContain('aria-controls="panel-mcp"');
     expect(optHtml).toContain('value="17391"');
   });
 });

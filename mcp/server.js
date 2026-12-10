@@ -32,6 +32,7 @@ export const MCP_TOOLS = [
         filename_template: { type: 'string', description: 'Optional filename template using {title}, {year}, {journal}, {author}, {firstAuthor}, {doi}, {pmid}, {pmcid}, {date}' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset: standard or obsidian' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        append_bibtex: { type: 'boolean', description: 'Append a ## BibTeX citation block at the end of Markdown (default: false)' },
         overwrite: { type: 'boolean', description: 'Overwrite existing file if present (default: true)' },
       },
       required: ['url', 'output_dir'],
@@ -47,6 +48,7 @@ export const MCP_TOOLS = [
         allow_abstract: { type: 'boolean', description: 'Return abstract-only Markdown if full text is unavailable (default: false)' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        append_bibtex: { type: 'boolean', description: 'Append a ## BibTeX citation block at the end of Markdown (default: false)' },
       },
       required: ['url'],
     },
@@ -64,6 +66,7 @@ export const MCP_TOOLS = [
         filename_template: { type: 'string', description: 'Optional filename template' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        append_bibtex: { type: 'boolean', description: 'Append a ## BibTeX citation block at the end of Markdown (default: false)' },
         overwrite: { type: 'boolean', description: 'Overwrite existing file if present (default: true)' },
       },
     },
@@ -82,6 +85,7 @@ export const MCP_TOOLS = [
         filename_template: { type: 'string', description: 'Optional filename template' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        append_bibtex: { type: 'boolean', description: 'Append a ## BibTeX citation block at the end of Markdown (default: false)' },
         overwrite: { type: 'boolean', description: 'Overwrite existing file if present (default: true)' },
       },
       required: ['xml'],
@@ -106,6 +110,7 @@ export const MCP_TOOLS = [
         filename_template: { type: 'string', description: 'Optional filename template' },
         front_matter_style: { type: 'string', enum: ['standard', 'obsidian'], description: 'YAML Front Matter preset' },
         custom_tags: { type: 'string', description: 'Optional comma-separated YAML tags' },
+        append_bibtex: { type: 'boolean', description: 'Append a ## BibTeX citation block at the end of Markdown (default: false)' },
         overwrite: { type: 'boolean', description: 'Overwrite existing files if present (default: true)' },
       },
       required: ['articles', 'output_dir'],
@@ -126,6 +131,7 @@ function extractBridgeOptions(args = {}) {
   if (args.filename_template) options.filenameTemplate = args.filename_template;
   if (args.front_matter_style) options.frontMatterStyle = args.front_matter_style;
   if (args.custom_tags != null) options.customTags = args.custom_tags;
+  if (args.append_bibtex != null) options.appendBibtex = Boolean(args.append_bibtex);
   return options;
 }
 

@@ -69,7 +69,14 @@ export async function collectArticleImages(result, {
   let next = 0;
   async function fetchOnce(u) {
     if (urlCache.has(u)) return urlCache.get(u);
-    const p = (async () => (await fetchInPage(u)) || (await fetchImageViaBackground(u, sendMessage)))();
+    const p = (async () => {
+      const remainingMs = batchDeadline - Date.now();
+      if (remainingMs <= 0) return null;
+      const inPage = fetchInPage === fetchImageInPage
+        ? await fetchInPage(u, { timeoutMs: Math.max(1000, Math.min(IMAGE_TIMEOUT_MS, remainingMs)) })
+        : await fetchInPage(u);
+      return inPage || (Date.now() < batchDeadline ? await fetchImageViaBackground(u, sendMessage) : null);
+    })();
     urlCache.set(u, p);
     return p;
   }

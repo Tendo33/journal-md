@@ -371,5 +371,18 @@ describe('Safe local file writer & End-to-End loopback MCP Bridge', () => {
     expect(normalizeVaultSubdir('Papers/Journal')).toEqual({ subdir: 'Papers/Journal', error: '' });
     expect(normalizeVaultSubdir('../oops').error).toBe('traversal');
     expect(formatTokenCount(estimateMarkdownStats('CRISPR gene editing 论文正文').estimatedTokens)).toMatch(/^~\d+ tokens$/);
+
+    let listenerCount = 0;
+    const dedupBridge = createMcpBridge({
+      logger: { warn() {} },
+      storage: {
+        local: { get: async () => ({ mcpEnabled: false }) },
+        onChanged: { addListener: () => { listenerCount += 1; } },
+      },
+    });
+    await dedupBridge.start();
+    await dedupBridge.start();
+    expect(listenerCount).toBe(1);
+    dedupBridge.stop();
   });
 });
