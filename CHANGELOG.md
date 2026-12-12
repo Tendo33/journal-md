@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Improved & Fixed
 - Added popup action icons, tablist accessibility improvements, and clamped per-image fetch timeouts to batch deadlines in MCP batch exports.
+- Hardened `mcp/ws-bridge.js` HTTP timeouts and liveness reporting, and updated `PRIVACY.md` to v1.5.0 with loopback-only (`127.0.0.1:17391`) MCP bridge disclosure.
 
 ## [1.4.0] - 2026-12-07
 
