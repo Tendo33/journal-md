@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: 2026-11-13** · applies to Journal to Markdown 1.2.0
+**Last updated: 2026-12-12** · applies to Journal to Markdown 1.5.0
 
 ## Overview
 
@@ -56,6 +56,14 @@ What is sent:
 - **MinerU**, operated by 上海人工智能创新中心（上海人工智能实验室）(Shanghai AI Laboratory, OpenDataLab): your key, **the link to the PDF**, and the model and language options are sent to `mineru.net`. The service downloads the PDF itself and returns a ZIP result on `cdn-mineru.openxlab.org.cn`, which your browser downloads.
 
 With MinerU, a PDF that needs a login or a subscription usually cannot be downloaded by the service, so parsing fails rather than sending your session. With PaddleOCR, a subscription PDF you can open is uploaded as a file: check that the publisher's terms allow this before you click. These services are third parties and their own terms govern what you submit; neither publishes a specific retention period for files or results. See the [Baidu privacy policy (in Chinese)](https://www.baidu.com/duty/yinsiquan.html) and the [OpenDataLab privacy policy (in Chinese)](https://sso.openxlab.org.cn/protocol/privacy). Do not send PDFs you are not allowed to share with a third party.
+
+### Optional local Agent / MCP bridge (loopback only)
+
+If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bridge in Settings, the extension connects over WebSocket strictly to `ws://127.0.0.1:<port>` (default port `17891`) on your own machine so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or save articles directly into your local vault.
+
+- **Off by default**: no loopback connection is opened until you enable the bridge.
+- **Loopback only**: traffic never leaves `127.0.0.1` and uses no extra permissions.
+- **Local-only credentials**: bridge settings and pairing tokens stay in `chrome.storage.local` (never synced) and stop as soon as you turn the bridge off.
 
 ## What the extension does not do
 
