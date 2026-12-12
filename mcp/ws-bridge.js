@@ -267,12 +267,14 @@ export function createWsBridgeServer({
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         service: 'journal-md-mcp-bridge',
-        connected: Boolean(activeSocket),
+        connected: isConnected(),
         vaultEnabled,
         vaultDirName,
         extension: extensionInfo,
       }));
     });
+    server.requestTimeout = 15000;
+    server.headersTimeout = 10000;
     server.on('upgrade', handleUpgrade);
     await new Promise((resolve, reject) => {
       server.once('error', reject);

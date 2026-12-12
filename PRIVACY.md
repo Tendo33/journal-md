@@ -59,7 +59,7 @@ With MinerU, a PDF that needs a login or a subscription usually cannot be downlo
 
 ### Optional local Agent / MCP bridge (loopback only)
 
-If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bridge in Settings, the extension connects over WebSocket strictly to `ws://127.0.0.1:<port>` (default port `17891`) on your own machine so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or save articles directly into your local vault.
+If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bridge in Settings, the extension connects over WebSocket strictly to `ws://127.0.0.1:<port>` (default port `17391`) on your own machine so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or save articles directly into your local vault.
 
 - **Off by default**: no loopback connection is opened until you enable the bridge.
 - **Loopback only**: traffic never leaves `127.0.0.1` and uses no extra permissions.
