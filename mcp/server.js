@@ -14,7 +14,7 @@ import { estimateMarkdownStats } from '../src/core/export-options.js';
 export const MCP_SPEC_VERSION = '2024-11-05';
 export const SERVER_INFO = Object.freeze({
   name: 'journal-md-mcp',
-  version: '1.4.0',
+  version: '1.5.0',
 });
 
 export const MCP_TOOLS = [

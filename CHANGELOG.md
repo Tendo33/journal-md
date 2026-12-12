@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-12
+
+### Added
+- **Batch MCP & Academic ID Resolution**: Added `journal_batch_save`, automatic PMCID / PMID / DOI resolution in MCP tools, Vault subdirectory (`vaultSubdir`) saving, `append_bibtex` pass-through, and estimated LLM token stats.
+- **Unified Router Support**: Drop-in compatible with [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) (`npx -y to-md-mcp`) for managing Journal, arXiv, and Zhihu extensions from a single MCP server entry.
+
+### Improved & Fixed
+- Added popup action icons, tablist accessibility improvements, and clamped per-image fetch timeouts to batch deadlines in MCP batch exports.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
