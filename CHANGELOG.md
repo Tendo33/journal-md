@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-14
+
+### Fixed & Improved
+- **MCP Bridge Hardening**: Guarded `tabs.query` in `export_url` against match-pattern wildcards and errors, and reduced initial reconnect backoff from `2000ms` to `500ms` for faster recovery during `to-md-mcp` Broker failover.
+- **Dependency Security**: Applied non-breaking `npm audit` updates (`ws` and transitive dependencies).
+
 ## [1.5.0] - 2026-12-12
 
 ### Added
