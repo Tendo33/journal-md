@@ -159,17 +159,6 @@
         </div>
 
         <div class="grp">
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label for="mcpVaultSubdir" class="option-label" data-i18n="optMcpVaultSubdir">Vault subfolder</label>
-              <div id="desc-mcpVaultSubdir" class="option-desc" data-i18n="optMcpVaultSubdirHelp"></div>
-            </div>
-            <div class="field-col">
-              <input id="mcpVaultSubdir" name="mcpVaultSubdir" type="text" placeholder="Papers/Journal" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
-            </div>
-          </div>
-
           <div class="option-item option-item--stack">
             <div class="option-row-top">
               <div class="option-content">
@@ -191,17 +180,6 @@
             <div class="live-preview">
               <span class="preview-tag" data-i18n="optFilenamePreviewTag">Preview</span>
               <code id="filename-preview"></code>
-            </div>
-          </div>
-
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label for="mcpVaultSubdir" class="option-label" data-i18n="optMcpVaultSubdir">Vault subfolder</label>
-              <div id="desc-mcpVaultSubdir" class="option-desc" data-i18n="optMcpVaultSubdirHelp"></div>
-            </div>
-            <div class="field-col">
-              <input id="mcpVaultSubdir" name="mcpVaultSubdir" type="text" placeholder="Papers/Journal" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
             </div>
           </div>
 
@@ -243,17 +221,6 @@
             <p class="grp-desc" data-i18n="optPdfHelp"></p>
           </div>
 
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label for="mcpVaultSubdir" class="option-label" data-i18n="optMcpVaultSubdir">Vault subfolder</label>
-              <div id="desc-mcpVaultSubdir" class="option-desc" data-i18n="optMcpVaultSubdirHelp"></div>
-            </div>
-            <div class="field-col">
-              <input id="mcpVaultSubdir" name="mcpVaultSubdir" type="text" placeholder="Papers/Journal" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
-            </div>
-          </div>
-
           <div class="option-item option-item--stack">
             <fieldset id="pdf-provider" class="segmented" aria-labelledby="pdf-provider-label">
               <legend id="pdf-provider-label" class="sr-only" data-i18n="optPdfProvider"></legend>
@@ -261,17 +228,6 @@
               <label><input type="radio" name="pdfProvider" value="mineru"><span data-i18n="optPdfMineru"></span></label>
             </fieldset>
             <div id="pdf-provider-note" class="option-desc"></div>
-          </div>
-
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label for="mcpVaultSubdir" class="option-label" data-i18n="optMcpVaultSubdir">Vault subfolder</label>
-              <div id="desc-mcpVaultSubdir" class="option-desc" data-i18n="optMcpVaultSubdirHelp"></div>
-            </div>
-            <div class="field-col">
-              <input id="mcpVaultSubdir" name="mcpVaultSubdir" type="text" placeholder="Papers/Journal" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
-            </div>
           </div>
 
           <div class="option-item option-item--stack">
@@ -292,17 +248,6 @@
           <div class="grp-hd">
             <h3 id="sec-publisher" data-i18n="optSectionPublisher"></h3>
             <p class="grp-desc" data-i18n="optPublisherHelp"></p>
-          </div>
-
-          <div class="option-item option-item--field">
-            <div class="option-content">
-              <label for="mcpVaultSubdir" class="option-label" data-i18n="optMcpVaultSubdir">Vault subfolder</label>
-              <div id="desc-mcpVaultSubdir" class="option-desc" data-i18n="optMcpVaultSubdirHelp"></div>
-            </div>
-            <div class="field-col">
-              <input id="mcpVaultSubdir" name="mcpVaultSubdir" type="text" placeholder="Papers/Journal" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="desc-mcpVaultSubdir note-mcpVaultSubdir">
-              <div class="field-note" id="note-mcpVaultSubdir" role="status" aria-live="polite"></div>
-            </div>
           </div>
 
           <div class="option-item option-item--stack">
@@ -379,11 +324,12 @@
                 <div id="desc-mcpToken" class="option-desc" data-i18n="optMcpTokenHelp"></div>
               </div>
               <div class="token-actions">
-                <input id="mcpToken" name="mcpToken" type="text" readonly class="field text-input token-input" aria-describedby="desc-mcpToken">
+                <input id="mcpToken" name="mcpToken" type="text" autocomplete="off" spellcheck="false" maxlength="128" class="field text-input token-input" aria-describedby="desc-mcpToken note-mcpToken">
                 <button id="mcp-copy-token" class="btn btn-secondary btn-xs" type="button" data-i18n="optMcpCopy">Copy</button>
                 <button id="mcp-regen-token" class="btn btn-ghost btn-xs" type="button" data-i18n="optMcpRegen">Regenerate</button>
               </div>
             </div>
+            <div class="field-note" id="note-mcpToken" role="status" aria-live="polite"></div>
           </div>
         </div>
 

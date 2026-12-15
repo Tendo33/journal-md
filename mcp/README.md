@@ -1,5 +1,8 @@
 # Journal to Markdown MCP Server
 
+> [!TIP]
+> **推荐使用 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)。** `npx -y to-md-mcp` 一条配置同时接管知乎、arXiv 与期刊三款扩展，无需克隆仓库。先运行 `npx to-md-mcp init`，再把它打印的 Token 粘贴到扩展「设置 → Agent / MCP 桥接 → Pairing Token」。下面的独立服务仍然可用。
+
 让 Claude Code、Cursor、Claude Desktop 等 AI Agent 通过已登录（含校园网/机构 VPN 访问权限）的本地 **Journal to Markdown** 浏览器扩展直接读取期刊论文，或将 Markdown 与未压缩的图片直接写入本地指定目录；也支持离线将 JATS XML 转换为结构化 Markdown。
 
 ## 工作原理

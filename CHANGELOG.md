@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed & Improved
+- **Pasteable pairing token**: The Pairing Token field in Settings is no longer read-only, so the shared token printed by `npx to-md-mcp init` can be pasted in. Malformed input (must be 16–128 letters, digits, `-` or `_`) keeps the previous token and shows an inline error. Fixes pairing being impossible when following the `to-md-mcp` docs.
+- **Settings now point to the unified MCP**: MCP help text, the error hint, and "Copy config" now use `npx -y to-md-mcp` with a shared `TO_MD_TOKEN` instead of cloning the repo to run `mcp/bin.js`.
+- **Duplicated settings field**: "Vault subfolder" was rendered five extra times in the Export and PDF panels with the same element id, so edits in some copies were never saved. Only the one in the Agent / MCP panel remains, and a test now rejects duplicated ids.
+- **Refreshed screenshots**: README popup and settings screenshots now show the current v1.5 interface.
+
 ## [1.5.1] - 2026-12-14
 
 ### Fixed & Improved

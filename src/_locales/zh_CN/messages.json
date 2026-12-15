@@ -657,7 +657,7 @@
     "message": "启用本地 MCP 桥接"
   },
   "optMcpEnabledHelp": {
-    "message": "开启后仅连接本机 ws://127.0.0.1 上运行的 node mcp/bin.js，响应 Agent 的读取与落盘保存请求。"
+    "message": "开启后扩展会连接本机 ws://127.0.0.1 上运行的 to-md-mcp（npx -y to-md-mcp），响应 Agent 的读取与落盘请求。"
   },
   "optMcpPort": {
     "message": "本机桥接端口"
@@ -672,7 +672,10 @@
     "message": "Pairing Token"
   },
   "optMcpTokenHelp": {
-    "message": "本机安全校验密钥，需与 MCP Server 的 JOURNAL_MD_TOKEN 一致。"
+    "message": "本机配对密钥，不跨设备同步。可直接粘贴 npx to-md-mcp init 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。"
+  },
+  "optMcpTokenErr": {
+    "message": "Token 需为 16–128 位字母、数字、- 或 _，已保留原 Token。"
   },
   "optMcpCopy": {
     "message": "复制"
@@ -687,7 +690,7 @@
     "message": "MCP 客户端配置（Claude Code / Cursor / Claude Desktop）"
   },
   "optMcpConfigSub": {
-    "message": "将 args 中的路径替换为你本机的 journal-md/mcp/bin.js 绝对路径。"
+    "message": "粘贴到 Claude Code / Cursor / Claude Desktop 的 MCP 配置里。一条配置同时接管知乎、arXiv 与期刊三款扩展。"
   },
   "optMcpCopyConfig": {
     "message": "复制配置"
@@ -708,7 +711,7 @@
     "message": "未检测到本机 MCP Server"
   },
   "optMcpStateErrorDesc": {
-    "message": "请确认已在 Claude Code / Cursor 中配置并启动 node mcp/bin.js，且端口与 Token 一致。"
+    "message": "请确认已运行 npx -y to-md-mcp（或 to-md-mcp daemon），且端口与 Token 一致。"
   },
   "optMcpStateDisabled": {
     "message": "未启用本地桥接"

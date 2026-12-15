@@ -120,7 +120,7 @@
 
 <img src="docs/screenshots/settings.png" alt="设置页" width="760" />
 
-<sub><strong>设置页</strong> — 自定义文件名模板、结构化全文策略、Elsevier / PDF 解析 Key 与站点开关</sub>
+<sub><strong>设置页</strong> — 结构化全文策略、合法免费版本查找、BibTeX 附带与文件名模板实时预览</sub>
 
 </div>
 

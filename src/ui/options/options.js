@@ -12,9 +12,11 @@ import {
 import {
   DEFAULT_MCP_PORT,
   MCP_STORAGE_DEFAULTS,
-  buildMcpClientConfig,
+  buildUnifiedMcpClientConfig,
   generateMcpToken,
   normalizeMcpPort,
+  normalizeMcpToken,
+  resolveMcpTokenInput,
   normalizeVaultSubdir,
 } from '../../utils/mcp-protocol';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
@@ -190,8 +192,8 @@ function updateMcpConfigPreview() {
   const codeEl = $('mcp-config-json');
   if (!codeEl) return;
   const port = normalizeMcpPort($('mcpPort') && $('mcpPort').value).port;
-  const token = ($('mcpToken') && $('mcpToken').value) || '';
-  codeEl.textContent = buildMcpClientConfig({ port, token });
+  const { token } = normalizeMcpToken($('mcpToken') && $('mcpToken').value);
+  codeEl.textContent = buildUnifiedMcpClientConfig({ port, token });
 }
 
 function renderMcpStatus(status) {
@@ -259,17 +261,24 @@ async function saveMcpOptions({ regenToken = false } = {}) {
     if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
   }
 
-  let token = (tokenInput && tokenInput.value && tokenInput.value.trim()) || '';
-  if (regenToken || (enabled && !token)) {
-    token = generateMcpToken();
-    if (tokenInput) tokenInput.value = token;
+  // 可粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对时保留原 Token 并提示
+  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({
+    raw: tokenInput && tokenInput.value,
+    regen: regenToken,
+    enabled,
+  });
+  const tokenNote = $('note-mcpToken');
+  if (tokenNote) tokenNote.textContent = tokenInvalid ? t(lang, 'optMcpTokenErr') : '';
+  if (tokenInput) {
+    tokenInput.classList.toggle('is-invalid', tokenInvalid);
+    if (!tokenInvalid) tokenInput.value = token;
   }
 
   updateMcpConfigPreview();
   await chrome.storage.local.set({
     mcpEnabled: enabled,
     mcpPort: parsedPort.port,
-    mcpToken: token,
+    ...(tokenInvalid ? {} : { mcpToken: token }),
     ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
   });
   announceSaved();
@@ -466,6 +475,7 @@ async function main() {
   // MCP Bridge bindings
   $('mcpEnabled').addEventListener('change', () => saveMcpOptions());
   $('mcpPort').addEventListener('change', () => saveMcpOptions());
+  $('mcpToken').addEventListener('change', () => saveMcpOptions());
   $('mcp-regen-token').addEventListener('click', () => saveMcpOptions({ regenToken: true }));
   $('mcp-copy-token').addEventListener('click', async () => {
     const val = $('mcpToken').value || '';

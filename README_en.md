@@ -120,7 +120,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — filename template, structured full-text routing, Elsevier / PDF parsing keys, and site toggles</sub>
+<sub><strong>Settings page</strong> — structured full-text preference, legal free-version lookup, BibTeX append, and live filename template preview</sub>
 
 </div>
 

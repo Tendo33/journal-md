@@ -657,7 +657,7 @@
     "message": "Enable local MCP bridge"
   },
   "optMcpEnabledHelp": {
-    "message": "Connects strictly to ws://127.0.0.1 running node mcp/bin.js so local AI agents can read or save articles."
+    "message": "Connects to to-md-mcp (npx -y to-md-mcp) on ws://127.0.0.1 to serve agent read and save requests."
   },
   "optMcpPort": {
     "message": "Local bridge port"
@@ -672,7 +672,10 @@
     "message": "Pairing Token"
   },
   "optMcpTokenHelp": {
-    "message": "Local authentication secret; must match JOURNAL_MD_TOKEN in your MCP client config."
+    "message": "Local pairing secret, never synced. Paste the token printed by npx to-md-mcp init; use the same token in all three extensions to share one MCP config."
+  },
+  "optMcpTokenErr": {
+    "message": "Token must be 16–128 letters, digits, - or _. Kept the previous token."
   },
   "optMcpCopy": {
     "message": "Copy"
@@ -687,7 +690,7 @@
     "message": "MCP client config (Claude Code / Cursor / Claude Desktop)"
   },
   "optMcpConfigSub": {
-    "message": "Replace the path in args with your local absolute path to journal-md/mcp/bin.js."
+    "message": "Paste into your Claude Code / Cursor / Claude Desktop MCP config. One entry serves the Zhihu, arXiv, and Journal extensions."
   },
   "optMcpCopyConfig": {
     "message": "Copy config"
@@ -708,7 +711,7 @@
     "message": "Local MCP Server not detected"
   },
   "optMcpStateErrorDesc": {
-    "message": "Start node mcp/bin.js in Claude Code / Cursor and verify the port & pairing token match."
+    "message": "Make sure npx -y to-md-mcp (or to-md-mcp daemon) is running with a matching port and token."
   },
   "optMcpStateDisabled": {
     "message": "Local bridge disabled"
