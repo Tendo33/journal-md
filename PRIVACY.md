@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: 2026-12-14** · applies to Journal to Markdown 1.5.1
+**Last updated: 2026-12-15** · applies to Journal to Markdown 1.5.2
 
 ## Overview
 

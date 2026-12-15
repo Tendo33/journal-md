@@ -1,6 +1,6 @@
 {
   "name": "journal-md",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Journal to Markdown — browser extension that saves open-access journal articles as clean Markdown.",
   "author": "SimonSun",
@@ -21,7 +21,7 @@
     "verify:dist:chrome": "node scripts/verify-dist.js dist --target=chrome",
     "verify:dist:firefox": "node scripts/verify-dist.js dist-firefox --target=firefox",
     "lint": "eslint \"src/**/*.js\" \"mcp/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\" \"vendor/**/*.js\" webpack.config.js jest.config.js",
-    "test": "jest --runInBand",
+    "test": "jest",
     "mcp": "node mcp/bin.js",
     "package": "npm run build && npm run build:firefox && npm run verify:dist:chrome && npm run verify:dist:firefox && node scripts/package.js",
     "check:keys": "node scripts/check-no-keys.js",

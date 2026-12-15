@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-15
+
 ### Fixed & Improved
 - **Pasteable pairing token**: The Pairing Token field in Settings is no longer read-only, so the shared token printed by `npx to-md-mcp init` can be pasted in. Malformed input (must be 16–128 letters, digits, `-` or `_`) keeps the previous token and shows an inline error. Fixes pairing being impossible when following the `to-md-mcp` docs.
 - **Settings now point to the unified MCP**: MCP help text, the error hint, and "Copy config" now use `npx -y to-md-mcp` with a shared `TO_MD_TOKEN` instead of cloning the repo to run `mcp/bin.js`.
