@@ -608,6 +608,9 @@
   "optNavAbout": {
     "message": "About & Series"
   },
+  "optAutosaveNote": {
+    "message": "Changes save automatically"
+  },
   "optSubGeneral": {
     "message": "Configure display language, the floating article button, and enabled journal platforms."
   },

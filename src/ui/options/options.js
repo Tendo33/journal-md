@@ -381,9 +381,29 @@ function saveFilenameField() {
   update({ filenameTemplate: res.template });
 }
 
+function formatTemplateTokens(el) {
+  if (!el) return;
+  const text = el.textContent || '';
+  if (!/\{[a-zA-Z]+\}/.test(text)) return;
+  const parts = text.split(/(\{[a-zA-Z]+\})/g);
+  const frag = document.createDocumentFragment();
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\{[a-zA-Z]+\}$/.test(part)) {
+      const code = document.createElement('code');
+      code.textContent = part;
+      frag.appendChild(code);
+    } else {
+      frag.appendChild(document.createTextNode(part));
+    }
+  }
+  el.replaceChildren(frag);
+}
+
 function render() {
   lang = resolveLanguage(settings.language);
   applyI18n(document, lang);
+  formatTemplateTokens($('filename-help'));
   renderPdf();
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
   renderPreview();

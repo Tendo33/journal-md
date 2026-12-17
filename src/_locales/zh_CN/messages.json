@@ -608,6 +608,9 @@
   "optNavAbout": {
     "message": "关于与系列"
   },
+  "optAutosaveNote": {
+    "message": "改动自动保存"
+  },
   "optSubGeneral": {
     "message": "配置界面语言、文章页悬浮按钮与支持的期刊站点开关。"
   },

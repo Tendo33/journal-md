@@ -317,8 +317,18 @@ html, body {
 }
 
 .chip-toggle.chip-action {
+  margin-left: auto;
   min-width: 98px;
   justify-content: center;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.chip-toggle.chip-action:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
 }
 
 .chip-toggle.is-done {

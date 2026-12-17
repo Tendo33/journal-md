@@ -1,5 +1,5 @@
 // 前端打磨的回归检查：状态色、密码显隐、站点网格、文案、深色 token。
-// series.css / ui-v2.css 三仓库字节相同，这里只读不改。
+// ui-v3.css 三仓库字节相同。
 import fs from 'fs';
 import path from 'path';
 import en from '../src/_locales/en/messages.json';
