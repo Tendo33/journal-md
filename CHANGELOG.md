@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-17
+
+### Improved & Cleaned Up
+- **Popup & Settings visual polish**: Visually separated the one-shot "Copy BibTeX" action chip from stateful toggle pills ("Images", "Obsidian"); rendered filename template variables (`{title}`, `{year}`, etc.) as monospace `<code>` pills; added the "Changes save automatically" sidebar footer hint; removed redundant card drop-shadows and added a clean scroll-fade mask to the narrow-screen horizontal tab bar.
+- **Accessibility & dark-mode contrast**: Shared `ui-v3.css` expands switch hit targets to `46×34px` (WCAG 2.2 AA `≥24×24px`) and switches the checked dark-mode teal switch knob to `--brand-on` (`#041d1c`) for crisp >7.8:1 contrast.
+- **Legacy cleanup & refreshed store assets**: Removed unused `ui-v2.css` and `series.css`, and refreshed README and Chrome Web Store screenshots to the current v3 interface.
+
 ## [1.5.2] - 2026-12-15
 
 ### Fixed & Improved
