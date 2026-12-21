@@ -39,7 +39,7 @@ const runner = createActionRunner({
   describeError: async (error) => errorText(await getLanguage(), error),
 });
 const mcpBridge = createMcpBridge({
-  logger: { warn: log },
+  logger: { info: log, warn: log },
   tabs: chrome.tabs,
   scripting: chrome.scripting,
   storage: chrome.storage,

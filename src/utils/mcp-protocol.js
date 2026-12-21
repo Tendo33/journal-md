@@ -1,10 +1,14 @@
 /**
- * Shared protocol constants and helpers for the local Journal-MD MCP Bridge.
+ * Shared protocol constants and helpers for the local to-Markdown MCP Bridge.
  * Pure ESM (works in browser extension & Node.js MCP server).
  * Strictly loopback-only (127.0.0.1) — never transmits data off the local machine.
+ *
+ * Byte-identical across zhihu-md, arxiv-md and journal-md; site values come from mcp-identity.js.
  */
 
-export const DEFAULT_MCP_PORT = 17391;
+import { MCP_IDENTITY } from './mcp-identity.js';
+
+export const DEFAULT_MCP_PORT = MCP_IDENTITY.defaultPort;
 export const MIN_MCP_PORT = 1024;
 export const MAX_MCP_PORT = 65535;
 export const MCP_HEARTBEAT_MS = 20000;
@@ -101,17 +105,17 @@ export function generateMcpToken() {
 export function buildMcpClientConfig({
   port = DEFAULT_MCP_PORT,
   token = '',
-  scriptPath = '/path/to/journal-md/mcp/bin.js',
+  scriptPath = `/path/to/${MCP_IDENTITY.slug}/mcp/bin.js`,
 } = {}) {
   const { port: validPort } = normalizeMcpPort(port);
   const config = {
     mcpServers: {
-      'journal-md': {
+      [MCP_IDENTITY.slug]: {
         command: 'node',
         args: [scriptPath],
         env: {
-          JOURNAL_MD_PORT: String(validPort),
-          JOURNAL_MD_TOKEN: token || '<PASTE_TOKEN_FROM_SETTINGS>',
+          [`${MCP_IDENTITY.envPrefix}_PORT`]: String(validPort),
+          [`${MCP_IDENTITY.envPrefix}_TOKEN`]: token || '<PASTE_TOKEN_FROM_SETTINGS>',
         },
       },
     },
@@ -141,7 +145,7 @@ export function normalizeMcpToken(raw) {
 export function buildUnifiedMcpClientConfig({ port = DEFAULT_MCP_PORT, token = '' } = {}) {
   const { port: validPort } = normalizeMcpPort(port);
   const env = { TO_MD_TOKEN: token || '<PASTE_TOKEN_FROM_SETTINGS>' };
-  if (validPort !== DEFAULT_MCP_PORT) env.JOURNAL_MD_PORT = String(validPort);
+  if (validPort !== DEFAULT_MCP_PORT) env[`${MCP_IDENTITY.envPrefix}_PORT`] = String(validPort);
   return JSON.stringify({ mcpServers: { 'to-md': { command: 'npx', args: ['-y', 'to-md-mcp'], env } } }, null, 2);
 }
 

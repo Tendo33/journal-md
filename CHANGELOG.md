@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Internal
+- The MCP bridge connection layer (handshake, heartbeat, reconnect, Direct Vault Save) now lives in `src/utils/mcp-connection.js` and `mcp-protocol.js`, byte-identical with zhihu-md and arxiv-md; site-specific values live in `mcp-identity.js`. `npm run check:parity` in to-md-mcp guards the copies. Vault saves wait at most 60 seconds.
+
 ## [1.5.3] - 2026-12-17
 
 ### Improved & Cleaned Up
