@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Improved
+- **Vault-first popup**: When the local Vault is available, "Save to Vault" becomes the primary popup action and "Export Markdown" steps down to secondary. The button node is actually moved, so keyboard Tab order and screen-reader order match what is on screen.
+
 ### Internal
 - The MCP bridge connection layer (handshake, heartbeat, reconnect, Direct Vault Save) now lives in `src/utils/mcp-connection.js` and `mcp-protocol.js`, byte-identical with zhihu-md and arxiv-md; site-specific values live in `mcp-identity.js`. `npm run check:parity` in to-md-mcp guards the copies. Vault saves wait at most 60 seconds.
 

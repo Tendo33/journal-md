@@ -357,12 +357,24 @@ html, body {
 
 .acts .btn-vault {
   grid-column: 1 / -1;
+}
+
+.acts .btn-vault:not(.btn-primary) {
   color: var(--brand-text);
   border-color: color-mix(in srgb, var(--brand) 32%, var(--border));
   background: color-mix(in srgb, var(--brand) 6%, var(--surface));
 }
 
-.acts .btn-vault:hover:not(:disabled) {
+/* Vault connected: Save to Vault leads; Export keeps a full row above Copy / ZIP */
+.acts.vault-first .btn-vault {
+  min-height: 38px;
+}
+
+.acts.vault-first #export {
+  grid-column: 1 / -1;
+}
+
+.acts .btn-vault:not(.btn-primary):hover:not(:disabled) {
   background: color-mix(in srgb, var(--brand) 11%, var(--surface));
   border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
 }

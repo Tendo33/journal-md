@@ -410,6 +410,24 @@ async function run(action, allowAbstract = false) {
   busy = false;
 }
 
+/** Vault connected → the vault is where this user saves, so it becomes the primary action and Export steps down. */
+function setVaultFirst(on) {
+  const exportBtn = $('export');
+  const vaultBtn = $('vault');
+  if (!exportBtn || !vaultBtn) return;
+  const acts = exportBtn.closest('.acts');
+  if (acts) {
+    acts.classList.toggle('vault-first', on);
+    // 真移动 DOM 而不是 CSS order，让 Tab 与读屏顺序跟视觉一致；位置已对就不动
+    if (on && acts.firstElementChild !== vaultBtn) acts.insertBefore(vaultBtn, acts.firstElementChild);
+    else if (!on && acts.lastElementChild !== vaultBtn) acts.appendChild(vaultBtn);
+  }
+  exportBtn.classList.toggle('btn-primary', !on);
+  exportBtn.classList.toggle('btn-secondary', on);
+  vaultBtn.classList.toggle('btn-primary', on);
+  vaultBtn.classList.toggle('btn-secondary', !on);
+}
+
 function renderMcpPill(status) {
   const pill = $('mcp-pill');
   if (!pill) return;
@@ -430,6 +448,7 @@ function renderMcpPill(status) {
     if (vaultReady && status.vaultDirName) {
       vaultBtn.title = t(lang, 'btnSaveVaultTitle', { dir: status.vaultDirName });
     }
+    setVaultFirst(vaultReady);
   }
 }
 
