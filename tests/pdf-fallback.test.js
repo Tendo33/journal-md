@@ -86,7 +86,7 @@ describe('providers and permissions', () => {
 function fakeProvider(id, overrides = {}) {
   return defineProvider({
     id, label: id, hosts: [`https://${id}.example/*`], credentialFields: [], mode: 'async', input: 'url', cost: 'free',
-    permissionMode: 'install', pollIntervalMs: 1, timeoutMs: 1000,
+    pollIntervalMs: 1, timeoutMs: 1000,
     submit: jest.fn(async () => ({ jobId: 'job-1' })),
     poll: jest.fn(async () => ({ state: 'done', result: { jsonUrl: 'x' } })),
     fetchResult: jest.fn(async () => ({ markdown: '# Parsed\n\nBody text from the PDF.', images: [], jsonUrl: 'x' })),

@@ -190,8 +190,13 @@ const mcpPanel = createMcpSettingsController({
     tokenErr: t(lang, 'optMcpTokenErr'),
   }),
   onSaved: () => announceSaved(),
+  onSaveFailed: (error) => {
+    console.warn('[Journal-MD] MCP settings save failed:', error);
+    announceSaved(t(lang, 'err_unknown'));
+  },
   onCopied: () => announceSaved(t(lang, 'optMcpCopied')),
   onCopyFailed: () => announceSaved(t(lang, 'err_clipboard_failed')),
+  onLoadError: (error) => console.warn('[Journal-MD] MCP settings load failed:', error),
 });
 
 let syncSegmentedAll = null;
