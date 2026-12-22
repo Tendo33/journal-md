@@ -5,7 +5,7 @@ import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult } from '../ui/shared/result-text';
+import { describeResult } from '../utils/result-text';
 import { showToast } from './toast';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';

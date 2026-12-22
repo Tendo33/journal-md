@@ -3,7 +3,7 @@
 //   ①文章许可是 CC BY（任何版本）或 CC0（审查 N7：CC BY-NC / BY-ND / BY-SA / BY-NC-SA 等仍然要确认）；
 //   ②整站开放获取的出版商（BMC、SpringerOpen、Frontiers、MDPI、PLOS、eLife），页面上没有写出更严的许可。
 // 其余（包括地址解析失败、缺字段）一律按非 OA。
-import { detectSite, isOpenAccessHost } from '../core/sites/registry';
+import { detectSite, isOpenAccessHost } from '../sites/registry';
 
 /** 只认 CC BY 和 CC0（normalizeLicense 的输出，或 creativecommons.org 地址） */
 export function isPermissiveLicense(license) {

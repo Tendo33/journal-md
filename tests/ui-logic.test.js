@@ -1,5 +1,5 @@
 import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
-import { describeResult, errorText } from '@/ui/shared/result-text';
+import { describeResult, errorText } from '@/utils/result-text';
 import { t, resolveLanguage, MESSAGES } from '@config/i18n';
 import { normalizeSettings, saveSettings, loadSettings, DEFAULT_SETTINGS } from '@config/settings';
 

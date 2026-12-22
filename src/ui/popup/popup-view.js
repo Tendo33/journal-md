@@ -1,7 +1,7 @@
 // popup 的纯展示逻辑（不碰 chrome.*，便于测试）。
 import { t } from '../../config/i18n';
 import { detectSite } from '../../core/sites/registry';
-import { errorText, describeResult, freeVersionLabel } from '../shared/result-text';
+import { errorText, describeResult, freeVersionLabel } from '../../utils/result-text';
 
 /** 只看 URL 和设置就能判断的失败（不用等 content script） */
 export function quickCheck(url, settings) {

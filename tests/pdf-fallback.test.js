@@ -5,7 +5,7 @@
 import { createPdfRunner, PDF_SOURCE_ROUTE } from '@/background/pdf-task';
 import { createPdfRegistry, journalMineruProvider, journalPaddleProvider } from '@/pdf/providers';
 import { normalizePdfSettings, savePdfSettings, loadPdfSettings, pdfReady, PDF_SETTINGS_KEY, PDF_TASK_KEY } from '@/pdf/settings';
-import * as oa from '@/pdf/oa';
+import * as oa from '@/core/oa/open-access';
 import { downloadPagePdf, pagePdfAllowed } from '@/pdf/page-pdf';
 import { pdfErrorText, pdfStatusText } from '@/ui/shared/pdf-text';
 import { defineProvider } from '@pdf-core/provider.js';

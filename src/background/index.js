@@ -6,7 +6,7 @@ import { createOpenVersionService } from '../core/oa/open-version';
 import { fetchElsevierXml, loadPublisherKeys, testElsevierKey } from '../core/elsevier/client';
 import { loadSettings, SETTINGS_KEY } from '../config/settings';
 import { resolveLanguage } from '../config/i18n';
-import { errorText } from '../ui/shared/result-text';
+import { errorText } from '../utils/result-text';
 import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
 import { createBlobDownloader } from '../utils/blob-download';
