@@ -40,7 +40,7 @@
 - **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
 - **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「快速解析 PDF」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
-- **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。推荐使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），也支持单独运行 `node mcp/bin.js`（详见 [mcp/README.md](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
+- **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
 - **ZIP 图片打包与保存后直达** — 下载 ZIP 包含 `article.md` + `images/` 并重写正文图片路径；自动由后台抓取 Springer / BMC / Nature（`media.springernature.com`）与 PLOS 的跨站受限图片。导出后弹窗提供「在文件夹中显示」，直接定位刚保存的文件。
 - **v3 精炼工具界面、四入口与跨浏览器** — 双栏侧边栏设置工作台与弹窗 MCP 状态胶囊，配合右下角 **M↓ 悬浮按钮**、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面，浅色与深色模式均通过 WCAG AA 对比度校验。
 
@@ -160,6 +160,14 @@ flowchart LR
 > **零服务器与按需请求**：加载页面或打开弹窗时不发任何外部请求。仅在触发导出时向 Europe PMC 查询开放获取全文（只发 PMCID 或 DOI，不带 Cookie 与页面地址）；仅摘要时按 DOI 查询 Unpaywall 与 bioRxiv / medRxiv；云端 PDF 解析仅在你填写 Key 并点击解析后发往所选单一服务。详见下方「隐私与权限」与 [PRIVACY.md](./PRIVACY.md)。
 
 ---
+
+### 从仓库内 `mcp/` 迁移
+
+仓库自带的 `mcp/bin.js` 已删除，能力全部由 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) 提供，不需要再克隆仓库：
+
+1. 把 AI 客户端配置里的 `"command": "node", "args": ["…/journal-md/mcp/bin.js"]` 换成 `"command": "npx", "args": ["-y", "to-md-mcp"]`。
+2. 原来的 `JOURNAL_MD_PORT` / `JOURNAL_MD_TOKEN` 环境变量继续有效，扩展里的密钥不用改。
+3. 工具名去掉了前缀：`journal_save_article` → `save_url`，`journal_read_article` → `read_url`，`journal_save_active_tab` → `save_active_tab`，`journal_batch_save` → `batch_save`，列表参数 `articles` 改叫 `urls`，`journal_convert_jats` → `convert_offline`（`xml` 改叫 `content`，并加 `format: "jats_xml"`），`journal_bridge_status` → `bridge_status`。
 
 ## 参考文档
 

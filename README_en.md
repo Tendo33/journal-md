@@ -40,7 +40,7 @@
 - **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
 - **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
 - **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Quick PDF parse" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
-- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config) or run `node mcp/bin.js` standalone ([`mcp/README.md`](./mcp/README.md)).
+- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config).
 - **Image ZIP & Reveal in Folder** — Downloads `article.md` + `images/` with local image links, fetching cross-site restricted figures (`media.springernature.com` and PLOS storage) in the background. After saving, the popup offers one-click "Show in folder" to reveal the file immediately.
 - **Four Entry Points, Cross-Browser & Bilingual** — Accessible keyboard/screen-reader **M↓ button**, toolbar popup, right-click menu, and `Alt+Shift+J` shortcut. Works on Chrome 121+ and Firefox 140+ with English/Chinese UI and automatic dark mode.
 
@@ -160,6 +160,14 @@ flowchart LR
 > **Zero-server, on-demand requests**: Nothing is requested when a page loads or the popup opens. On export, the extension asks Europe PMC for open-access full text (sending only a PMCID or DOI—no cookies, no page URL), and queries Unpaywall / bioRxiv / medRxiv by DOI only on abstract-only pages. Cloud PDF parsing occurs only when you supply a key and click Parse. See Privacy & Permissions below and [PRIVACY.md](./PRIVACY.md).
 
 ---
+
+### Moving from the bundled `mcp/`
+
+`mcp/bin.js` is gone from this repository. [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) does everything it did, with no clone needed:
+
+1. In your AI client's config, replace `"command": "node", "args": ["…/journal-md/mcp/bin.js"]` with `"command": "npx", "args": ["-y", "to-md-mcp"]`.
+2. `JOURNAL_MD_PORT` and `JOURNAL_MD_TOKEN` still work, so the key in the extension stays as it is.
+3. Tools lost their prefix: `journal_save_article` → `save_url`, `journal_read_article` → `read_url`, `journal_save_active_tab` → `save_active_tab`, `journal_batch_save` → `batch_save` (the `articles` list is now `urls`), `journal_convert_jats` → `convert_offline` (`xml` is now `content`, with `format: "jats_xml"`), `journal_bridge_status` → `bridge_status`.
 
 ## Reference
 

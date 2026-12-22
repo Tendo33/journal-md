@@ -100,21 +100,6 @@
     },
     {
       "files": [
-        "mcp/**/*.js"
-      ],
-      "env": {
-        "node": true,
-        "browser": false
-      },
-      "parserOptions": {
-        "sourceType": "module"
-      },
-      "rules": {
-        "no-console": "off"
-      }
-    },
-    {
-      "files": [
         "tests/**/*.js"
       ],
       "env": {

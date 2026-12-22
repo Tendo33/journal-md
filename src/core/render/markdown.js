@@ -226,6 +226,8 @@ class Renderer {
 
   refText(r) {
     let md = oneLine(this.inl(r.text));
+    // 「doi: 10.1093/x.<https://doi.org/10.1093/x>」：JATS 里同一个 DOI 写了两遍，只留链接
+    if (r.doi) md = md.replace(/\bdoi:\s*([^\s<]+?)\.?\s*<(https?:\/\/doi\.org\/([^>\s]+))>/gi, (all, plain, href, doi) => (plain.replace(/\\/g, '').toLowerCase() === decodeURIComponent(doi).toLowerCase() ? href : all));
     // 文本里裸写的 DOI（Springer：「… 2881-2887. 10.1093/bioinformatics/btm453.」）换成链接，不再在末尾重复一遍
     if (r.doi && !md.toLowerCase().includes(`doi.org/${r.doi.toLowerCase()}`)) {
       const escaped = this.inl([{ t: 'text', v: r.doi }]);
