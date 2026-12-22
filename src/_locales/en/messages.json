@@ -113,12 +113,6 @@
   "noticeOpenPmcAccepted": {
     "message": "This page only shows the abstract; the full text comes from the author manuscript in PubMed Central and may differ from the published version."
   },
-  "openLink": {
-    "message": "{where} ({version}):"
-  },
-  "openLinkArxiv": {
-    "message": "arXiv preprint: export it with arXiv to Markdown"
-  },
   "openVersion_submittedVersion": {
     "message": "preprint"
   },
@@ -128,14 +122,8 @@
   "openVersion_publishedVersion": {
     "message": "published version"
   },
-  "openVersionsTitle": {
-    "message": "Free versions found:"
-  },
   "openLinkOpen": {
     "message": "Open"
-  },
-  "btnParseThisPdf": {
-    "message": "Parse this PDF"
   },
   "noticeAbstractOnly": {
     "message": "Abstract only: no open full text was found."
@@ -191,20 +179,11 @@
   "err_abstract_only": {
     "message": "This page only shows the abstract, so no file was created. Usually you don't have access to this article: reload it on your campus network or institutional VPN and try again."
   },
-  "abstractOnlyPublisher": {
-    "message": "Read the full text on the publisher's site:"
-  },
-  "abstractOnlyPdfReady": {
-    "message": "If you have access, use \"Quick PDF parse\" above to get the full text from the PDF."
-  },
-  "abstractOnlyElsevierKey": {
-    "message": "This is an Elsevier article: add an Elsevier API key in Settings to fetch the structured full text from your institution's network."
-  },
   "btnExportAbstract": {
-    "message": "Export abstract anyway"
+    "message": "Export the abstract only"
   },
   "abstractOnlyToastHint": {
-    "message": "If you only need the abstract, open the extension from the toolbar and choose \"Export abstract anyway\"."
+    "message": "Open the extension from the toolbar for free versions and other options, or to export only the abstract."
   },
   "err_content_unreachable": {
     "message": "Cannot read this tab. Reload the page and try again."
@@ -581,18 +560,6 @@
   "mcpPillTitle": {
     "message": "Agent / MCP Bridge settings"
   },
-  "mcpStateConnected": {
-    "message": "MCP Bridge connected (port {port})"
-  },
-  "mcpStateConnecting": {
-    "message": "MCP Bridge connecting (port {port})…"
-  },
-  "mcpStateError": {
-    "message": "MCP Bridge disconnected — click to configure"
-  },
-  "mcpStateDisabled": {
-    "message": "MCP Bridge off — click to configure"
-  },
   "optNavGeneral": {
     "message": "General & Sites"
   },
@@ -672,13 +639,13 @@
     "message": "Port must be between 1024 and 65535; reset to 17391"
   },
   "optMcpToken": {
-    "message": "Pairing Token"
+    "message": "Pairing key"
   },
   "optMcpTokenHelp": {
-    "message": "Local pairing secret, never synced. Paste the token printed by npx to-md-mcp init; use the same token in all three extensions to share one MCP config."
+    "message": "Stored on this computer only, never synced. Paste the key from npx to-md-mcp init into the first extension; for the others, just select Allow in the one already connected."
   },
   "optMcpTokenErr": {
-    "message": "Token must be 16–128 letters, digits, - or _. Kept the previous token."
+    "message": "The key must be 16–128 letters, digits, - or _. Kept the previous one."
   },
   "optMcpCopy": {
     "message": "Copy"
@@ -700,27 +667,6 @@
   },
   "optMcpCopied": {
     "message": "Copied"
-  },
-  "optMcpStateConnected": {
-    "message": "Connected to local MCP Server"
-  },
-  "optMcpStateConnectedDesc": {
-    "message": "ws://127.0.0.1:{port} · Ready for local Agent tool calls"
-  },
-  "optMcpStateConnecting": {
-    "message": "Connecting to local MCP Server…"
-  },
-  "optMcpStateError": {
-    "message": "Local MCP Server not detected"
-  },
-  "optMcpStateErrorDesc": {
-    "message": "Make sure npx -y to-md-mcp (or to-md-mcp daemon) is running with a matching port and token."
-  },
-  "optMcpStateDisabled": {
-    "message": "Local bridge disabled"
-  },
-  "optMcpStateDisabledDesc": {
-    "message": "Loopback 127.0.0.1 only · Zero extra browser permissions"
   },
   "optTheme": {
     "message": "Appearance"
@@ -782,9 +728,6 @@
   "statusVaultFailed": {
     "message": "Vault save failed: {error}"
   },
-  "optMcpVaultLabel": {
-    "message": "Vault: {dir}"
-  },
   "optMcpVaultSubdir": {
     "message": "Vault subfolder"
   },
@@ -793,5 +736,44 @@
   },
   "optMcpVaultSubdirErr": {
     "message": "Use a relative path without .. (max 120 chars)"
+  },
+  "btnBack": {
+    "message": "Back"
+  },
+  "paywallTitle": {
+    "message": "Only the abstract is here. Nothing saved yet"
+  },
+  "paywallDesc": {
+    "message": "You probably don’t have access. Try one of these, or reload the page on your campus network or VPN."
+  },
+  "stepOpenArxiv": {
+    "message": "Open the arXiv version"
+  },
+  "stepOpenArxivDesc": {
+    "message": "Free. Export the full text with arXiv to Markdown"
+  },
+  "stepOpenFree": {
+    "message": "Open the free version"
+  },
+  "stepParseFree": {
+    "message": "Parse the free version’s PDF"
+  },
+  "stepFillKey": {
+    "message": "Add an Elsevier API key"
+  },
+  "stepFillKeyDesc": {
+    "message": "The key is free. Gets the full text on a subscribing institution’s network"
+  },
+  "stepCheckKey": {
+    "message": "Check the Elsevier API key"
+  },
+  "stepPdfFastDesc": {
+    "message": "Works if you can open this PDF. No key needed"
+  },
+  "stepOpenPublisher": {
+    "message": "Open the publisher’s page"
+  },
+  "stepOpenPublisherDesc": {
+    "message": "If you have access, export from there"
   }
 }

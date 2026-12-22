@@ -25,8 +25,8 @@ describe('MCP pairing with to-md-mcp', () => {
     const pasted = 'abcdefabcdefabcdefabcdefabcdefab';
     expect(resolveMcpTokenInput({ raw: pasted })).toEqual({ token: pasted, invalid: false });
     expect(resolveMcpTokenInput({ raw: 'bad token' })).toEqual({ token: '', invalid: true });
-    expect(resolveMcpTokenInput({ raw: '', enabled: false })).toEqual({ token: '', invalid: false });
-    expect(resolveMcpTokenInput({ raw: '', enabled: true }).token).toMatch(/^[0-9a-f]{32}$/);
+    // 留空就保持留空：自己生成一把只会和服务端的对不上，应当走配对
+    expect(resolveMcpTokenInput({ raw: '' })).toEqual({ token: '', invalid: false });
     const regen = resolveMcpTokenInput({ raw: pasted, regen: true });
     expect(regen.invalid).toBe(false);
     expect(regen.token).toMatch(/^[0-9a-f]{32}$/);
@@ -54,7 +54,7 @@ describe('MCP pairing with to-md-mcp', () => {
     for (const loc of ['en', 'zh_CN']) {
       const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', `src/_locales/${loc}/messages.json`), 'utf8'));
       expect(m.optMcpTokenErr.message).toBeTruthy();
-      for (const k of ['optMcpEnabledHelp', 'optMcpTokenHelp', 'optMcpConfigSub', 'optMcpStateErrorDesc']) {
+      for (const k of ['optMcpEnabledHelp', 'optMcpTokenHelp', 'optMcpConfigSub']) {
         if (k !== 'optMcpConfigSub') expect(m[k].message).toMatch(/to-md-mcp/);
         expect(m[k].message).not.toMatch(/mcp\/bin\.js|JOURNAL_MD_TOKEN/);
       }

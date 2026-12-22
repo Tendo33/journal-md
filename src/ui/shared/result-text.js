@@ -15,11 +15,11 @@ export function openVersionText(lang, n) {
   return t(lang, n.version === 'acceptedVersion' ? 'noticeOpenPmcAccepted' : 'noticeOpenPmc');
 }
 
-/** 弹窗里列出的免费版本链接文字 */
-export function openLinkText(lang, l) {
-  const where = l.kind === 'arxiv' ? 'arXiv' : l.kind === 'preprint' ? (l.repository || 'bioRxiv') : (l.repository || hostOf(l.url));
+/** 免费版本的来源和版本，例如「Zenodo · 作者接收稿」 */
+export function freeVersionLabel(lang, l) {
+  const where = l.repository || (l.kind === 'preprint' ? 'bioRxiv' : hostOf(l.url));
   const version = t(lang, `openVersion_${l.version || 'unknown'}`);
-  return t(lang, l.kind === 'arxiv' ? 'openLinkArxiv' : 'openLink', { where, version: version.startsWith('openVersion_') ? '' : version });
+  return [where, version.startsWith('openVersion_') ? '' : version].filter(Boolean).join(' · ');
 }
 
 function hostOf(u) {

@@ -280,12 +280,13 @@
           <div class="mcp-status-left">
             <span class="mcp-status-dot" aria-hidden="true"></span>
             <div>
-              <b id="mcp-status-title" data-i18n="optMcpStateDisabled">Local bridge disabled</b>
-              <span id="mcp-status-desc" data-i18n="optMcpStateDisabledDesc">Loopback 127.0.0.1 only · Zero extra browser permissions</span>
+              <b id="mcp-status-title"></b>
+              <span id="mcp-status-desc"></span>
             </div>
           </div>
           <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button" data-i18n="optMcpReconnect">Reconnect</button>
         </div>
+        <div class="mcp-pair hidden" id="mcp-pairing" role="status" aria-live="polite"></div>
 
         <div class="grp">
           <div class="option-item">
@@ -337,7 +338,7 @@
           </div>
         </div>
 
-        <div class="grp code-card">
+        <div class="grp code-card" id="mcp-config-card">
           <div class="code-card-hd">
             <div>
               <b data-i18n="optMcpConfigTitle">MCP client config (Claude Code / Cursor / Claude Desktop)</b>

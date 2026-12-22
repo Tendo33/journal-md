@@ -1,5 +1,5 @@
-import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut } from '@/ui/popup/popup-view';
-import { describeResult, errorText, openLinkText } from '@/ui/shared/result-text';
+import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
+import { describeResult, errorText } from '@/ui/shared/result-text';
 import { t, resolveLanguage, MESSAGES } from '@config/i18n';
 import { normalizeSettings, saveSettings, loadSettings, DEFAULT_SETTINGS } from '@config/settings';
 
@@ -91,11 +91,28 @@ describe('describeResult', () => {
     expect(r.route).toBe('来源：bioRxiv / medRxiv 预印本（结构化全文）。');
     expect(r.notes).toEqual(['本页只有摘要，全文来自 medRxiv 预印本 v3，可能与正式发表的版本不同。']);
     expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }, 'en', 'download').notes[0]).toContain('author manuscript in PubMed Central');
-    expect(openLinkText('zh', { kind: 'pdf', url: 'https://www.repo.example.edu/x.pdf', version: 'acceptedVersion', repository: '' })).toBe('repo.example.edu（作者接收稿）：');
-    expect(openLinkText('en', { kind: 'arxiv', url: 'https://arxiv.org/abs/1' })).toBe('arXiv preprint: export it with arXiv to Markdown');
   });
   test('errors', () => {
     expect(describeResult({ ok: false, error: 'download_failed' }, 'en', 'download').status).toBe(t('en', 'err_download_failed'));
+  });
+});
+
+describe('paywall: next steps, most workable first', () => {
+  const kinds = (r, page) => paywallSteps('zh', r, page).map((s) => s.kind);
+  const free = { url: 'https://www.repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' };
+  test('a free version comes before anything that needs access; abstract is last', () => {
+    const r = { openVersions: [free], meta: { doi: '10.1016/j.cell.1' }, fullTextUrl: 'https://doi.org/x', notices: [] };
+    expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['open', 'key', 'pdf-fast', 'open', 'abstract']);
+    expect(paywallSteps('zh', r)[0].desc).toBe('repo.example.edu · 作者接收稿');
+    // 填好解析 Key 后，免费 PDF 可以直接解析
+    expect(paywallSteps('zh', r, { provider: 'mineru' })[0]).toMatchObject({ kind: 'parse', pdfUrl: free.pdfUrl, href: free.url });
+  });
+  test('Elsevier: asks for a key only when none was tried, and says why the API refused', () => {
+    const el = (reason) => ({ meta: { doi: '10.1016/j.cell.1' }, notices: [{ code: 'elsevier_fallback', reason }] });
+    expect(kinds(el('auth'))).toEqual(['key', 'abstract']);
+    expect(kinds(el('not_entitled'))).toEqual(['abstract']);
+    expect(paywallReason('zh', el('not_entitled'))).toBe(t('zh', 'noticeElsevier_not_entitled'));
+    expect(kinds({ meta: { doi: '10.1038/x' } })).toEqual(['abstract']);
   });
 });
 

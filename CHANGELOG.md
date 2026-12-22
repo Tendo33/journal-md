@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Improved
+- **Paywalled articles show the next step first**: When only the abstract is readable, the popup replaces the metadata and export buttons with the workable options, best one first: a free version, an Elsevier API key, quick PDF parse, the publisher's page, or exporting only the abstract. No scrolling needed. "Add an Elsevier API key" opens Settings on that field.
+- **Pair MCP once**: The settings page no longer generates a key the service doesn't know. Paste the key from `npx to-md-mcp init` into one extension; the other two show a 6-digit code that you check and allow from the connected one (needs to-md-mcp 0.3+; pasting still works with older versions). A wrong key is now reported as "The service is running, but the pairing key doesn't match", with a way to fix it.
+
 ## [1.5.4] - 2026-12-22
 
 ### Improved

@@ -10,15 +10,14 @@ import {
   renderFilename,
 } from '../../core/export-options';
 import {
-  DEFAULT_MCP_PORT,
   MCP_STORAGE_DEFAULTS,
   buildUnifiedMcpClientConfig,
-  generateMcpToken,
   normalizeMcpPort,
   normalizeMcpToken,
   resolveMcpTokenInput,
   normalizeVaultSubdir,
 } from '../../utils/mcp-protocol';
+import { createMcpPanel, mcpStatusText } from '../../utils/mcp-panel';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -40,7 +39,6 @@ const SAMPLE_META = {
 let settings;
 let pdfSettings;
 let lang = 'en';
-let lastMcpStatus = null;
 const pdfRegistry = createPdfRegistry();
 let savedTimer = null;
 
@@ -197,43 +195,28 @@ function updateMcpConfigPreview() {
 }
 
 function renderMcpStatus(status) {
-  lastMcpStatus = status || lastMcpStatus;
   const st = (status && status.state) || 'disabled';
-  const banner = $('mcp-status-banner');
-  const titleEl = $('mcp-status-title');
-  const descEl = $('mcp-status-desc');
-  const dot = $('sidebar-mcp-dot');
-  if (banner) banner.dataset.state = st;
-  if (dot) dot.dataset.state = st;
-  if (!titleEl || !descEl) return;
-
-  const port = (status && status.port) || DEFAULT_MCP_PORT;
-  if (st === 'connected') {
-    titleEl.textContent = t(lang, 'optMcpStateConnected');
-    const baseDesc = t(lang, 'optMcpStateConnectedDesc', { port });
-    descEl.textContent = status && status.vaultEnabled && status.vaultDirName
-      ? `${baseDesc} · ${t(lang, 'optMcpVaultLabel', { dir: status.vaultDirName })}`
-      : baseDesc;
-  } else if (st === 'connecting') {
-    titleEl.textContent = t(lang, 'optMcpStateConnecting');
-    descEl.textContent = `ws://127.0.0.1:${port}`;
-  } else if (st === 'error') {
-    titleEl.textContent = t(lang, 'optMcpStateError');
-    descEl.textContent = (status && status.lastError) || t(lang, 'optMcpStateErrorDesc');
-  } else {
-    titleEl.textContent = t(lang, 'optMcpStateDisabled');
-    descEl.textContent = t(lang, 'optMcpStateDisabledDesc');
-  }
+  const { title, desc } = mcpStatusText(status, lang);
+  $('mcp-status-banner').dataset.state = st;
+  $('sidebar-mcp-dot').dataset.state = st;
+  $('mcp-status-title').textContent = title;
+  $('mcp-status-desc').textContent = desc;
+  // 服务已经配好、只差配对时，再复制一份配置只会把密钥弄乱
+  const code = status && status.errorCode;
+  const unpaired = code === 'token_mismatch' || code === 'token_missing';
+  $('mcp-config-card').classList.toggle('hidden', unpaired);
+  $('mcp-regen-token').classList.toggle('hidden', unpaired || st === 'connected');
 }
 
-function pollMcpStatus() {
-  if (!chrome.runtime || !chrome.runtime.sendMessage) return;
-  try {
-    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpGetStatus' }))
-      .then((res) => { if (res && res.status) renderMcpStatus(res.status); })
-      .catch(() => {});
-  } catch (_) { /* ignore */ }
-}
+const mcpPanel = createMcpPanel({
+  root: () => $('mcp-pairing'),
+  lang: () => lang,
+  send: (action, extra) => Promise.resolve(chrome.runtime.sendMessage({ action, ...extra })),
+  onStatus: renderMcpStatus,
+  onPaired: () => restoreMcpOptions(),
+  focusToken: () => { $('mcpToken').focus(); $('mcpToken').select(); },
+  isVisible: () => !document.hidden && $('panel-mcp').classList.contains('is-active'),
+});
 
 async function saveMcpOptions({ regenToken = false } = {}) {
   if (!chrome.storage || !chrome.storage.local || !chrome.storage.local.set) return;
@@ -265,7 +248,6 @@ async function saveMcpOptions({ regenToken = false } = {}) {
   const { token, invalid: tokenInvalid } = resolveMcpTokenInput({
     raw: tokenInput && tokenInput.value,
     regen: regenToken,
-    enabled,
   });
   const tokenNote = $('note-mcpToken');
   if (tokenNote) tokenNote.textContent = tokenInvalid ? t(lang, 'optMcpTokenErr') : '';
@@ -282,7 +264,7 @@ async function saveMcpOptions({ regenToken = false } = {}) {
     ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
   });
   announceSaved();
-  setTimeout(pollMcpStatus, 250);
+  setTimeout(mcpPanel.refresh, 250);
 }
 
 async function restoreMcpOptions() {
@@ -299,14 +281,9 @@ async function restoreMcpOptions() {
     if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
     if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
     if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
-    let token = items.mcpToken || '';
-    if (!token) {
-      token = generateMcpToken();
-      await chrome.storage.local.set({ mcpToken: token });
-    }
-    if (tokenEl) tokenEl.value = token;
+    if (tokenEl) tokenEl.value = items.mcpToken || '';
     updateMcpConfigPreview();
-    pollMcpStatus();
+    mcpPanel.refresh();
   } catch (_) {
     updateMcpConfigPreview();
   }
@@ -327,7 +304,7 @@ function activateTab(tabName) {
   document.querySelectorAll('.panel').forEach((panel) => {
     panel.classList.toggle('is-active', panel.dataset.panel === target);
   });
-  if (target === 'mcp') pollMcpStatus();
+  if (target === 'mcp') mcpPanel.refresh();
   if (typeof syncSegmentedAll === 'function') {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncSegmentedAll);
     else syncSegmentedAll();
@@ -359,7 +336,14 @@ function initTabs() {
   });
   const syncFromHash = () => {
     const hash = String(location.hash || '').replace(/^#/, '');
-    if (hash) activateTab(hash);
+    // 也接受某个输入框的 id（弹窗的「填 Elsevier Key」直接跳到那一格）
+    const field = hash && !$(`panel-${hash}`) && $(hash);
+    const panel = field && field.closest('[data-panel]');
+    if (panel) {
+      activateTab(panel.dataset.panel);
+      field.scrollIntoView({ block: 'center' });
+      field.focus();
+    } else if (hash) activateTab(hash);
   };
   window.addEventListener('hashchange', syncFromHash);
   syncFromHash();
@@ -408,7 +392,8 @@ function render() {
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
   renderPreview();
   renderSites();
-  renderMcpStatus(lastMcpStatus);
+  renderMcpStatus(null);
+  mcpPanel.rerender();
 }
 
 async function main() {
@@ -508,6 +493,8 @@ async function main() {
     }
   });
   $('mcp-copy-config').addEventListener('click', async () => {
+    // 还没有密钥就先生成一把：带占位符的配置粘贴过去也用不了
+    if (!$('mcpToken').value.trim()) saveMcpOptions({ regenToken: true });
     const text = $('mcp-config-json').textContent || '';
     if (!text) return;
     try {
@@ -517,12 +504,7 @@ async function main() {
       announceSaved(t(lang, 'err_clipboard_failed'));
     }
   });
-  $('mcp-reconnect-btn').addEventListener('click', () => {
-    if (!chrome.runtime || !chrome.runtime.sendMessage) return;
-    Promise.resolve(chrome.runtime.sendMessage({ action: 'mcpReconnect' }))
-      .then((res) => { if (res && res.status) renderMcpStatus(res.status); })
-      .catch(() => {});
-  });
+  $('mcp-reconnect-btn').addEventListener('click', mcpPanel.reconnect);
   if ($('mcpVaultSubdir')) $('mcpVaultSubdir').addEventListener('change', () => saveMcpOptions());
 
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态

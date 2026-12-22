@@ -113,12 +113,6 @@
   "noticeOpenPmcAccepted": {
     "message": "本页只有摘要，全文来自 PubMed Central 上的作者接收稿，可能与正式发表的版本有出入。"
   },
-  "openLink": {
-    "message": "{where}（{version}）："
-  },
-  "openLinkArxiv": {
-    "message": "arXiv 预印本：用 arXiv to Markdown 导出"
-  },
   "openVersion_submittedVersion": {
     "message": "预印本"
   },
@@ -128,14 +122,8 @@
   "openVersion_publishedVersion": {
     "message": "正式版"
   },
-  "openVersionsTitle": {
-    "message": "找到这些免费版本："
-  },
   "openLinkOpen": {
     "message": "打开"
-  },
-  "btnParseThisPdf": {
-    "message": "解析这个 PDF"
   },
   "noticeAbstractOnly": {
     "message": "仅摘要：没有找到可公开获取的全文。"
@@ -191,20 +179,11 @@
   "err_abstract_only": {
     "message": "这个页面上只有摘要，没有生成文件。通常是没有这篇文章的访问权限：请在校园网或机构 VPN 里刷新后再试。"
   },
-  "abstractOnlyPublisher": {
-    "message": "在出版商页面查看全文："
-  },
-  "abstractOnlyPdfReady": {
-    "message": "有访问权限时，可以用上面的「快速解析 PDF」直接从 PDF 取全文。"
-  },
-  "abstractOnlyElsevierKey": {
-    "message": "这是 Elsevier 的文章：在设置里填 Elsevier API Key 后，在机构网络里可以直接取结构化全文。"
-  },
   "btnExportAbstract": {
-    "message": "仍导出摘要"
+    "message": "只导出摘要"
   },
   "abstractOnlyToastHint": {
-    "message": "只需要摘要的话，点工具栏里的扩展图标，选「仍导出摘要」。"
+    "message": "点工具栏里的扩展图标，可以看到免费版本等办法，也可以只导出摘要。"
   },
   "err_content_unreachable": {
     "message": "无法读取此标签页。请刷新页面后重试。"
@@ -581,18 +560,6 @@
   "mcpPillTitle": {
     "message": "Agent / MCP 桥接设置"
   },
-  "mcpStateConnected": {
-    "message": "MCP 桥接已连接（端口 {port}）"
-  },
-  "mcpStateConnecting": {
-    "message": "正在连接本机 MCP Server（端口 {port}）…"
-  },
-  "mcpStateError": {
-    "message": "MCP 桥接未连接 — 点击前往配置"
-  },
-  "mcpStateDisabled": {
-    "message": "MCP 桥接未启用 — 点击前往配置"
-  },
   "optNavGeneral": {
     "message": "常规与站点"
   },
@@ -672,13 +639,13 @@
     "message": "端口需在 1024–65535 之间，已重置为 17391"
   },
   "optMcpToken": {
-    "message": "Pairing Token"
+    "message": "配对密钥"
   },
   "optMcpTokenHelp": {
-    "message": "本机配对密钥，不跨设备同步。可直接粘贴 npx to-md-mcp init 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。"
+    "message": "只存在这台电脑上，不会同步。第一个扩展粘贴 npx to-md-mcp init 给出的密钥；其他扩展在已连接的扩展里点「允许」就行，不用粘贴。"
   },
   "optMcpTokenErr": {
-    "message": "Token 需为 16–128 位字母、数字、- 或 _，已保留原 Token。"
+    "message": "密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。"
   },
   "optMcpCopy": {
     "message": "复制"
@@ -700,27 +667,6 @@
   },
   "optMcpCopied": {
     "message": "已复制"
-  },
-  "optMcpStateConnected": {
-    "message": "已连接到本机 MCP Server"
-  },
-  "optMcpStateConnectedDesc": {
-    "message": "ws://127.0.0.1:{port} · Agent 可随时调用"
-  },
-  "optMcpStateConnecting": {
-    "message": "正在连接本机 MCP Server…"
-  },
-  "optMcpStateError": {
-    "message": "未检测到本机 MCP Server"
-  },
-  "optMcpStateErrorDesc": {
-    "message": "请确认已运行 npx -y to-md-mcp（或 to-md-mcp daemon），且端口与 Token 一致。"
-  },
-  "optMcpStateDisabled": {
-    "message": "未启用本地桥接"
-  },
-  "optMcpStateDisabledDesc": {
-    "message": "仅在本机 127.0.0.1 通信 · 零额外浏览器权限"
   },
   "optTheme": {
     "message": "外观主题"
@@ -782,9 +728,6 @@
   "statusVaultFailed": {
     "message": "直存知识库失败：{error}"
   },
-  "optMcpVaultLabel": {
-    "message": "直存目录：{dir}"
-  },
   "optMcpVaultSubdir": {
     "message": "知识库子目录"
   },
@@ -793,5 +736,44 @@
   },
   "optMcpVaultSubdirErr": {
     "message": "请填写不含 .. 的相对路径（最多 120 字符）"
+  },
+  "btnBack": {
+    "message": "返回"
+  },
+  "paywallTitle": {
+    "message": "这里只有摘要，还没有保存"
+  },
+  "paywallDesc": {
+    "message": "多半是没有访问权限。可以试试下面的办法，或连上校园网 / 机构 VPN 后刷新页面重试。"
+  },
+  "stepOpenArxiv": {
+    "message": "打开 arXiv 版本"
+  },
+  "stepOpenArxivDesc": {
+    "message": "免费，用 arXiv to Markdown 可以导出全文"
+  },
+  "stepOpenFree": {
+    "message": "打开免费版本"
+  },
+  "stepParseFree": {
+    "message": "解析免费版本的 PDF"
+  },
+  "stepFillKey": {
+    "message": "填 Elsevier API Key"
+  },
+  "stepFillKeyDesc": {
+    "message": "Key 可免费申请；在有订阅的机构网络里直接取全文"
+  },
+  "stepCheckKey": {
+    "message": "检查 Elsevier API Key"
+  },
+  "stepPdfFastDesc": {
+    "message": "你能打开这篇 PDF 时可用，不需要 Key"
+  },
+  "stepOpenPublisher": {
+    "message": "打开出版商页面"
+  },
+  "stepOpenPublisherDesc": {
+    "message": "有权限的话，在那里点扩展图标导出"
   }
 }

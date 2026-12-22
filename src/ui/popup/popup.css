@@ -500,17 +500,64 @@ html, body {
 .status .note .btn { margin-top: var(--sp-1); }
 .status .note:has(> .btn:only-child) .btn { margin-top: 0; }
 
-.status .note-group {
+/* Only the abstract is readable here: the next steps take the place of metadata and export buttons */
+.paywall {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  padding: 4px 0 4px var(--sp-3);
-  border-left: 2px solid var(--border-strong);
+  gap: 4px;
+  padding: 10px 14px 14px;
 }
 
-.status .note-group .note { padding: 0; }
-.status .note-group .note-title { color: var(--text); font-weight: 600; }
-.status .note-group .note-title:not(:first-child) { margin-top: var(--sp-1); }
+.paywall[hidden] { display: none; }
+.paywall-back { align-self: flex-start; margin-left: -8px; }
+
+.paywall h2 {
+  margin: 0;
+  color: var(--text);
+  font: 600 var(--fs-md)/1.35 var(--font-sans);
+  outline: none;
+}
+
+.paywall-paper {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paywall-desc {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.paywall-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paywall-steps .btn { width: 100%; min-height: 36px; text-decoration: none; }
+
+.paywall-steps p {
+  margin: 4px 2px 0;
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
+.is-paywall > :is(#ctx, #quick-bar, #actions, #recent),
+.is-paywall > .pdf-row > :is(.pdf-label, #pdf-fast, #pdf),
+.is-paywall > .pdf-row:has(> .pdf-status:empty) { display: none; }
+
+/* Progress and errors of a step stay in view above the list */
+.is-paywall > .pdf-row { order: -1; margin: 0; padding: 0; border: 0; }
 
 /* Recent exports */
 .recent {

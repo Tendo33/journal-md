@@ -1,8 +1,9 @@
+import { mcpStatusText } from '../../utils/mcp-panel';
 import { loadSettings, saveSettings, applyThemePreference } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { MSG, ACTIONS } from '../../utils/messages';
-import { describeResult, errorText, openLinkText } from '../shared/result-text';
-import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut } from './popup-view';
+import { describeResult, errorText } from '../shared/result-text';
+import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from './popup-view';
 import { loadPdfSettings, pdfReady, PDF_TASK_KEY } from '../../pdf/settings';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { renderBibtex } from '../../core/render/bibtex';
@@ -108,18 +109,7 @@ function setStatus(lines) {
         if (text) p.append(document.createElement('br'));
         p.append(b);
       }
-      // 带 grouped 的行（只有摘要时获取全文的途径）收进同一个 .note-group
-      if (/\bgrouped\b/.test(cls || '')) {
-        let box = el.lastElementChild;
-        if (!box || !box.classList.contains('note-group')) {
-          box = document.createElement('div');
-          box.className = 'note-group';
-          el.append(box);
-        }
-        box.append(p);
-      } else {
-        el.append(p);
-      }
+      el.append(p);
     }
   });
 }
@@ -268,32 +258,56 @@ function onPdfClick() {
   startPdf();
 }
 
-/** 只有摘要：说明原因，给全文链接；有 PDF 时提示用 PDF 解析；最后是「仍导出摘要」按钮 */
-function abstractOnlyLines(result, action) {
-  const lines = [{ text: errorText(lang, 'abstract_only'), cls: 'alert err' }];
-  if (result.fullTextUrl) lines.push({ text: t(lang, 'abstractOnlyPublisher'), cls: 'note', href: result.fullTextUrl });
-  // 别处的免费版本（Unpaywall、bioRxiv / medRxiv）：链接；PDF 在填了 Key 时可以直接解析
-  const open = (result.openVersions || []).slice(0, 4);
-  if (open.length) lines.push({ text: t(lang, 'openVersionsTitle'), cls: 'note' });
-  for (const l of open) {
-    const canParse = l.pdfUrl && pdfSettings && pdfReady(pdfSettings);
-    lines.push({ text: openLinkText(lang, l), cls: 'note', href: l.url, linkText: t(lang, 'openLinkOpen'), button: canParse ? { label: t(lang, 'btnParseThisPdf'), onClick: () => startPdf(l.pdfUrl) } : null });
-  }
-  if (pageInfo && pageInfo.pdf && pageInfo.pdf.url) {
-    lines.push({ text: t(lang, 'abstractOnlyPdfReady'), cls: 'note' });
-  }
-  // Elsevier 的文章、还没填 Key（接口那一步什么也没说）：提示可以在设置里填 Elsevier API Key
-  const notes = result.notices || [];
-  if (/^10\.1016\//i.test((result.meta && result.meta.doi) || '') && !notes.some((n) => n.code === 'elsevier_fallback')) {
-    lines.push({ text: t(lang, 'abstractOnlyElsevierKey'), cls: 'note' });
-  }
-  for (const n of notes.filter((x) => x.code === 'elsevier_fallback')) lines.push({ text: describeResult({ ok: true, notices: [n] }, lang, action).notes[0], cls: 'note' });
-  // 开头的错误条和最后的「仍导出摘要」按钮之外，获取全文的几条途径收进同一个 .note-group（setStatus 按 grouped 归组）
-  for (const l of lines.slice(1)) l.cls = `${l.cls} grouped`;
-  const titleLine = lines.find((l) => l.text === t(lang, 'openVersionsTitle'));
-  if (titleLine) titleLine.cls += ' note-title';
-  lines.push({ cls: 'note', button: { label: t(lang, 'btnExportAbstract'), onClick: () => (action === 'vault' ? runVaultSave(true) : run(action, true)) } });
-  return lines;
+/** 只有摘要：下一步按钮替换掉元数据和导出按钮，不用滚动就能看到（popup.css 的 .is-paywall） */
+function setPaywall(on) {
+  document.querySelector('.body').classList.toggle('is-paywall', on);
+  $('paywall').hidden = !on;
+}
+
+function showPaywall(result, action) {
+  const steps = paywallSteps(lang, result, {
+    pdfUrl: pageInfo && pageInfo.pdf && pageInfo.pdf.url,
+    provider: pdfSettings && pdfReady(pdfSettings) ? pdfSettings.provider : '',
+  });
+  const run1 = {
+    parse: (step) => startPdf(step.pdfUrl),
+    key: () => openOptions('elsevierKey'),
+    'pdf-fast': startFastPdf,
+    abstract: () => { setPaywall(false); if (action === 'vault') runVaultSave(true); else run(action, true); },
+  };
+  $('paywall-paper').textContent = pageInfo ? pageInfo.title : '';
+  $('paywall-desc').textContent = paywallReason(lang, result);
+  const box = $('paywall-steps');
+  box.textContent = '';
+  steps.forEach((step, i) => {
+    const li = document.createElement('li');
+    const isLink = step.kind === 'open';
+    const btn = document.createElement(isLink ? 'a' : 'button');
+    btn.className = `btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`;
+    btn.textContent = step.label;
+    if (isLink) Object.assign(btn, { href: step.href, target: '_blank', rel: 'noopener noreferrer' });
+    else {
+      btn.type = 'button';
+      btn.addEventListener('click', () => run1[step.kind](step));
+    }
+    li.append(btn);
+    if (step.desc) {
+      const p = document.createElement('p');
+      p.id = `paywall-step-${i}`;
+      p.textContent = step.desc;
+      btn.setAttribute('aria-describedby', p.id);
+      if (!isLink && step.href) {
+        const a = document.createElement('a');
+        Object.assign(a, { href: step.href, target: '_blank', rel: 'noopener noreferrer', textContent: t(lang, 'openLinkOpen') });
+        p.append(' ', a);
+      }
+      li.append(p);
+    }
+    box.append(li);
+  });
+  setStatus([]);
+  setPaywall(true);
+  $('paywall-title').focus();
 }
 
 async function runVaultSave(allowAbstract = false) {
@@ -332,9 +346,10 @@ async function runVaultSave(allowAbstract = false) {
   } catch (e) {
     result = { ok: false, error: 'vault_save_failed', detail: e && e.message };
   }
-  let lines;
-  if (result && !result.ok && result.error === 'abstract_only') {
-    lines = abstractOnlyLines(result, 'vault');
+  let lines = [];
+  const paywalled = Boolean(result && !result.ok && result.error === 'abstract_only');
+  if (paywalled) {
+    showPaywall(result, 'vault');
   } else if (result && result.ok && result.vaultSaved) {
     const info = result.vaultResult || {};
     const target = info.vaultDirName && info.relativePath
@@ -356,7 +371,7 @@ async function runVaultSave(allowAbstract = false) {
     const text = describeResult(result, lang, ACTIONS.DOWNLOAD);
     lines = [{ text: text.status, cls: 'alert err' }];
   }
-  setStatus(lines);
+  if (!paywalled) setStatus(lines);
   buttons.forEach((b) => b.removeAttribute('aria-disabled'));
   $('actions').removeAttribute('aria-busy');
   busy = false;
@@ -384,8 +399,7 @@ async function run(action, allowAbstract = false) {
   const tokenHint = result && result.ok && typeof result.markdown === 'string' && result.markdown
     ? ` · ${formatTokenCount(estimateMarkdownStats(result.markdown).estimatedTokens)}`
     : '';
-  let lines = [{ text: `${text.status}${tokenHint}`, cls: result && result.ok ? 'alert ok' : 'alert err' }];
-  if (result && !result.ok && result.error === 'abstract_only') lines = abstractOnlyLines(result, action);
+  const lines = [{ text: `${text.status}${tokenHint}`, cls: result && result.ok ? 'alert ok' : 'alert err' }];
   if (result && result.ok) {
     lines.push({ text: text.route, cls: 'note' });
     for (const n of text.notes) lines.push({ text: n, cls: 'note' });
@@ -397,7 +411,8 @@ async function run(action, allowAbstract = false) {
       lines.push({ cls: 'note', button: { label: t(lang, 'btnOpenFile'), onClick: () => chrome.downloads.show(downloadId) } });
     }
   }
-  setStatus(lines);
+  if (result && !result.ok && result.error === 'abstract_only') showPaywall(result, action);
+  else setStatus(lines);
   if (result && result.ok && result.saved) {
     recordRecentExport({
       title: (pageInfo && pageInfo.title) || result.filename,
@@ -433,12 +448,7 @@ function renderMcpPill(status) {
   if (!pill) return;
   const st = status && status.state ? status.state : 'disabled';
   pill.dataset.state = st;
-  const port = (status && status.port) || 17391;
-  let title;
-  if (st === 'connected') title = t(lang, 'mcpStateConnected', { port });
-  else if (st === 'connecting') title = t(lang, 'mcpStateConnecting', { port });
-  else if (st === 'error') title = t(lang, 'mcpStateError');
-  else title = t(lang, 'mcpStateDisabled');
+  const title = `MCP · ${mcpStatusText(status, lang).title}`;
   pill.title = title;
   pill.setAttribute('aria-label', title);
   const vaultBtn = $('vault');
@@ -461,9 +471,10 @@ function pollMcpStatus() {
   } catch (_) { /* ignore */ }
 }
 
-function openMcpSettings() {
+/** 打开设置页并定位到某个分组或输入框 */
+function openOptions(hash) {
   try {
-    const url = chrome.runtime.getURL('options.html#mcp');
+    const url = chrome.runtime.getURL(`options.html#${hash}`);
     if (chrome.tabs && chrome.tabs.create) {
       chrome.tabs.create({ url });
       return;
@@ -480,7 +491,7 @@ async function main() {
   syncQuickBar(settings);
   $('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   const mcpPill = $('mcp-pill');
-  if (mcpPill) mcpPill.addEventListener('click', openMcpSettings);
+  if (mcpPill) mcpPill.addEventListener('click', () => openOptions('mcp'));
   const quickImages = $('quick-images');
   if (quickImages) {
     quickImages.addEventListener('click', async () => {
@@ -533,6 +544,7 @@ async function main() {
   $('copy').addEventListener('click', () => run(ACTIONS.COPY));
   $('zip').addEventListener('click', () => run(ACTIONS.ZIP));
   if ($('vault')) $('vault').addEventListener('click', () => runVaultSave(false));
+  $('paywall-back').addEventListener('click', () => { setPaywall(false); $('export').focus(); });
   $('pdf').addEventListener('click', onPdfClick);
   $('pdf-fast').addEventListener('click', startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;

@@ -102,6 +102,11 @@ export function handleMessage(message, sender) {
     mcpBridge.connect();
     return Promise.resolve({ ok: true, status: mcpBridge.getStatus() });
   }
+  if (message.action === 'mcpDecidePairing') {
+    if (!isExtensionPageSender(sender, chrome.runtime.id)) return null;
+    mcpBridge.decidePairing(message.ids, message.approve === true);
+    return Promise.resolve({ ok: true });
+  }
   if (message.action === 'mcpSaveToVault' || message.type === MSG.MCP_SAVE_TO_VAULT) {
     if (!isExtensionPageSender(sender, chrome.runtime.id)) return null;
     return mcpBridge.saveToVault(message.payload || {})

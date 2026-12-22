@@ -61,10 +61,6 @@ describe('popup: Quick PDF status and Show in folder', () => {
     expect(popupHtml).toContain('aria-labelledby="pdf-row-label"');
   });
 
-  test('abstract_only notes are grouped', () => {
-    expect(popupJs).toContain('note-group');
-    expect(popupCss).toContain('.status .note-group');
-  });
 });
 
 describe('options: controls', () => {
