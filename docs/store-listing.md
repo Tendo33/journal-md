@@ -114,10 +114,10 @@ Open source (MIT): github.com/Tendo33/journal-md
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 一键把期刊论文全文存为 Markdown（PMC 文章页 + 弹窗） |
+| `docs/store/screenshot-1.png` | 1280×800 | 一键把期刊论文存进笔记库（PMC 文章页 + 弹窗） |
 | `docs/store/screenshot-2.png` | 1280×800 | 公式、表格、参考文献原样保留（导出的 Markdown） |
 | `docs/store/screenshot-3.png` | 1280×800 | 文章页右下角的 M↓ 按钮（菜单） |
-| `docs/store/screenshot-4.png` | 1280×800 | 文件名、站点、PDF 解析都能设置（设置页） |
+| `docs/store/screenshot-4.png` | 1280×800 | 保存去处，选一次就好（设置页） |
 | `docs/store/screenshot-5.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
