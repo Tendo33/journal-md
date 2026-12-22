@@ -9,7 +9,6 @@ import * as oa from '@/pdf/oa';
 import { downloadPagePdf, pagePdfAllowed } from '@/pdf/page-pdf';
 import { pdfErrorText, pdfStatusText } from '@/ui/shared/pdf-text';
 import { defineProvider } from '@pdf-core/provider.js';
-import { permissionsFor } from '@pdf-core/permissions.js';
 import { paddleocrProvider } from '@pdf-core/providers/paddleocr.js';
 import { mineruProvider } from '@pdf-core/providers/mineru.js';
 const manifest = require('../src/manifest.json');
@@ -58,14 +57,12 @@ describe('providers and permissions', () => {
     const r = createPdfRegistry();
     expect(r.ids()).toEqual(['paddleocr', 'mineru']);
     expect(normalizePdfSettings(null)).toEqual({ provider: 'paddleocr', tokens: {} });
-    expect(permissionsFor(r.get('paddleocr'))).toEqual({ origins: [], permissions: [] });
-    expect(permissionsFor(r.get('mineru'))).toEqual({ origins: [], permissions: [] });
-    expect(journalPaddleProvider.permissionMode).toBe('install');
-    expect(journalMineruProvider.permissionMode).toBe('install');
-    // vendored core unchanged
-    expect(paddleocrProvider.permissionMode).toBe('optional');
-    expect(mineruProvider.permissionMode).toBe('install');
-    // Simon 10-30 18:06：后端域名安装时授予
+    expect(journalPaddleProvider.optionalPermissions).toBeUndefined();
+    expect(journalPaddleProvider.permissionMode).toBeUndefined();
+    expect(journalMineruProvider.permissionMode).toBeUndefined();
+    expect(paddleocrProvider.permissionMode).toBeUndefined();
+    expect(mineruProvider.permissionMode).toBeUndefined();
+    // 后端域名安装时授予，不再走按需权限
     expect(manifest.optional_host_permissions).toBeUndefined();
     for (const o of [...paddleocrProvider.hosts, ...mineruProvider.hosts]) expect(manifest.host_permissions).toContain(o);
   });

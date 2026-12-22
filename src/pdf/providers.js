@@ -1,6 +1,5 @@
-// PDF 解析后端（PRD §2.11）：PaddleOCR 默认，MinerU 可选。实现来自 vendored pdf-parse-core（arxiv-md b2dc3a0）。
-// Simon 2026-10-30 18:06：两个后端的域名都在安装时授予（host_permissions），使用时不再申请权限，
-// 所以 PaddleOCR 也按 permissionMode: 'install' 重新定义一次（内核文件不改，见 vendor/pdf-parse-core/README.md）。
+// PDF 解析后端（PRD §2.11）：PaddleOCR 默认，MinerU 可选。实现来自 vendored pdf-parse-core（与 arxiv-md 字节同步）。
+// 两个后端的域名都在安装时授予（host_permissions），使用时不再申请权限。
 // PaddleOCR 另外支持直接上传浏览器下载好的 PDF（input.file，见 src/pdf/page-pdf.js）：订阅文章的 PDF 星河自己下载不到。
 // 内核的 submit 只给 arXiv 上传，所以这里补一条上传路径；没有 file 时仍走内核（传链接）。
 // MinerU 的文件上传要另一个存储域名的权限，暂不支持，仍只传链接。
@@ -41,14 +40,12 @@ async function submitPaddleFile(input, creds, ctx = {}) {
 
 export const journalPaddleProvider = {
   ...paddleocrProvider,
-  permissionMode: 'install',
-  optionalPermissions: [],
   acceptsFile: true,
   submit(input, creds, ctx) {
     return input && typeof Blob !== 'undefined' && input.file instanceof Blob ? submitPaddleFile(input, creds, ctx) : paddleocrProvider.submit(input, creds, ctx);
   },
 };
-export const journalMineruProvider = { ...mineruProvider, permissionMode: 'install' };
+export const journalMineruProvider = mineruProvider;
 
 export function createPdfRegistry() {
   const r = createRegistry();
