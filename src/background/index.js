@@ -9,7 +9,7 @@ import { resolveLanguage } from '../config/i18n';
 import { errorText } from '../ui/shared/result-text';
 import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
-import { createBlobDownloader } from './blob-download';
+import { createBlobDownloader } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
