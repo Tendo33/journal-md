@@ -1,6 +1,6 @@
 import { mountFab, fabMounted } from '@/content/fab';
 
-const labels = { button: 'Export as Markdown (menu)', menu: 'Journal to Markdown', download: 'Download .md', zip: 'Download ZIP (with images)', copy: 'Copy Markdown', hide: 'Hide this button', run: 'Converting', ok: 'Done', err: 'Failed' };
+const labels = { button: 'Export as Markdown (menu)', menu: 'Journal to Markdown', download: 'Download .md', copy: 'Copy Markdown', hide: 'Hide this button', run: 'Converting', ok: 'Done', err: 'Failed' };
 const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -27,7 +27,7 @@ describe('in-page floating button', () => {
     expect(b.getAttribute('aria-haspopup')).toBe('menu');
     expect(b.getAttribute('aria-expanded')).toBe('false');
     expect(fab.menu.getAttribute('role')).toBe('menu');
-    expect(Array.from(fab.menu.querySelectorAll('[role=menuitem]')).map((i) => i.textContent)).toEqual(['Download .md', 'Download ZIP (with images)', 'Copy Markdown', 'Hide this button']);
+    expect(Array.from(fab.menu.querySelectorAll('[role=menuitem]')).map((i) => i.textContent)).toEqual(['Download .md', 'Copy Markdown', 'Hide this button']);
     // 菜单项不在 Tab 顺序里（菜单内用方向键）
     expect(Array.from(fab.menu.querySelectorAll('[role=menuitem]')).every((i) => i.tabIndex === -1)).toBe(true);
   });
@@ -53,8 +53,8 @@ describe('in-page floating button', () => {
     let finish;
     onAction.mockImplementation(() => new Promise((r) => { finish = r; }));
     fab.button.click();
-    fab.menu.querySelector('[data-action="zip"]').click();
-    expect(onAction).toHaveBeenCalledWith('zip');
+    fab.menu.querySelector('[data-action="download"]').click();
+    expect(onAction).toHaveBeenCalledWith('download');
     expect(fab.menu.hidden).toBe(true);
     expect(fab.getState()).toBe('run');
     expect(fab.button.getAttribute('aria-busy')).toBe('true');
@@ -140,8 +140,8 @@ describe('fix2b-1: floating button language follows the settings language', () =
   const { mountFab: mount, fabLabels } = require('@/content/fab');
 
   test('labels come from the chosen language, not the page or browser', () => {
-    expect(fabLabels('zh')).toMatchObject({ button: '导出为 Markdown（菜单）', download: '下载 .md', zip: '下载 ZIP（含图片）', copy: '复制 Markdown', hide: '隐藏此按钮', menu: 'Journal to Markdown' });
-    expect(fabLabels('en')).toMatchObject({ button: 'Export as Markdown (menu)', download: 'Download .md', hide: 'Hide this button' });
+    expect(fabLabels('zh')).toMatchObject({ button: '导出为 Markdown（菜单）', download: '导出 Markdown', copy: '复制 Markdown', hide: '隐藏此按钮', menu: 'Journal to Markdown' });
+    expect(fabLabels('en')).toMatchObject({ button: 'Export as Markdown (menu)', download: 'Export Markdown', hide: 'Hide this button' });
   });
 
   test('setLabels switches the language in place (menu open, state kept)', () => {
@@ -151,7 +151,7 @@ describe('fix2b-1: floating button language follows the settings language', () =
     f.setLabels(fabLabels('zh'));
     expect(f.menu.hidden).toBe(false);
     expect(f.menu.getAttribute('aria-label')).toBe('Journal to Markdown');
-    expect(Array.from(f.menu.querySelectorAll('[role=menuitem]')).map((i) => i.textContent)).toEqual(['下载 .md', '下载 ZIP（含图片）', '复制 Markdown', '隐藏此按钮']);
+    expect(Array.from(f.menu.querySelectorAll('[role=menuitem]')).map((i) => i.textContent)).toEqual(['导出 Markdown', '复制 Markdown', '隐藏此按钮']);
     expect(f.button.getAttribute('aria-label')).toBe('导出为 Markdown（菜单）');
     f.setState('err', 'x');
     f.setLabels(fabLabels('en'));

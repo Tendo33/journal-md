@@ -49,7 +49,7 @@ describe('popup: Quick PDF status and Show in folder', () => {
   });
 
   test('pdf-fast.js returns the downloadId and the popup wires the Show in folder button', () => {
-    expect(pdfFast).toMatch(/downloadId:\s*dl\.id/);
+    expect(pdfFast).toMatch(/downloadId:\s*saved\.downloadId/);
     expect(popupHtml).toContain('id="pdf-open"');
     expect(popupJs).toContain('chrome.downloads.show(downloadId)');
     expect(popupJs).toContain('setPdfOpen(r && r.ok ? r.downloadId : null)');

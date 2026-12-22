@@ -2,27 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { exportArticle } from '@core/export/pipeline';
 import { planAssets, restoreRemoteImages } from '@core/export/zip-plan';
-import { buildArticleZip, zipFilename, base64FromBytes, bytesFromBase64 } from '@/content/zip-export';
+import { collectArticleImages } from '@/content/article-images';
+import { base64FromBytes, bytesFromBase64 } from '@/utils/base64';
 import { downloadZip } from '@/background/download';
 import { assetAllowed, fetchAsset } from '@/background/fetch-asset';
 
 const html = (name) => new DOMParser().parseFromString(fs.readFileSync(path.join(__dirname, 'fixtures/html', name), 'utf8'), 'text/html');
 const NOW = new Date(Date.UTC(2026, 9, 30, 2, 0));
-
-/** 读 store-only ZIP 的文件名和内容（只用于测试） */
-function unzip(bytes) {
-  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const files = {};
-  let p = 0;
-  while (dv.getUint32(p, true) === 0x04034b50) {
-    const size = dv.getUint32(p + 18, true);
-    const nameLen = dv.getUint16(p + 26, true);
-    const name = new TextDecoder().decode(bytes.subarray(p + 30, p + 30 + nameLen));
-    files[name] = bytes.subarray(p + 30 + nameLen, p + 30 + nameLen + size);
-    p += 30 + nameLen + size;
-  }
-  return files;
-}
 
 describe('ZIP plan', () => {
   test('eLife export: image links point into images/, one entry per remote image', async () => {
@@ -53,7 +39,7 @@ describe('ZIP plan', () => {
   });
 });
 
-describe('buildArticleZip', () => {
+describe('collectArticleImages', () => {
   const result = {
     markdown: '# T\n\n![A](images/01-a.jpg)\n\n![B](images/02-b.jpg)\n',
     assets: [{ url: 'https://cors.example/a.jpg', path: 'images/01-a.jpg' }, { url: 'https://media.springernature.com/b.jpg', path: 'images/02-b.jpg' }],
@@ -62,24 +48,22 @@ describe('buildArticleZip', () => {
   test('in-page fetch, background fallback, and failures keep their web link', async () => {
     const fetchInPage = jest.fn(async (url) => (url.includes('cors.example') ? new Uint8Array([1, 2, 3]) : null));
     const sendMessage = jest.fn(async () => ({ ok: false, error: 'not_allowed' }));
-    const z = await buildArticleZip(result, { fetchInPage, sendMessage });
+    const z = await collectArticleImages(result, { fetchInPage, sendMessage });
     expect(z).toMatchObject({ packed: 1, total: 2 });
     expect(sendMessage).toHaveBeenCalledWith({ type: 'JMD_FETCH_ASSET', url: 'https://media.springernature.com/b.jpg' });
-    const files = unzip(z.bytes);
-    expect(Object.keys(files)).toEqual(['article.md', 'images/01-a.jpg']);
-    const md = new TextDecoder().decode(files['article.md']);
+    expect(z.collected.map((f) => f.path)).toEqual(['images/01-a.jpg']);
+    const md = z.markdown;
     expect(md).toContain('![A](images/01-a.jpg)');
     expect(md).toContain('![B](https://media.springernature.com/b.jpg)');
   });
 
   test('background copy is used when the page fetch is blocked by CORS', async () => {
-    const z = await buildArticleZip(result, { fetchInPage: async () => null, sendMessage: async () => ({ ok: true, base64: base64FromBytes(new Uint8Array([9])) }) });
+    const z = await collectArticleImages(result, { fetchInPage: async () => null, sendMessage: async () => ({ ok: true, base64: base64FromBytes(new Uint8Array([9])) }) });
     expect(z).toMatchObject({ packed: 2, total: 2 });
-    expect(Array.from(unzip(z.bytes)['images/02-b.jpg'])).toEqual([9]);
+    expect(Array.from(z.collected[1].bytes)).toEqual([9]);
   });
 
-  test('file name and base64 helpers', () => {
-    expect(zipFilename('Title (2025).md')).toBe('Title (2025).zip');
+  test('base64 round trip', () => {
     expect(Array.from(bytesFromBase64(base64FromBytes(new Uint8Array([0, 255, 7]))))).toEqual([0, 255, 7]);
   });
 
@@ -92,7 +76,7 @@ describe('buildArticleZip', () => {
       ],
     };
     const fetchInPage = jest.fn(async () => new Uint8Array([7, 8, 9]));
-    const z = await buildArticleZip(dupResult, { fetchInPage, sendMessage: jest.fn() });
+    const z = await collectArticleImages(dupResult, { fetchInPage, sendMessage: jest.fn() });
     expect(z).toMatchObject({ packed: 2, total: 2 });
     expect(fetchInPage).toHaveBeenCalledTimes(1);
   });
@@ -147,7 +131,7 @@ describe('QA JM-M2-01: images on publisher pages come from the publisher, PMC as
   test('QA sample: PMC instance URLs fail (CORS / PoW page) but iiif works → images are packed', async () => {
     const r = await exportElife('zip');
     const fetchInPage = async (u) => (u.startsWith('https://iiif.elifesciences.org/') ? new Uint8Array([1]) : null);
-    const z = await buildArticleZip(r, { fetchInPage, sendMessage: async () => ({ ok: false, error: 'not_image' }) });
+    const z = await collectArticleImages(r, { fetchInPage, sendMessage: async () => ({ ok: false, error: 'not_image' }) });
     const onIiif = r.assets.filter((a) => a.url.startsWith('https://iiif.')).length;
     expect(z.packed).toBe(onIiif);
     expect(z.failedHosts).toEqual(z.packed === z.total ? [] : ['pmc.ncbi.nlm.nih.gov']);
@@ -155,15 +139,8 @@ describe('QA JM-M2-01: images on publisher pages come from the publisher, PMC as
 
   test('alternate URL is tried when the first one fails', async () => {
     const result = { markdown: '![A](images/01-a.jpg)', assets: [{ url: 'https://media.springernature.com/a.jpg', path: 'images/01-a.jpg', alts: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC1/bin/a.jpg'] }] };
-    const z = await buildArticleZip(result, { fetchInPage: async (u) => (u.includes('pmc') ? new Uint8Array([7]) : null), sendMessage: async () => null });
+    const z = await collectArticleImages(result, { fetchInPage: async (u) => (u.includes('pmc') ? new Uint8Array([7]) : null), sendMessage: async () => null });
     expect(z).toMatchObject({ packed: 1, total: 1, failedHosts: [] });
-  });
-
-  test('failure message names the host, neutral wording (fix2c)', () => {
-    const { describeResult } = require('@/ui/shared/result-text');
-    const r = { ok: true, saved: true, filename: 'x.zip', markdown: '', zip: { packed: 0, total: 5, failedHosts: ['media.springernature.com'] } };
-    expect(describeResult(r, 'en', 'zip').notes[0]).toBe('No images could be packed: downloading from media.springernature.com failed. The ZIP has article.md only, with web links to all 5 images.');
-    expect(describeResult({ ...r, zip: { packed: 3, total: 5, failedHosts: ['pmc.ncbi.nlm.nih.gov'] } }, 'zh', 'zip').notes[0]).toBe('已打包 3/5 张图片。其余 2 张没能从 pmc.ncbi.nlm.nih.gov 下载，article.md 里保留网络链接。');
   });
 
   test('background proxy also accepts the PMC image CDN (it sends CORS *)', () => {

@@ -45,7 +45,7 @@
     "message": "Export Markdown"
   },
   "btnExportTitle": {
-    "message": "Download this article as a .md file"
+    "message": "Download this article to your browser’s download folder"
   },
   "btnCopy": {
     "message": "Copy Markdown"
@@ -218,12 +218,6 @@
   "optFilenamePreview": {
     "message": "Preview: {name}"
   },
-  "optIncludeImages": {
-    "message": "Include figure images"
-  },
-  "optIncludeImagesHelp": {
-    "message": "When off, figures keep their captions only."
-  },
   "optPreferJats": {
     "message": "Prefer structured full text"
   },
@@ -278,18 +272,6 @@
   "noticeJats_not_found": {
     "message": "Europe PMC has no full text for this DOI."
   },
-  "btnZip": {
-    "message": "Download ZIP"
-  },
-  "btnZipTitle": {
-    "message": "Download article.md and its images in one ZIP file"
-  },
-  "noticeZipAll": {
-    "message": "All {total} images are in the ZIP; links point to images/."
-  },
-  "noticeZipPartial": {
-    "message": "{packed} of {total} images are in the ZIP. The other {failed} could not be downloaded from {hosts}; they keep their web links in article.md."
-  },
   "fabButton": {
     "message": "Export as Markdown (menu)"
   },
@@ -297,10 +279,7 @@
     "message": "Journal to Markdown"
   },
   "fabDownload": {
-    "message": "Download .md"
-  },
-  "fabZip": {
-    "message": "Download ZIP (with images)"
+    "message": "Export Markdown"
   },
   "fabCopy": {
     "message": "Copy Markdown"
@@ -512,9 +491,6 @@
   "optPdfNeedToken": {
     "message": "Enter a key first."
   },
-  "noticeZipNone": {
-    "message": "No images could be packed: downloading from {hosts} failed. The ZIP has article.md only, with web links to all {total} images."
-  },
   "optSubtitle": {
     "message": "Settings"
   },
@@ -692,41 +668,17 @@
   "popupQuickBar": {
     "message": "Quick options"
   },
-  "popupQuickImages": {
-    "message": "Images"
-  },
-  "popupQuickObsidian": {
-    "message": "Obsidian"
-  },
   "popupQuickBibtex": {
-    "message": "Copy BibTeX"
+    "message": "BibTeX"
   },
   "popupQuickBibtexCopied": {
-    "message": "BibTeX ✓"
+    "message": "Copied"
   },
   "popupRecentTitle": {
     "message": "Recent exports"
   },
   "popupRecentClear": {
     "message": "Clear"
-  },
-  "btnSaveVault": {
-    "message": "Save to Vault"
-  },
-  "btnSaveVaultTitle": {
-    "message": "Write Markdown & images directly to {dir} via local bridge"
-  },
-  "statusVaultSaving": {
-    "message": "Saving to Vault…"
-  },
-  "statusVaultSaved": {
-    "message": "Saved to Vault: {path}"
-  },
-  "statusVaultImages": {
-    "message": "Saved {count} uncompressed image(s) to images/."
-  },
-  "statusVaultFailed": {
-    "message": "Vault save failed: {error}"
   },
   "optMcpVaultSubdir": {
     "message": "Vault subfolder"
@@ -775,5 +727,6 @@
   },
   "stepOpenPublisherDesc": {
     "message": "If you have access, export from there"
-  }
+  },
+  "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"}
 }

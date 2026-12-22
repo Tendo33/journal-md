@@ -14,6 +14,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   customTags: '',
   appendBibtex: false,
   includeImages: true,
+  // 图片存到本地：null 是没选过，由保存去处决定（save-panel.js wantsImages）
+  saveImages: null,
+  obsidianVault: '',
+  obsidianFolder: '',
   preferJats: true,
   // 页面上只有摘要时，按 DOI 查 Unpaywall 和 bioRxiv / medRxiv 有没有合法的免费全文
   findOpenVersions: true,
@@ -40,6 +44,9 @@ export function normalizeSettings(raw) {
   const tpl = typeof r.filenameTemplate === 'string' ? r.filenameTemplate.trim().slice(0, 200) : '';
   const fmStyle = r.frontMatterStyle === 'obsidian' ? 'obsidian' : DEFAULT_SETTINGS.frontMatterStyle;
   const customTags = typeof r.customTags === 'string' ? r.customTags.trim().slice(0, 200) : DEFAULT_SETTINGS.customTags;
+  // 以前关过「包含图片」的人不想要图片，新开关保持关着；打开它会同时恢复 includeImages
+  const saveImages = typeof r.saveImages === 'boolean' ? r.saveImages : r.includeImages === false ? false : null;
+  const text = (v) => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
   return {
     language: LANGUAGES.includes(r.language) ? r.language : DEFAULT_SETTINGS.language,
     themePreference: THEMES.includes(r.themePreference) ? r.themePreference : DEFAULT_SETTINGS.themePreference,
@@ -47,7 +54,10 @@ export function normalizeSettings(raw) {
     frontMatterStyle: fmStyle,
     customTags,
     appendBibtex: typeof r.appendBibtex === 'boolean' ? r.appendBibtex : DEFAULT_SETTINGS.appendBibtex,
-    includeImages: typeof r.includeImages === 'boolean' ? r.includeImages : DEFAULT_SETTINGS.includeImages,
+    includeImages: saveImages === true || r.includeImages !== false,
+    saveImages,
+    obsidianVault: text(r.obsidianVault),
+    obsidianFolder: text(r.obsidianFolder),
     preferJats: typeof r.preferJats === 'boolean' ? r.preferJats : DEFAULT_SETTINGS.preferJats,
     findOpenVersions: typeof r.findOpenVersions === 'boolean' ? r.findOpenVersions : DEFAULT_SETTINGS.findOpenVersions,
     showFab: typeof r.showFab === 'boolean' ? r.showFab : DEFAULT_SETTINGS.showFab,

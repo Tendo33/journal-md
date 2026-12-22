@@ -18,6 +18,7 @@ import {
   normalizeVaultSubdir,
 } from '../../utils/mcp-protocol';
 import { createMcpPanel, mcpStatusText } from '../../utils/mcp-panel';
+import { createSavePanel } from '../../utils/save-panel';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -384,6 +385,14 @@ function formatTemplateTokens(el) {
   el.replaceChildren(frag);
 }
 
+const savePanel = createSavePanel({
+  root: () => $('save-panel'),
+  lang: () => lang,
+  example: 'Papers/Journals',
+  load: async () => settings,
+  save: update,
+});
+
 function render() {
   lang = resolveLanguage(settings.language);
   applyI18n(document, lang);
@@ -391,6 +400,7 @@ function render() {
   renderPdf();
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
   renderPreview();
+  savePanel.render();
   renderSites();
   renderMcpStatus(null);
   mcpPanel.rerender();
@@ -403,7 +413,6 @@ async function main() {
   $('welcome').hidden = new URLSearchParams(location.search).get('welcome') !== '1';
   applyThemePreference(settings.themePreference);
   $('filename').value = settings.filenameTemplate;
-  $('includeImages').checked = settings.includeImages;
   $('preferJats').checked = settings.preferJats;
   $('findOpenVersions').checked = settings.findOpenVersions;
   if ($('appendBibtex')) $('appendBibtex').checked = Boolean(settings.appendBibtex);
@@ -447,7 +456,6 @@ async function main() {
     });
   }
 
-  $('includeImages').addEventListener('change', (e) => update({ includeImages: e.target.checked }));
   $('preferJats').addEventListener('change', (e) => update({ preferJats: e.target.checked }));
   $('findOpenVersions').addEventListener('change', (e) => update({ findOpenVersions: e.target.checked }));
   if ($('appendBibtex')) $('appendBibtex').addEventListener('change', (e) => update({ appendBibtex: e.target.checked }));

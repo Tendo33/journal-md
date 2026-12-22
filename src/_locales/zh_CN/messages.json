@@ -45,7 +45,7 @@
     "message": "导出 Markdown"
   },
   "btnExportTitle": {
-    "message": "把本文下载为 .md 文件"
+    "message": "把本文下载到浏览器的下载文件夹"
   },
   "btnCopy": {
     "message": "复制 Markdown"
@@ -218,12 +218,6 @@
   "optFilenamePreview": {
     "message": "预览：{name}"
   },
-  "optIncludeImages": {
-    "message": "包含图片"
-  },
-  "optIncludeImagesHelp": {
-    "message": "关闭后，图只保留图注。"
-  },
   "optPreferJats": {
     "message": "优先使用结构化全文"
   },
@@ -278,18 +272,6 @@
   "noticeJats_not_found": {
     "message": "Europe PMC 上没有这个 DOI 对应的全文。"
   },
-  "btnZip": {
-    "message": "下载 ZIP"
-  },
-  "btnZipTitle": {
-    "message": "把 article.md 和图片打包成一个 ZIP 下载"
-  },
-  "noticeZipAll": {
-    "message": "{total} 张图片都已打包，链接指向 images/。"
-  },
-  "noticeZipPartial": {
-    "message": "已打包 {packed}/{total} 张图片。其余 {failed} 张没能从 {hosts} 下载，article.md 里保留网络链接。"
-  },
   "fabButton": {
     "message": "导出为 Markdown（菜单）"
   },
@@ -297,10 +279,7 @@
     "message": "Journal to Markdown"
   },
   "fabDownload": {
-    "message": "下载 .md"
-  },
-  "fabZip": {
-    "message": "下载 ZIP（含图片）"
+    "message": "导出 Markdown"
   },
   "fabCopy": {
     "message": "复制 Markdown"
@@ -512,9 +491,6 @@
   "optPdfNeedToken": {
     "message": "请先填写 Key。"
   },
-  "noticeZipNone": {
-    "message": "没能打包任何图片：从 {hosts} 下载失败。ZIP 里只有 article.md，{total} 张图片都保留网络链接。"
-  },
   "optSubtitle": {
     "message": "设置"
   },
@@ -692,41 +668,17 @@
   "popupQuickBar": {
     "message": "快捷选项"
   },
-  "popupQuickImages": {
-    "message": "含图片"
-  },
-  "popupQuickObsidian": {
-    "message": "Obsidian"
-  },
   "popupQuickBibtex": {
-    "message": "复制 BibTeX"
+    "message": "BibTeX"
   },
   "popupQuickBibtexCopied": {
-    "message": "已复制 ✓"
+    "message": "已复制"
   },
   "popupRecentTitle": {
     "message": "最近导出"
   },
   "popupRecentClear": {
     "message": "清空"
-  },
-  "btnSaveVault": {
-    "message": "直存知识库"
-  },
-  "btnSaveVaultTitle": {
-    "message": "通过本地桥接直接写入 {dir}（含未压缩图片）"
-  },
-  "statusVaultSaving": {
-    "message": "正在直存知识库…"
-  },
-  "statusVaultSaved": {
-    "message": "已直存知识库：{path}"
-  },
-  "statusVaultImages": {
-    "message": "已保存 {count} 张未压缩图片到 images/ 目录。"
-  },
-  "statusVaultFailed": {
-    "message": "直存知识库失败：{error}"
   },
   "optMcpVaultSubdir": {
     "message": "知识库子目录"
@@ -775,5 +727,6 @@
   },
   "stepOpenPublisherDesc": {
     "message": "有权限的话，在那里点扩展图标导出"
-  }
+  },
+  "popupQuickBibtexTitle": {"message": "复制这篇文章的 BibTeX 引用"}
 }

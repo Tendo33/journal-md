@@ -65,7 +65,7 @@ describe('v3 design system: stylesheet wiring & layout structure', () => {
     expect(popCss).toContain('.mcp-pill[data-state="connected"]');
     expect(popCss).toContain('.mcp-pill[data-state="connecting"]');
     expect(popCss).toContain('.mcp-pill[data-state="error"]');
-    for (const id of ['settings', 'ctx', 'platform', 'ctx-title', 'export', 'copy', 'zip', 'pdf-row', 'pdf-fast', 'pdf', 'pdf-open', 'status', 'shortcut-kbd']) {
+    for (const id of ['settings', 'ctx', 'platform', 'ctx-title', 'export', 'copy', 'vault', 'pdf-row', 'pdf-fast', 'pdf', 'pdf-open', 'status', 'shortcut-kbd']) {
       expect(popHtml).toContain(`id="${id}"`);
     }
   });
