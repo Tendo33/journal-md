@@ -548,52 +548,7 @@ html, body {
 /* Progress and errors of a step stay in view above the list */
 .is-paywall > .pdf-row { order: -1; margin: 0; padding: 0; border: 0; }
 
-/* Recent exports */
-.recent {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.recent-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--text-2);
-  padding: 0 2px;
-}
-
-.recent-list {
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.recent-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--r-sm);
-  transition: background-color var(--dur-fast) var(--ease);
-}
-
-.recent-row:hover {
-  background: var(--surface);
-}
-
-.recent-name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-xs);
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.diag { align-self: flex-start; }
 
 /* Footer */
 .ft {

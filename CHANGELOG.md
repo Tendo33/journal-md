@@ -7,10 +7,15 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - **Save straight into your notes folder**: Pick a folder once in Settings. The popup, page button, shortcut and right-click menu then write the `.md` file and its images there, and PDF parsing results go there too. If the browser withdraws access, one click in the popup restores it. A failed write says why and never turns into a download.
 - **Save to Obsidian**: Where a browser can't write to a folder, enter your vault name to create the note in one click.
+- **First-use guide**: A page opens after installation and walks you through opening a sample article, exporting it and choosing where notes go. Reopen it from Settings › About.
+- **Copy diagnostics**: After a failed export, copy a short text for a bug report. It holds only the extension version, page type, error code, route and duration, never a title, link, article text or key.
 - **Exports survive the popup**: They run in the background; reopen the popup to see progress and the result.
 
 ### Improved
 - **One switch for images**: "Save images locally" replaces the separate ZIP buttons and "Include images". It is on by default for a notes folder; downloads become a ZIP whose note is named after the article; copying always keeps online links. If you had turned images off, they stay off.
+- **Settings regrouped**: Saving, Format, Page & appearance, PDF & keys, Advanced and About, the same in all three extensions. MCP and other technical options are under Advanced, and the popup no longer shows MCP while it is off.
+- **Restore defaults**: Resets options only. API keys, the notes folder, the Obsidian vault, the pairing key and recent exports are kept.
+- Recent exports also list failed exports, saved PDFs and parsing results. Existing entries are kept.
 - After a failure the main button becomes Retry. The "Obsidian" chip, which only changes the file's properties, is now "Obsidian properties".
 - **Paywalled articles show the next step first**: When only the abstract is readable, the popup replaces the metadata and export buttons with the workable options, best one first: a free version, an Elsevier API key, quick PDF parse, the publisher's page, or exporting only the abstract. No scrolling needed. "Add an Elsevier API key" opens Settings on that field.
 - **Pair MCP once**: The settings page no longer generates a key the service doesn't know. Paste the key from `npx to-md-mcp init` into one extension; the other two show a 6-digit code that you check and allow from the connected one (needs to-md-mcp 0.3+; pasting still works with older versions). A wrong key is now reported as "The service is running, but the pairing key doesn't match", with a way to fix it.

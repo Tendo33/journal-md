@@ -3,9 +3,8 @@ import { buildFilename } from '../src/core/filename';
 import { renderMarkdown } from '../src/core/render/markdown';
 import { createArticle } from '../src/core/article-ir';
 import { normalizeSettings, applyThemePreference } from '../src/config/settings';
-import { loadRecentExports, recordRecentExport, clearRecentExports } from '../src/ui/shared/recent-exports';
 
-describe('BibTeX generator, Zotero citekey, theme switcher, and recent exports', () => {
+describe('BibTeX generator, Zotero citekey and theme switcher', () => {
   const sampleMeta = {
     title: 'A Genomic Prediction Model for Yield',
     authors: [{ name: 'Wei Li' }, { name: 'Jane Doe' }],
@@ -71,23 +70,5 @@ describe('BibTeX generator, Zotero citekey, theme switcher, and recent exports',
     expect(attrs.get('data-theme')).toBe('light');
     applyThemePreference('auto', fakeDoc);
     expect(attrs.has('data-theme')).toBe(false);
-  });
-
-  test('recent exports ring buffer deduplicates and caps at 3 items', async () => {
-    const store = {};
-    const area = {
-      get: async (k) => ({ [k]: store[k] }),
-      set: async (obj) => Object.assign(store, obj),
-      remove: async (k) => { delete store[k]; },
-    };
-    await recordRecentExport({ title: 'P1', filename: 'p1.md', downloadId: 1 }, area);
-    await recordRecentExport({ title: 'P2', filename: 'p2.md', downloadId: 2 }, area);
-    await recordRecentExport({ title: 'P3', filename: 'p3.md', downloadId: 3 }, area);
-    await recordRecentExport({ title: 'P4', filename: 'p4.md', downloadId: 4 }, area);
-    const list = await loadRecentExports(area);
-    expect(list).toHaveLength(3);
-    expect(list.map((x) => x.filename)).toEqual(['p4.md', 'p3.md', 'p2.md']);
-    await clearRecentExports(area);
-    expect(await loadRecentExports(area)).toEqual([]);
   });
 });

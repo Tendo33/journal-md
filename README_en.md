@@ -121,7 +121,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — structured full-text preference, legal free-version lookup, BibTeX append, and live filename template preview</sub>
+<sub><strong>Settings page</strong> — pick your notes folder once, then save notes and images in one click</sub>
 
 </div>
 
@@ -214,7 +214,7 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 | PDF parsing | Choose PaddleOCR (default) or MinerU, enter and test a key; keys stay in this browser (`chrome.storage.local`) | PaddleOCR, no key |
 | Sites | Turn off sites you don't want to export from | All on |
 
-Changes save automatically.
+Changes save automatically. "Restore defaults" resets options only; it keeps your keys, notes folder, Obsidian vault and export history. After a failed export, "Copy diagnostics" in the popup copies only the extension version, page type, error code, route and duration.
 
 </details>
 

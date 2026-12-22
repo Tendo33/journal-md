@@ -22,26 +22,30 @@
       </header>
 
       <nav class="sidebar-nav" role="tablist" aria-label="Settings sections">
-        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-general" tabindex="0" data-tab="general" id="tab-general">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
-          <span data-i18n="optNavGeneral">General &amp; Sites</span>
-        </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-export" tabindex="-1" data-tab="export" id="tab-export">
+        <button class="nav-item is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-save" tabindex="0" data-tab="save" id="tab-save">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
-          <span data-i18n="optNavExport">Export &amp; Format</span>
+          <span data-i18n="optNavSave"></span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-format" tabindex="-1" data-tab="format" id="tab-format">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/></svg>
+          <span data-i18n="optNavFormat"></span>
+        </button>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-page" tabindex="-1" data-tab="page" id="tab-page">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+          <span data-i18n="optNavPage"></span>
         </button>
         <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-pdf" tabindex="-1" data-tab="pdf" id="tab-pdf">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
-          <span data-i18n="optNavPdf">PDF &amp; APIs</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <span data-i18n="optNavPdf"></span>
         </button>
-        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-mcp" tabindex="-1" data-tab="mcp" id="tab-mcp">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.8 14-3.5 2"/><path d="m20.7 16-3.5-2"/><path d="M6.8 10 3.3 8"/><path d="m20.7 8-3.5 2"/><circle cx="12" cy="12" r="4"/><path d="M12 18v4"/></svg>
-          <span data-i18n="optNavMcp">Agent / MCP</span>
+        <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-advanced" tabindex="-1" data-tab="advanced" id="tab-advanced">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9"/><path d="M19 7h1"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+          <span data-i18n="optNavAdvanced"></span>
           <span id="sidebar-mcp-dot" class="nav-dot" aria-hidden="true"></span>
         </button>
         <button class="nav-item" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1" data-tab="about" id="tab-about">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span data-i18n="optNavAbout">About &amp; Series</span>
+          <span data-i18n="optNavAbout"></span>
         </button>
       </nav>
 
@@ -51,22 +55,95 @@
     </aside>
 
     <main class="opt-main">
-      <!-- Panel 1: General & Sites -->
-      <section class="panel is-active" role="tabpanel" id="panel-general" data-panel="general" aria-labelledby="tab-general">
+      <section class="panel is-active" role="tabpanel" id="panel-save" data-panel="save" aria-labelledby="tab-save">
         <div class="panel-hd">
-          <h2 id="sec-language" data-i18n="optNavGeneral">General &amp; Sites</h2>
-          <p class="panel-sub" data-i18n="optSubGeneral"></p>
+          <h2 data-i18n="optNavSave"></h2>
+          <p class="panel-sub" data-i18n="optSubSave"></p>
         </div>
 
-        <section id="welcome" class="welcome-card" aria-labelledby="welcome-title" hidden>
-          <h3 id="welcome-title" data-i18n="optWelcomeTitle"></h3>
-          <p data-i18n="optWelcomeBody"></p>
-        </section>
+        <div id="save-panel" class="grp"></div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <label for="filename" class="option-label" data-i18n="optFilename"></label>
+                <div id="filename-help" class="option-desc" data-i18n="optFilenameHelp"></div>
+              </div>
+              <div class="field-col">
+                <input id="filename" class="field text-input text-input--wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="filename-help filename-preview note-filename">
+                <div class="field-note" id="note-filename" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-tpl="{title} ({year})">{title} ({year})</button>
+              <button type="button" class="preset-chip" data-tpl="{year}-{author}-{title}">{year}-{author}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{citekey}-{title}">{citekey}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{doi}-{title}">{doi}-{title}</button>
+              <button type="button" class="preset-chip" data-tpl="{date}-{journal}-{title}">{date}-{journal}-{title}</button>
+            </div>
+            <div class="live-preview">
+              <span class="preview-tag" data-i18n="optFilenamePreviewTag">Preview</span>
+              <code id="filename-preview"></code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-format" data-panel="format" aria-labelledby="tab-format">
+        <div class="panel-hd">
+          <h2 data-i18n="optNavFormat"></h2>
+          <p class="panel-sub" data-i18n="optSubFormat"></p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item option-item--stack">
+            <div class="option-row-top">
+              <div class="option-content">
+                <div id="label-frontMatterStyle" class="option-label" data-i18n="optFrontMatterStyle">Front Matter style</div>
+                <div class="option-desc" data-i18n="optFrontMatterStyleHelp"></div>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
+                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span data-i18n="optFmStandard">Standard</span></label>
+                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span data-i18n="optFmObsidian">Obsidian</span></label>
+              </div>
+            </div>
+
+            <div class="option-row-top option-sub-row">
+              <div class="option-content">
+                <label for="customTags" class="option-label" data-i18n="optCustomTags">Custom tags</label>
+                <div id="customTags-help" class="option-desc" data-i18n="optCustomTagsHelp"></div>
+              </div>
+              <input id="customTags" name="customTags" type="text" placeholder="genomics, reading" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="customTags-help">
+            </div>
+
+            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
+          </div>
+
+          <div class="option-item">
+            <div class="option-content">
+              <label for="appendBibtex" class="option-label" data-i18n="optAppendBibtex"></label>
+              <div id="appendBibtex-help" class="option-desc" data-i18n="optAppendBibtexHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="appendBibtex" type="checkbox" role="switch" aria-describedby="appendBibtex-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-page" data-panel="page" aria-labelledby="tab-page">
+        <div class="panel-hd">
+          <h2 data-i18n="optNavPage"></h2>
+          <p class="panel-sub" data-i18n="optSubPage"></p>
+        </div>
 
         <div class="grp">
           <div class="option-item">
             <div class="option-content">
               <span id="lang-label" class="option-label" data-i18n="optLanguage"></span>
+              <div class="option-desc" data-i18n="optLanguageHelp"></div>
             </div>
             <fieldset class="segmented" aria-labelledby="lang-label">
               <label><input type="radio" name="language" value="auto"><span data-i18n="optLangAuto"></span></label>
@@ -109,27 +186,13 @@
         </div>
       </section>
 
-      <!-- Panel 2: Export & Format -->
-      <section class="panel" role="tabpanel" id="panel-export" data-panel="export" aria-labelledby="tab-export">
+      <section class="panel" role="tabpanel" id="panel-pdf" data-panel="pdf" aria-labelledby="tab-pdf">
         <div class="panel-hd">
-          <h2 id="sec-output" data-i18n="optNavExport">Export &amp; Format</h2>
-          <p class="panel-sub" data-i18n="optSubExport"></p>
+          <h2 data-i18n="optNavPdf"></h2>
+          <p class="panel-sub" data-i18n="optSubPdf"></p>
         </div>
 
-        <div id="save-panel" class="grp"></div>
-
         <div class="grp">
-          <div class="option-item">
-            <div class="option-content">
-              <label for="preferJats" class="option-label" data-i18n="optPreferJats"></label>
-              <div id="preferJats-help" class="option-desc" data-i18n="optPreferJatsHelp"></div>
-            </div>
-            <span class="switch">
-              <input id="preferJats" type="checkbox" role="switch" aria-describedby="preferJats-help">
-              <span class="slider" aria-hidden="true"></span>
-            </span>
-          </div>
-
           <div class="option-item">
             <div class="option-content">
               <label for="findOpenVersions" class="option-label" data-i18n="optFindOpenVersions"></label>
@@ -140,74 +203,6 @@
               <span class="slider" aria-hidden="true"></span>
             </span>
           </div>
-
-          <div class="option-item">
-            <div class="option-content">
-              <label for="appendBibtex" class="option-label" data-i18n="optAppendBibtex"></label>
-              <div id="appendBibtex-help" class="option-desc" data-i18n="optAppendBibtexHelp"></div>
-            </div>
-            <span class="switch">
-              <input id="appendBibtex" type="checkbox" role="switch" aria-describedby="appendBibtex-help">
-              <span class="slider" aria-hidden="true"></span>
-            </span>
-          </div>
-        </div>
-
-        <div class="grp">
-          <div class="option-item option-item--stack">
-            <div class="option-row-top">
-              <div class="option-content">
-                <label for="filename" class="option-label" data-i18n="optFilename"></label>
-                <div id="filename-help" class="option-desc" data-i18n="optFilenameHelp"></div>
-              </div>
-              <div class="field-col">
-                <input id="filename" class="field text-input text-input--wide" type="text" spellcheck="false" autocomplete="off" aria-describedby="filename-help filename-preview note-filename">
-                <div class="field-note" id="note-filename" role="status" aria-live="polite"></div>
-              </div>
-            </div>
-            <div class="preset-row">
-              <button type="button" class="preset-chip" data-tpl="{title} ({year})">{title} ({year})</button>
-              <button type="button" class="preset-chip" data-tpl="{year}-{author}-{title}">{year}-{author}-{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{citekey}-{title}">{citekey}-{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{doi}-{title}">{doi}-{title}</button>
-              <button type="button" class="preset-chip" data-tpl="{date}-{journal}-{title}">{date}-{journal}-{title}</button>
-            </div>
-            <div class="live-preview">
-              <span class="preview-tag" data-i18n="optFilenamePreviewTag">Preview</span>
-              <code id="filename-preview"></code>
-            </div>
-          </div>
-
-          <div class="option-item option-item--stack">
-            <div class="option-row-top">
-              <div class="option-content">
-                <div id="label-frontMatterStyle" class="option-label" data-i18n="optFrontMatterStyle">Front Matter style</div>
-                <div class="option-desc" data-i18n="optFrontMatterStyleHelp"></div>
-              </div>
-              <div class="segmented" role="radiogroup" aria-labelledby="label-frontMatterStyle">
-                <label><input type="radio" name="frontMatterStyle" value="standard" checked><span data-i18n="optFmStandard">Standard</span></label>
-                <label><input type="radio" name="frontMatterStyle" value="obsidian"><span data-i18n="optFmObsidian">Obsidian</span></label>
-              </div>
-            </div>
-
-            <div class="option-row-top option-sub-row">
-              <div class="option-content">
-                <label for="customTags" class="option-label" data-i18n="optCustomTags">Custom tags</label>
-                <div id="customTags-help" class="option-desc" data-i18n="optCustomTagsHelp"></div>
-              </div>
-              <input id="customTags" name="customTags" type="text" placeholder="genomics, reading" spellcheck="false" autocomplete="off" class="field text-input text-input--wide" aria-describedby="customTags-help">
-            </div>
-
-            <pre class="code-preview"><code id="frontmatter-preview"></code></pre>
-          </div>
-        </div>
-      </section>
-
-      <!-- Panel 3: PDF & Services -->
-      <section class="panel" role="tabpanel" id="panel-pdf" data-panel="pdf" aria-labelledby="tab-pdf">
-        <div class="panel-hd">
-          <h2 id="sec-pdf" data-i18n="optNavPdf">PDF &amp; APIs</h2>
-          <p class="panel-sub" data-i18n="optSubPdf"></p>
         </div>
 
         <div class="grp" aria-labelledby="sec-pdf-card">
@@ -260,10 +255,14 @@
         </div>
       </section>
 
-      <!-- Panel 4: Agent / MCP Bridge -->
-      <section class="panel" role="tabpanel" id="panel-mcp" data-panel="mcp" aria-labelledby="tab-mcp">
+      <section class="panel" role="tabpanel" id="panel-advanced" data-panel="advanced" aria-labelledby="tab-advanced">
         <div class="panel-hd">
-          <h2 id="sec-mcp" data-i18n="optMcpTitle">Agent / MCP Bridge</h2>
+          <h2 data-i18n="optNavAdvanced"></h2>
+          <p class="panel-sub" data-i18n="optSubAdvanced"></p>
+        </div>
+
+        <div class="sub-hd">
+          <h3 data-i18n="optMcpTitle"></h3>
           <p class="panel-sub" data-i18n="optSubMcp"></p>
         </div>
 
@@ -277,6 +276,7 @@
           </div>
           <button id="mcp-reconnect-btn" class="btn btn-secondary btn-xs" type="button" data-i18n="optMcpReconnect">Reconnect</button>
         </div>
+
         <div class="mcp-pair hidden" id="mcp-pairing" role="status" aria-live="polite"></div>
 
         <div class="grp">
@@ -339,13 +339,37 @@
           </div>
           <pre class="code-preview"><code id="mcp-config-json"></code></pre>
         </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <label for="preferJats" class="option-label" data-i18n="optPreferJats"></label>
+              <div id="preferJats-help" class="option-desc" data-i18n="optPreferJatsHelp"></div>
+            </div>
+            <span class="switch">
+              <input id="preferJats" type="checkbox" role="switch" aria-describedby="preferJats-help">
+              <span class="slider" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grp" id="reset-card"></div>
       </section>
 
-      <!-- Panel 5: About & Series -->
       <section class="panel" role="tabpanel" id="panel-about" data-panel="about" aria-labelledby="tab-about">
         <div class="panel-hd">
           <h2 id="sec-about" data-i18n="optNavAbout">About &amp; Series</h2>
           <p class="panel-sub" data-i18n="optSubAbout"></p>
+        </div>
+
+        <div class="grp">
+          <div class="option-item">
+            <div class="option-content">
+              <div class="option-label" data-i18n="optGuideLabel"></div>
+              <div class="option-desc" data-i18n="optGuideDesc"></div>
+            </div>
+            <button id="open-guide" class="btn btn-secondary btn-xs" type="button" data-i18n="optGuideOpen"></button>
+          </div>
         </div>
 
         <div class="grp about-card">

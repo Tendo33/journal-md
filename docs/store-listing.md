@@ -45,6 +45,7 @@ PubMed Central、PubMed 以及多家主流出版商的开放获取文章页面�
 • 文件名模板：按 {title} {year} {journal} {doi} 等变量命名。
 • PDF 解析（可选）：页面没有可用全文时，用你自己的 OCR 服务 Key 解析文章 PDF。
 • 四个入口：文章页右下角 M↓ 按钮、工具栏弹窗、右键菜单、快捷键 Alt+Shift+J。
+• 首次安装有引导：打开示例页、导出、选好保存去处。
 • 中英文界面，跟随系统浅色 / 深色。
 
 怎么用
@@ -84,12 +85,13 @@ What it does
 • Filename template: name files with {title}, {year}, {journal}, {doi} and more.
 • PDF parsing (optional): when the page has no usable full text, parse the article PDF with your own OCR service key.
 • Four ways in: the M↓ button on article pages, the toolbar popup, the right-click menu, and Alt+Shift+J.
+• A short first-use guide: open a sample page, export it, choose where notes go.
 • English and Chinese interface; follows your light or dark theme.
 
 How to use
 1. Open an article on a supported site.
 2. Click the M↓ button in the corner, or click the toolbar icon and choose Export Markdown.
-3. Turn on Images to keep the images too.
+3. Turn on Save images locally to keep the images too.
 
 Privacy
 • No servers of our own, no data collection, no analytics.

@@ -13,7 +13,8 @@ import { loadPdfSettings, pdfReady, PDF_TASK_KEY } from '../../pdf/settings';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { renderBibtex } from '../../core/render/bibtex';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
-import { loadRecentExports, clearRecentExports, RECENT_EXPORTS_KEY } from '../shared/recent-exports';
+import { createRecentList } from '../../utils/recent-exports';
+import { bindDiagnostics } from '../../utils/diagnostics';
 
 const $ = (id) => document.getElementById(id);
 let lang = 'en';
@@ -28,7 +29,18 @@ let settings = null;
 let retryAction = null;
 let ownRequest = false; // 正在等本弹窗发起的导出：结果由它自己显示，不看后台登记的
 const JOB_SHOWN_MS = 10 * 60 * 1000;
+/** 正在显示的失败，供「复制诊断信息」用；startedAt 是最近一次动作的开始时间 */
+let failure = null;
+let startedAt = 0;
+const recentList = createRecentList({ root: $('recent'), lang: () => lang, rows: () => (failure ? (/^(folder|obsidian)/.test(failure.code) ? 0 : 1) : 3) }); // 弹窗最高 600px
 const shared = (key, vars) => saveText(lang)(key, vars);
+
+/** 失败时露出「复制诊断信息」；传 null 收起 */
+function setFailure(code, { route = '', ms = Date.now() - startedAt } = {}) {
+  failure = code ? { code, route, ms } : null;
+  $('diag').hidden = !failure;
+  recentList.render().catch(() => {});
+}
 
 function show(id, visible) {
   $(id).hidden = !visible;
@@ -50,38 +62,6 @@ function syncQuickBar(next) {
   settings = next;
   $('quick-images').setAttribute('aria-pressed', String(wantsImages(settings.saveImages, target)));
   $('quick-obsidian').setAttribute('aria-pressed', String(settings.frontMatterStyle === 'obsidian'));
-}
-
-async function renderRecent() {
-  const list = await loadRecentExports();
-  const box = $('recent');
-  const container = $('recent-list');
-  if (!box || !container) return;
-  container.textContent = '';
-  if (!list.length) {
-    box.hidden = true;
-    return;
-  }
-  const canShow = !!(chrome.downloads && chrome.downloads.show);
-  for (const item of list) {
-    const row = document.createElement('div');
-    row.className = 'recent-row';
-    const name = document.createElement('span');
-    name.className = 'recent-name';
-    name.textContent = item.filename || item.title;
-    name.title = item.title || item.filename;
-    row.append(name);
-    if (canShow && item.downloadId != null) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn-ghost btn-xs';
-      btn.textContent = t(lang, 'btnOpenFile');
-      btn.addEventListener('click', () => chrome.downloads.show(item.downloadId));
-      row.append(btn);
-    }
-    container.append(row);
-  }
-  box.hidden = false;
 }
 
 /**
@@ -159,12 +139,17 @@ async function inspect(settings) {
   const quick = quickCheck(tab && tab.url, settings);
   if (!quick.ok) return setEmpty(emptyText(lang, quick), 'popupUnsupportedTitle');
   let info;
+  startedAt = Date.now();
   try {
     info = await sendToTab({ type: MSG.INSPECT });
   } catch (_) {
+    setFailure('content_unreachable', { route: 'inspect' });
     return setEmpty(errorText(lang, 'content_unreachable'));
   }
-  if (!info || !info.ok) return setEmpty(errorText(lang, (info && info.error) || 'no_content', info || {}));
+  if (!info || !info.ok) {
+    setFailure((info && info.error) || 'no_content', { route: 'inspect' });
+    return setEmpty(errorText(lang, (info && info.error) || 'no_content', info || {}));
+  }
   show('loading', false);
   show('info', true);
   show('quick-bar', true);
@@ -187,6 +172,8 @@ function setPdfStatus(task) {
   el.dataset.state = (task && task.state) || '';
   el.textContent = '';
   const text = task && pdfStatusText(lang, task);
+  const failed = task && (task.state === 'failed' || task.state === 'fast_failed');
+  setFailure(failed ? task.errorCode || task.error : null, { route: task && task.state === 'fast_failed' ? 'pdf-fast' : 'pdf' });
   if (text) requestAnimationFrame(() => { el.textContent = text; });
 }
 
@@ -227,6 +214,7 @@ async function startFastPdf() {
   if ($('pdf-fast').getAttribute('aria-disabled') === 'true') return;
   $('pdf-fast').setAttribute('aria-disabled', 'true');
   setPdfOpen(null);
+  startedAt = Date.now();
   setPdfStatus({ state: 'fast' });
   let r;
   try {
@@ -246,6 +234,7 @@ async function startPdf(pdfUrl) {
   show('pdf-row', true);
   $('pdf').setAttribute('aria-disabled', 'true');
   setPdfOpen(null);
+  startedAt = Date.now();
   setPdfStatus({ state: 'checking', provider: pdfSettings.provider });
   let r;
   try {
@@ -344,6 +333,8 @@ function setRetry(action) {
 }
 
 function startWork() {
+  startedAt = Date.now();
+  setFailure(null);
   setPaywall(false);
   setRetry(null);
   setBusy(true);
@@ -356,19 +347,20 @@ function showProgress(progress) {
   if (line) line.textContent = progress && progress.stage === 'images' ? shared('images_progress', progress) : t(lang, 'statusWorking');
 }
 
-const settingsButton = (code) => ({ cls: 'note', button: { label: shared('openSettings'), onClick: () => openOptions(code.startsWith('folder_') ? 'export' : 'general') } });
+const settingsButton = () => ({ cls: 'note', button: { label: shared('openSettings'), onClick: () => openOptions('save') } });
 
-function showResult(result, action, retry) {
+function showResult(result, action, retry, facts) {
   if (!result.ok && result.error === 'abstract_only') {
     showPaywall(result, retry);
     return;
   }
   const text = describeResult(result, lang, action);
+  setFailure(result.ok ? null : result.error || 'unknown', { route: action === ACTIONS.COPY ? 'copy' : 'export', ...facts });
   if (!result.ok) {
     setRetry(needsSettings(result.error) ? null : retry);
     const lines = [{ text: text.status, cls: 'alert err' }];
     // 权限要在能弹询问框的页面里恢复；弹窗弹不出来时，设置页是退路
-    if (needsSettings(result.error) || result.error === 'folder_locked') lines.push(settingsButton(result.error));
+    if (needsSettings(result.error) || result.error === 'folder_locked') lines.push(settingsButton());
     setStatus(lines);
     return;
   }
@@ -456,7 +448,7 @@ function renderJob(job) {
   if (ownRequest) return;
   if (busy) setBusy(false);
   if (Date.now() - job.finishedAt > JOB_SHOWN_MS) return;
-  showResult(jobResult(job), ACTIONS.DOWNLOAD, runPrimary);
+  showResult(jobResult(job), ACTIONS.DOWNLOAD, runPrimary, { ms: job.finishedAt - job.startedAt });
 }
 
 const runPrimary = (allowAbstract) => (target.kind ? save(allowAbstract) : requestExport('download', allowAbstract));
@@ -488,6 +480,7 @@ async function loadTarget() {
   } catch (_) { /* 后台还没起来 */ }
   const pill = $('mcp-pill');
   pill.dataset.state = (mcpStatus && mcpStatus.state) || 'disabled';
+  pill.hidden = pill.dataset.state === 'disabled'; // 没开 MCP 的人不需要看到它
   const title = `MCP · ${mcpStatusText(mcpStatus, lang).title}`;
   pill.title = title;
   pill.setAttribute('aria-label', title);
@@ -516,7 +509,7 @@ async function main() {
   syncQuickBar(settings);
   $('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   const mcpPill = $('mcp-pill');
-  if (mcpPill) mcpPill.addEventListener('click', () => openOptions('mcp'));
+  if (mcpPill) mcpPill.addEventListener('click', () => openOptions('advanced'));
   $('quick-images-label').textContent = shared('withImages');
   $('quick-images').title = shared('withImagesTitle');
   $('quick-images').addEventListener('click', async () => {
@@ -544,20 +537,12 @@ async function main() {
       } catch (_) { /* clipboard denied */ }
     });
   }
-  const recentClear = $('recent-clear');
-  if (recentClear) {
-    recentClear.addEventListener('click', async () => {
-      await clearRecentExports();
-      renderRecent();
-    });
-  }
   if (chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'sync' && changes.settings && changes.settings.newValue) {
         applyThemePreference(changes.settings.newValue.themePreference);
         syncQuickBar(normalizeSettings(changes.settings.newValue));
       }
-      if (area === 'local' && changes[RECENT_EXPORTS_KEY]) renderRecent();
     });
   }
   // 主按钮写着「重试」时，点它重跑失败的那个动作
@@ -570,7 +555,8 @@ async function main() {
   $('pdf-fast').addEventListener('click', startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;
   const targetReady = loadTarget();
-  renderRecent();
+  recentList.render().catch(() => {});
+  bindDiagnostics($('diag'), () => lang, () => ({ app: 'journal-md', page: pageInfo && pageInfo.siteId, ...failure }));
   chrome.commands.getAll().then((cmds) => {
     $('shortcut-kbd').textContent = exportShortcut(lang, cmds);
     $('shortcuts').title = shortcutText(lang, cmds);

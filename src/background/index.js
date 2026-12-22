@@ -23,7 +23,7 @@ import { scheduleReloadWhenIdle } from './dnr-reinit';
 import { createMcpBridge } from './mcp-bridge';
 import { createExporter } from './exporter';
 import { createJobRunner } from '../utils/export-jobs';
-import { recordRecentExport } from '../ui/shared/recent-exports';
+import { recordRecent, titleFromFilename } from '../utils/recent-exports';
 import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
@@ -51,6 +51,13 @@ const mcpBridge = createMcpBridge({
   lookupDoiFn: (doi) => doiLookup.get(doi),
 });
 
+/** 弹窗里的「最近导出」 */
+const remember = (entry) => recordRecent(chrome.storage, entry);
+const rememberSaved = (saved) => {
+  remember({ title: titleFromFilename(saved.filename), ok: true, downloadId: saved.downloadId ?? saved.id }).catch(log);
+  return saved;
+};
+
 const exporter = createExporter({
   jobs: createJobRunner(),
   sendToTab: runner.send,
@@ -58,7 +65,7 @@ const exporter = createExporter({
   saveToVault: (note) => mcpBridge.saveToVault(note),
   downloadMarkdown: (file) => downloadMarkdown(file, { downloadBlob: offscreenDownloadBlob }),
   downloadZip: (file) => downloadZip(file, { downloadBlob: offscreenDownloadBlob }),
-  recordRecent: recordRecentExport,
+  recordRecent: remember,
 });
 
 function downloadPromise(opts) {
@@ -84,15 +91,15 @@ const pdf = createPdfRunner({
   registry: createPdfRegistry(),
   storage: chrome.storage.local,
   // MinerU 交付的是远端 ZIP：存文件夹时取出正文和正文用到的图片，否则原样下载
-  deliverZip: async (url, filename) => await savePdfToFolder(filename.replace(/\.zip$/i, ''), async () => {
+  deliverZip: async (url, filename) => rememberSaved(await savePdfToFolder(filename.replace(/\.zip$/i, ''), async () => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`ZIP download returned ${response.status}`);
     return readMineruZip(new Uint8Array(await response.arrayBuffer()));
-  }, { warn: log }) || { id: await downloadPromise({ url, filename }), filename },
-  saveDeliverable: async (result, base) => await savePdfToFolder(base, async () => ({
+  }, { warn: log }) || { id: await downloadPromise({ url, filename }), filename }),
+  saveDeliverable: async (result, base) => rememberSaved(await savePdfToFolder(base, async () => ({
     markdown: result.markdown,
     images: [...new Map((result.images || []).filter((i) => i.data).map((i) => [i.to, { name: i.to, data: i.data }])).values()],
-  }), { warn: log }) || saveDeliverable(result, base, { download: (opts) => downloadPromise(opts), downloadBlob: offscreenDownloadBlob }),
+  }), { warn: log }) || saveDeliverable(result, base, { download: (opts) => downloadPromise(opts), downloadBlob: offscreenDownloadBlob })),
   // PaddleOCR 网关拒绝带扩展 Origin 的请求：提交前确认 DNR 规则已装上（arxiv-md R5-01）。
   // Chromium 同一会话刚授予 DNR 权限时规则可能装不上（arxiv-md QA L-01）：等扩展页面都关掉、没有任务时重载扩展，下次就能用
   ensureRule: async (providerId) => {
@@ -152,6 +159,7 @@ export function handleMessage(message, sender) {
     return null;
   case MSG.SAVE_NOTE:
     return exporter.deliver({ markdown: message.markdown, filename: message.filename })
+      .then(rememberSaved)
       .then((saved) => ({ ok: true, ...saved }), (e) => ({ ok: false, error: e.code, ...e.details }));
   case MSG.FETCH_ASSET:
     return fetchAsset(message.url);
@@ -175,7 +183,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener((details) => {
   menus.refresh();
   if (details && details.reason === 'install') {
-    chrome.tabs.create({ url: chrome.runtime.getURL('options.html?welcome=1') });
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   }
 });
 

@@ -79,23 +79,6 @@ export function formatTokenCount(tokens) {
 const FILENAME_TEMPLATE_MAX_LEN = 120;
 
 /**
- * Clean a single filename segment so illegal filesystem characters cannot slip in.
- * @param {string} value
- * @param {number} [maxLen=100]
- * @returns {string}
- */
-export function sanitizeFilenameSegment(value, maxLen = 100) {
-  return String(value ?? '')
-    // eslint-disable-next-line no-control-regex -- Strip ASCII control characters from filenames
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/[/\\:*?"<>|]/g, '_')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, maxLen);
-}
-
-/**
  * Normalize a user-supplied filename template.
  * @param {string} raw
  * @returns {{ template: string, error: string }}

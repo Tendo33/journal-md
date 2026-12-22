@@ -119,7 +119,7 @@ async function main() {
 
   // 安装后打开引导页
   await new Promise((r) => setTimeout(r, 1000));
-  check('welcome page opened on install', ctx.pages().some((p) => p.url().includes('options.html?welcome=1')));
+  check('welcome page opened on install', ctx.pages().some((p) => p.url().includes('welcome.html')));
 
   const page = await ctx.newPage();
   // fixture 页里的图片被故意中止，忽略「Failed to load resource」

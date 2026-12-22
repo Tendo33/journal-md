@@ -200,20 +200,14 @@
   "optTitle": {
     "message": "Journal to Markdown settings"
   },
-  "optWelcomeTitle": {
-    "message": "Thanks for installing"
-  },
-  "optWelcomeBody": {
-    "message": "Open an article on any site listed under Sites below, then click the M↓ button at the bottom right of the page, click the toolbar icon, press Alt+Shift+J, or right-click the page."
-  },
   "optSectionOutput": {
     "message": "Output"
   },
   "optFilename": {
-    "message": "File name template"
+    "message": "Filename template"
   },
   "optFilenameHelp": {
-    "message": "Variables: {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}"
+    "message": "You can use {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}. The default is title and year."
   },
   "optFilenamePreview": {
     "message": "Preview: {name}"
@@ -234,7 +228,7 @@
     "message": "General"
   },
   "optLangAuto": {
-    "message": "Follow browser"
+    "message": "Browser"
   },
   "optLangEn": {
     "message": "English"
@@ -294,7 +288,7 @@
     "message": "Failed"
   },
   "fabHidden": {
-    "message": "The button is hidden. Turn it back on in Settings › Output."
+    "message": "The button is hidden. Turn it back on in Settings › Page & appearance."
   },
   "optShowFab": {
     "message": "Show the Markdown button on article pages"
@@ -366,7 +360,7 @@
     "message": "PDF parsed by {provider}: saved {filename}"
   },
   "pdfErr_AUTH_INVALID": {
-    "message": "{provider} rejected the key. Check it in Settings › PDF parsing."
+    "message": "{provider} rejected the key. Check it in Settings › PDF & keys."
   },
   "pdfErr_QUOTA_EXCEEDED": {
     "message": "The {provider} quota is used up. Try again later or choose another service in Settings."
@@ -396,7 +390,7 @@
     "message": "Another PDF is still being parsed. Wait for it to finish."
   },
   "pdfErr_reason_key_not_on_device": {
-    "message": "No {provider} API key on this device. Add it in Settings › PDF parsing."
+    "message": "No {provider} API key on this device. Add it in Settings › PDF & keys."
   },
   "pdfErr_reason_forbidden_empty": {
     "message": "{provider} refused the request. Restart the browser and try again."
@@ -522,7 +516,7 @@
     "message": "Couldn’t read this article"
   },
   "optLanguage": {
-    "message": "Language"
+    "message": "Interface language"
   },
   "optSitesPlanned": {
     "message": "Coming in a later version: {sites}."
@@ -536,56 +530,41 @@
   "mcpPillTitle": {
     "message": "Agent / MCP Bridge settings"
   },
-  "optNavGeneral": {
-    "message": "General & Sites"
-  },
-  "optNavExport": {
-    "message": "Export & Format"
-  },
   "optNavPdf": {
-    "message": "PDF & APIs"
-  },
-  "optNavMcp": {
-    "message": "Agent / MCP"
+    "message": "PDF & keys"
   },
   "optNavAbout": {
-    "message": "About & Series"
+    "message": "About"
   },
   "optAutosaveNote": {
     "message": "Changes save automatically"
   },
-  "optSubGeneral": {
-    "message": "Configure display language, the floating article button, and enabled journal platforms."
-  },
-  "optSubExport": {
-    "message": "Customize full-text source priority, filename templates, and Standard vs Obsidian YAML Front Matter."
-  },
   "optSubPdf": {
-    "message": "Optional third-party PDF layout parsers and publisher full-text API keys stored locally on this device."
+    "message": "What to do when a page has no full text."
   },
   "optSubMcp": {
-    "message": "Let Claude Code, Cursor, or Claude Desktop read or save journal articles through your browser session."
+    "message": "Lets tools such as Claude Code, Cursor and Claude Desktop read journal articles through this extension, or save to a folder you chose. Leave it off if you don’t use such tools."
   },
   "optSubAbout": {
-    "message": "Privacy commitments, open-source repository, and sibling extensions in the \"to Markdown\" series."
+    "message": "Privacy, links and the sibling “to Markdown” extensions."
   },
   "optFrontMatterStyle": {
-    "message": "Front Matter style"
+    "message": "Note properties"
   },
   "optFrontMatterStyleHelp": {
-    "message": "Standard keeps compact academic metadata; Obsidian adds source, saved_at, YAML list tags, and aliases."
+    "message": "Written at the top of the file. Standard has the citation details; Obsidian properties adds tags, aliases and the source."
   },
   "optFmStandard": {
     "message": "Standard"
   },
   "optFmObsidian": {
-    "message": "Obsidian"
+    "message": "Obsidian properties"
   },
   "optCustomTags": {
     "message": "Custom tags"
   },
   "optCustomTagsHelp": {
-    "message": "Optional comma-separated tags (e.g. genomics, reading) appended to YAML tags."
+    "message": "Optional, separated by commas, for example reading, AI."
   },
   "optFilenamePreviewTag": {
     "message": "Preview"
@@ -597,7 +576,7 @@
     "message": "Filename template must be 120 characters or fewer"
   },
   "optMcpTitle": {
-    "message": "Agent / MCP Bridge"
+    "message": "Connect local AI tools (MCP)"
   },
   "optMcpEnabled": {
     "message": "Enable local MCP bridge"
@@ -674,12 +653,6 @@
   "popupQuickBibtexCopied": {
     "message": "Copied"
   },
-  "popupRecentTitle": {
-    "message": "Recent exports"
-  },
-  "popupRecentClear": {
-    "message": "Clear"
-  },
   "optMcpVaultSubdir": {
     "message": "Vault subfolder"
   },
@@ -728,5 +701,18 @@
   "stepOpenPublisherDesc": {
     "message": "If you have access, export from there"
   },
-  "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"}
+  "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"},
+  "optNavSave": {"message": "Saving", "description": "Settings: tab"},
+  "optNavFormat": {"message": "Format", "description": "Settings: tab"},
+  "optNavPage": {"message": "Page & appearance", "description": "Settings: tab"},
+  "optNavAdvanced": {"message": "Advanced", "description": "Settings: tab"},
+  "optSubSave": {"message": "Choose where notes go once; after that one click saves the note with its images.", "description": "Settings: tab description"},
+  "optSubFormat": {"message": "What goes into a note.", "description": "Settings: tab description"},
+  "optSubPage": {"message": "Interface language, appearance, the button on article pages and the supported sites.", "description": "Settings: tab description"},
+  "optSubAdvanced": {"message": "Local AI tools, the full-text source and restoring defaults.", "description": "Settings: tab description"},
+  "optLanguageHelp": {"message": "Follows the browser by default.", "description": "Settings: language description"},
+  "optGuideLabel": {"message": "Getting started", "description": "Settings: opens the first-use guide"},
+  "optGuideDesc": {"message": "See again how to open an example, export it and choose where notes go.", "description": "Settings: first-use guide description"},
+  "optGuideOpen": {"message": "Open guide", "description": "Settings: button"},
+  "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"}
 }

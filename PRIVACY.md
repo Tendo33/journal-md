@@ -24,6 +24,8 @@ Settings only: interface language, file name template, whether to save images lo
 
 **Export progress and results** (page address, title, saved file name, error code; never the article text) are kept on your device for the 20 most recent pages, so the popup can show them after it is reopened.
 
+**Recent exports**: the last 20 articles you exported, for the list in the popup. Each entry has only the title, whether it succeeded, the time, and the browser's download number so the file can be shown in its folder. It stays on your device.
+
 Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder.
 
 ## Network requests

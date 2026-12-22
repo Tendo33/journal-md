@@ -19,6 +19,7 @@ module.exports = (env, argv) => {
       'pdf-fast': './src/content/pdf-fast.js',
       popup: './src/ui/popup/popup.js',
       options: './src/ui/options/options.js',
+      welcome: './src/ui/welcome/welcome.js',
       ...(target === 'chrome' ? { offscreen: './src/offscreen/offscreen.js' } : {}),
     },
     output: {
@@ -71,6 +72,7 @@ module.exports = (env, argv) => {
           { from: 'src/_locales', to: '_locales' },
           { from: 'src/ui/popup/popup.html', to: 'popup.html' },
           { from: 'src/ui/popup/popup.css', to: 'popup.css' },
+          { from: 'src/ui/welcome/welcome.html', to: 'welcome.html' },
           { from: 'src/ui/options/options.html', to: 'options.html' },
           { from: 'src/ui/options/options.css', to: 'options.css' },
           ...(target === 'chrome' ? [{ from: 'src/offscreen/offscreen.html', to: 'offscreen.html' }] : []),

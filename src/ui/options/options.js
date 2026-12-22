@@ -1,5 +1,5 @@
 // 设置页：改动即时保存（无保存按钮），保存后播报「已保存」。
-import { loadSettings, saveSettings, applyThemePreference } from '../../config/settings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, applyThemePreference } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { SITES, SITE_STATUS } from '../../core/sites/registry';
 import { loadPublisherKeys, savePublisherKeys } from '../../core/elsevier/client';
@@ -19,6 +19,7 @@ import {
 } from '../../utils/mcp-protocol';
 import { createMcpPanel, mcpStatusText } from '../../utils/mcp-panel';
 import { createSavePanel } from '../../utils/save-panel';
+import { createResetCard, createSettingsTabs } from '../../utils/settings-page';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -216,7 +217,7 @@ const mcpPanel = createMcpPanel({
   onStatus: renderMcpStatus,
   onPaired: () => restoreMcpOptions(),
   focusToken: () => { $('mcpToken').focus(); $('mcpToken').select(); },
-  isVisible: () => !document.hidden && $('panel-mcp').classList.contains('is-active'),
+  isVisible: () => !document.hidden && $('panel-advanced').classList.contains('is-active'),
 });
 
 async function saveMcpOptions({ regenToken = false } = {}) {
@@ -290,65 +291,7 @@ async function restoreMcpOptions() {
   }
 }
 
-// ---- Sidebar tabs, WAI-ARIA keyboard nav & hash deep-linking ----
-const VALID_TABS = ['general', 'export', 'pdf', 'mcp', 'about'];
 let syncSegmentedAll = null;
-
-function activateTab(tabName) {
-  const target = VALID_TABS.includes(tabName) ? tabName : 'general';
-  document.querySelectorAll('.nav-item').forEach((btn) => {
-    const active = btn.dataset.tab === target;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    btn.setAttribute('tabindex', active ? '0' : '-1');
-  });
-  document.querySelectorAll('.panel').forEach((panel) => {
-    panel.classList.toggle('is-active', panel.dataset.panel === target);
-  });
-  if (target === 'mcp') mcpPanel.refresh();
-  if (typeof syncSegmentedAll === 'function') {
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncSegmentedAll);
-    else syncSegmentedAll();
-  }
-}
-
-function initTabs() {
-  const tabs = Array.from(document.querySelectorAll('.nav-item'));
-  tabs.forEach((btn, idx) => {
-    btn.addEventListener('click', () => {
-      const tab = btn.dataset.tab;
-      activateTab(tab);
-      try { history.replaceState(null, '', `#${tab}`); } catch (_) { /* ignore */ }
-    });
-    btn.addEventListener('keydown', (e) => {
-      let nextIdx = -1;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
-      else if (e.key === 'Home') nextIdx = 0;
-      else if (e.key === 'End') nextIdx = tabs.length - 1;
-      if (nextIdx >= 0) {
-        e.preventDefault();
-        const targetBtn = tabs[nextIdx];
-        activateTab(targetBtn.dataset.tab);
-        targetBtn.focus();
-        try { history.replaceState(null, '', `#${targetBtn.dataset.tab}`); } catch (_) { /* ignore */ }
-      }
-    });
-  });
-  const syncFromHash = () => {
-    const hash = String(location.hash || '').replace(/^#/, '');
-    // 也接受某个输入框的 id（弹窗的「填 Elsevier Key」直接跳到那一格）
-    const field = hash && !$(`panel-${hash}`) && $(hash);
-    const panel = field && field.closest('[data-panel]');
-    if (panel) {
-      activateTab(panel.dataset.panel);
-      field.scrollIntoView({ block: 'center' });
-      field.focus();
-    } else if (hash) activateTab(hash);
-  };
-  window.addEventListener('hashchange', syncFromHash);
-  syncFromHash();
-}
 
 function saveFilenameField() {
   const input = $('filename');
@@ -404,26 +347,38 @@ function render() {
   renderSites();
   renderMcpStatus(null);
   mcpPanel.rerender();
+  resetCard.render();
 }
 
-async function main() {
-  initTabs();
-  settings = await loadSettings();
-  pdfSettings = await loadPdfSettings();
-  $('welcome').hidden = new URLSearchParams(location.search).get('welcome') !== '1';
+/** 把存着的设置填进各个控件 */
+function fillFields() {
   applyThemePreference(settings.themePreference);
   $('filename').value = settings.filenameTemplate;
-  $('preferJats').checked = settings.preferJats;
-  $('findOpenVersions').checked = settings.findOpenVersions;
-  if ($('appendBibtex')) $('appendBibtex').checked = Boolean(settings.appendBibtex);
-  $('showFab').checked = settings.showFab;
-  const tagsEl = $('customTags');
-  if (tagsEl) tagsEl.value = settings.customTags || '';
-  document.querySelectorAll('input[name="frontMatterStyle"]').forEach((r) => {
-    r.checked = r.value === normalizeFrontMatterStyle(settings.frontMatterStyle);
-  });
-  document.querySelectorAll('input[name="language"]').forEach((r) => { r.checked = r.value === settings.language; });
-  document.querySelectorAll('input[name="themePreference"]').forEach((r) => { r.checked = r.value === settings.themePreference; });
+  for (const id of ['preferJats', 'findOpenVersions', 'appendBibtex', 'showFab']) $(id).checked = settings[id];
+  $('customTags').value = settings.customTags;
+  for (const name of ['frontMatterStyle', 'language', 'themePreference']) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((r) => { r.checked = r.value === settings[name]; });
+  }
+}
+
+const resetCard = createResetCard({
+  root: () => $('reset-card'),
+  lang: () => lang,
+  reset: async () => {
+    // 保存去处留着；Key、配对密钥和记录存在别处，不受影响
+    const { saveImages, includeImages, obsidianVault, obsidianFolder } = settings;
+    settings = await saveSettings({ ...DEFAULT_SETTINGS, saveImages, includeImages, obsidianVault, obsidianFolder });
+    fillFields();
+    render();
+    if (syncSegmentedAll) syncSegmentedAll();
+  },
+  onDone: announceSaved,
+});
+
+async function main() {
+  settings = await loadSettings();
+  pdfSettings = await loadPdfSettings();
+  fillFields();
   render();
   await restoreMcpOptions();
 
@@ -448,13 +403,11 @@ async function main() {
     });
   });
   let tagsTimer = null;
-  if (tagsEl) {
-    tagsEl.addEventListener('input', () => {
-      renderPreview();
-      clearTimeout(tagsTimer);
-      tagsTimer = setTimeout(() => update({ customTags: tagsEl.value.trim() }), 400);
-    });
-  }
+  $('customTags').addEventListener('input', () => {
+    renderPreview();
+    clearTimeout(tagsTimer);
+    tagsTimer = setTimeout(() => update({ customTags: $('customTags').value.trim() }), 400);
+  });
 
   $('preferJats').addEventListener('change', (e) => update({ preferJats: e.target.checked }));
   $('findOpenVersions').addEventListener('change', (e) => update({ findOpenVersions: e.target.checked }));
@@ -512,6 +465,7 @@ async function main() {
       announceSaved(t(lang, 'err_clipboard_failed'));
     }
   });
+  $('open-guide').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }));
   $('mcp-reconnect-btn').addEventListener('click', mcpPanel.reconnect);
   if ($('mcpVaultSubdir')) $('mcpVaultSubdir').addEventListener('change', () => saveMcpOptions());
 
@@ -527,6 +481,13 @@ async function main() {
   }));
   window.addEventListener('resize', syncSegmentedAll);
   syncSegmentedAll();
+  // 文字填好之后再定位标签页，窄屏横向滚动的位置才对
+  createSettingsTabs({
+    onShow: (name) => {
+      if (name === 'advanced') mcpPanel.refresh();
+      if (syncSegmentedAll) requestAnimationFrame(syncSegmentedAll);
+    },
+  });
 }
 
 function initSegmentedIndicators() {

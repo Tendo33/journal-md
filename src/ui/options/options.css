@@ -166,26 +166,6 @@ body.opt-body {
 }
 
 /* Welcome banner */
-.welcome-card {
-  padding: 14px 18px;
-  border-radius: var(--r-xl);
-  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--border));
-  background: color-mix(in srgb, var(--brand) 6%, var(--surface));
-}
-
-.welcome-card h3 {
-  margin: 0 0 4px;
-  font: 600 var(--fs-md)/1.3 var(--font-sans);
-  color: var(--brand-text);
-}
-
-.welcome-card p {
-  margin: 0;
-  font-size: var(--fs-xs);
-  line-height: 1.55;
-  color: var(--text-2);
-}
-
 /* Settings Group Card */
 .grp {
   background: var(--surface);
@@ -734,6 +714,7 @@ body.opt-body {
 @media (max-width: 760px) {
   .opt-shell {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: 18px;
     padding: 16px 14px 48px;
   }

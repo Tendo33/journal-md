@@ -10,6 +10,7 @@ import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
 import { wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
 import { jobResult } from '../ui/shared/job-result';
+import { titleFromFilename } from '../utils/recent-exports';
 import { base64FromBytes, bytesFromBase64 } from '../utils/base64';
 
 const IMAGE_DIR = 'images';
@@ -75,7 +76,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     return { target: 'download', filename: name, downloadId: dl.id ?? null };
   }
 
-  async function run({ tabId, title, target, allowAbstract }, progress) {
+  async function run({ tabId, target, allowAbstract }, progress) {
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取全文
     const { saveImages } = await loadSettings();
@@ -91,7 +92,6 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     const { markdown, images = [], ok, error, ...rest } = got || {};
     if (!ok) throw new ExportError(error, rest);
     const saved = await deliver({ markdown, filename: rest.filename, images }, to);
-    recordRecent({ title: title || (rest.meta && rest.meta.title) || rest.filename, filename: saved.filename, downloadId: saved.downloadId }).catch(() => {});
     return {
       ...saved, saved: true,
       route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, meta: { pmcid: rest.meta && rest.meta.pmcid },
@@ -106,7 +106,10 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
   async function exportPage(request) {
     const { url, title = '' } = request;
     const job = await jobs.run(url, { action: 'export', title }, (update) => run(request, (progress) => update({ progress })));
-    return jobResult(job);
+    const result = jobResult(job);
+    // 只有摘要是文章本身的情况，弹窗会给下一步，不算导出失败
+    if (result.ok || result.error !== 'abstract_only') recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
+    return result;
   }
 
   /** 页面里的脚本报告图片下载进度 */

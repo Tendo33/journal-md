@@ -15,7 +15,7 @@
         <h1 data-i18n="popupHeading">Journal to Markdown</h1>
       </div>
       <div class="hd-actions">
-        <button id="mcp-pill" class="mcp-pill" type="button" data-i18n-title="mcpPillTitle" data-i18n-aria-label="mcpPillTitle">
+        <button id="mcp-pill" class="mcp-pill" type="button" hidden data-i18n-title="mcpPillTitle" data-i18n-aria-label="mcpPillTitle">
           <span class="mcp-dot" aria-hidden="true"></span>
           <span class="mcp-label">MCP</span>
         </button>
@@ -95,13 +95,9 @@
 
       <div id="status" class="status" role="status" aria-live="polite"></div>
 
-      <section id="recent" class="recent" aria-labelledby="recent-title" hidden>
-        <div class="recent-hd">
-          <span id="recent-title" data-i18n="popupRecentTitle">Recent exports</span>
-          <button id="recent-clear" type="button" class="btn btn-ghost btn-xs" data-i18n="popupRecentClear">Clear</button>
-        </div>
-        <div id="recent-list" class="card recent-list"></div>
-      </section>
+      <button id="diag" type="button" class="btn btn-ghost btn-xs diag" hidden></button>
+
+      <div id="recent" class="hidden"></div>
     </main>
 
     <footer class="ft">

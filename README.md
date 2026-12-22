@@ -121,7 +121,7 @@
 
 <img src="docs/screenshots/settings.png" alt="设置页" width="760" />
 
-<sub><strong>设置页</strong> — 结构化全文策略、合法免费版本查找、BibTeX 附带与文件名模板实时预览</sub>
+<sub><strong>设置页</strong> — 选好笔记文件夹，之后一次点击就把正文和图片存进去</sub>
 
 </div>
 
@@ -214,7 +214,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | PDF 解析 | 选择 PaddleOCR（默认）或 MinerU，填写并测试 Key；Key 只存在本浏览器（`chrome.storage.local`） | PaddleOCR，未填 Key |
 | 站点 | 逐个关闭不想导出的站点 | 全部开启 |
 
-改动自动保存。
+改动自动保存。「恢复默认」只重置选项，不动各种 Key、笔记文件夹、Obsidian 库和导出记录。导出失败时可在弹窗里「复制诊断信息」，内容只有扩展版本、页面类型、错误码、路径和耗时。
 
 </details>
 
