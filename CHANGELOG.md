@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-22
+
 ### Improved
 - **Vault-first popup**: When the local Vault is available, "Save to Vault" becomes the primary popup action and "Export Markdown" steps down to secondary. The button node is actually moved, so keyboard Tab order and screen-reader order match what is on screen.
 
