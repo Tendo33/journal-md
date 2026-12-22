@@ -135,6 +135,125 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "src/core/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../config/*",
+                  "../../config/*",
+                  "../pdf/*",
+                  "../../pdf/*",
+                  "../utils/*",
+                  "../../utils/*",
+                  "../background/*",
+                  "../../background/*",
+                  "../content/*",
+                  "../../content/*",
+                  "../ui/*",
+                  "../../ui/*"
+                ],
+                "message": "core is the domain foundation and must not import config/pdf/utils/background/content/ui"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/utils/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../background/*",
+                  "../content/*",
+                  "../ui/*",
+                  "../pdf/*"
+                ],
+                "message": "utils must not import background/content/ui/pdf"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/background/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../ui/*",
+                  "../content/*"
+                ],
+                "message": "background must not import ui or content"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/content/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../ui/*",
+                  "../background/*"
+                ],
+                "message": "content must not import ui or background"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/ui/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../background/*",
+                  "../../background/*",
+                  "../content/*",
+                  "../../content/*"
+                ],
+                "message": "ui must not import background or content"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "plugins": [
