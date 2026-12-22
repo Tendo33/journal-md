@@ -45,7 +45,7 @@
     "message": "导出 Markdown"
   },
   "btnExportTitle": {
-    "message": "把本文下载为 .md 文件"
+    "message": "把本文下载到浏览器的下载文件夹"
   },
   "btnCopy": {
     "message": "复制 Markdown"
@@ -113,12 +113,6 @@
   "noticeOpenPmcAccepted": {
     "message": "本页只有摘要，全文来自 PubMed Central 上的作者接收稿，可能与正式发表的版本有出入。"
   },
-  "openLink": {
-    "message": "{where}（{version}）："
-  },
-  "openLinkArxiv": {
-    "message": "arXiv 预印本：用 arXiv to Markdown 导出"
-  },
   "openVersion_submittedVersion": {
     "message": "预印本"
   },
@@ -128,14 +122,8 @@
   "openVersion_publishedVersion": {
     "message": "正式版"
   },
-  "openVersionsTitle": {
-    "message": "找到这些免费版本："
-  },
   "openLinkOpen": {
     "message": "打开"
-  },
-  "btnParseThisPdf": {
-    "message": "解析这个 PDF"
   },
   "noticeAbstractOnly": {
     "message": "仅摘要：没有找到可公开获取的全文。"
@@ -191,20 +179,11 @@
   "err_abstract_only": {
     "message": "这个页面上只有摘要，没有生成文件。通常是没有这篇文章的访问权限：请在校园网或机构 VPN 里刷新后再试。"
   },
-  "abstractOnlyPublisher": {
-    "message": "在出版商页面查看全文："
-  },
-  "abstractOnlyPdfReady": {
-    "message": "有访问权限时，可以用上面的「快速解析 PDF」直接从 PDF 取全文。"
-  },
-  "abstractOnlyElsevierKey": {
-    "message": "这是 Elsevier 的文章：在设置里填 Elsevier API Key 后，在机构网络里可以直接取结构化全文。"
-  },
   "btnExportAbstract": {
-    "message": "仍导出摘要"
+    "message": "只导出摘要"
   },
   "abstractOnlyToastHint": {
-    "message": "只需要摘要的话，点工具栏里的扩展图标，选「仍导出摘要」。"
+    "message": "点工具栏里的扩展图标，可以看到免费版本等办法，也可以只导出摘要。"
   },
   "err_content_unreachable": {
     "message": "无法读取此标签页。请刷新页面后重试。"
@@ -221,12 +200,6 @@
   "optTitle": {
     "message": "Journal to Markdown 设置"
   },
-  "optWelcomeTitle": {
-    "message": "感谢安装"
-  },
-  "optWelcomeBody": {
-    "message": "打开下方「站点」里任一网站上的文章，然后点页面右下角的 M↓ 按钮、点工具栏图标、按 Alt+Shift+J，或在页面上点右键。"
-  },
   "optSectionOutput": {
     "message": "输出"
   },
@@ -234,16 +207,10 @@
     "message": "文件名模板"
   },
   "optFilenameHelp": {
-    "message": "可用变量：{title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}"
+    "message": "可以用 {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}，默认是标题加年份。"
   },
   "optFilenamePreview": {
     "message": "预览：{name}"
-  },
-  "optIncludeImages": {
-    "message": "包含图片"
-  },
-  "optIncludeImagesHelp": {
-    "message": "关闭后，图只保留图注。"
   },
   "optPreferJats": {
     "message": "优先使用结构化全文"
@@ -282,7 +249,7 @@
     "message": "版本 {version}"
   },
   "optPrivacy": {
-    "message": "文章在浏览器内转换，本项目没有自己的服务器。只有在你导出、复制或解析时，扩展才可能联系：Europe PMC（EMBL-EBI），请求开放获取全文，只发送 PMCID 或 DOI；页面只有摘要时联系 Unpaywall 和 bioRxiv / medRxiv，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）；填了 Elsevier API Key 时，对 Elsevier 的文章联系 api.elsevier.com，发送 DOI 或 PII 和你的 Key。请求都不带 Cookie 和页面地址。打开弹窗不会发出请求。「快速解析 PDF」只在本页进行；「解析 PDF」只在你点击时，把 PDF（或 PDF 链接）和你的 Key 发给你选的服务，见上方「PDF 解析」。"
+    "message": "文章在浏览器内转换，本项目没有自己的服务器。只有在你导出、复制或解析时，扩展才可能联系：Europe PMC（EMBL-EBI），请求开放获取全文，只发送 PMCID 或 DOI；页面只有摘要时联系 Unpaywall 和 bioRxiv / medRxiv，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）；填了 Elsevier API Key 时，对 Elsevier 的文章联系 api.elsevier.com，发送 DOI 或 PII 和你的 Key。请求都不带 Cookie 和页面地址。打开弹窗不会发出请求。「快速解析 PDF」只在本页进行；「解析 PDF」只在你点击时，把 PDF（或 PDF 链接）和你的 Key 发给你选的服务，见「PDF 与 Key」。"
   },
   "btnClose": {
     "message": "关闭"
@@ -299,18 +266,6 @@
   "noticeJats_not_found": {
     "message": "Europe PMC 上没有这个 DOI 对应的全文。"
   },
-  "btnZip": {
-    "message": "下载 ZIP"
-  },
-  "btnZipTitle": {
-    "message": "把 article.md 和图片打包成一个 ZIP 下载"
-  },
-  "noticeZipAll": {
-    "message": "{total} 张图片都已打包，链接指向 images/。"
-  },
-  "noticeZipPartial": {
-    "message": "已打包 {packed}/{total} 张图片。其余 {failed} 张没能从 {hosts} 下载，article.md 里保留网络链接。"
-  },
   "fabButton": {
     "message": "导出为 Markdown（菜单）"
   },
@@ -318,10 +273,7 @@
     "message": "Journal to Markdown"
   },
   "fabDownload": {
-    "message": "下载 .md"
-  },
-  "fabZip": {
-    "message": "下载 ZIP（含图片）"
+    "message": "导出 Markdown"
   },
   "fabCopy": {
     "message": "复制 Markdown"
@@ -336,7 +288,7 @@
     "message": "失败"
   },
   "fabHidden": {
-    "message": "已隐藏按钮。可在「设置 › 输出」里重新打开。"
+    "message": "已隐藏按钮。可在「设置 › 页面与外观」里重新打开。"
   },
   "optShowFab": {
     "message": "在文章页显示 Markdown 按钮"
@@ -408,7 +360,7 @@
     "message": "{provider} 已解析 PDF：已保存 {filename}"
   },
   "pdfErr_AUTH_INVALID": {
-    "message": "{provider} 不接受这个 Key。请到「设置 › PDF 解析」检查。"
+    "message": "{provider} 不接受这个 Key。请到「设置 › PDF 与 Key」检查。"
   },
   "pdfErr_QUOTA_EXCEEDED": {
     "message": "{provider} 的额度已用完。请稍后再试，或在设置里换一个服务。"
@@ -438,7 +390,7 @@
     "message": "还有一个 PDF 正在解析，请等它完成。"
   },
   "pdfErr_reason_key_not_on_device": {
-    "message": "这台设备上没有 {provider} 的 Key。请在「设置 › PDF 解析」里填写。"
+    "message": "这台设备上没有 {provider} 的 Key。请在「设置 › PDF 与 Key」里填写。"
   },
   "pdfErr_reason_forbidden_empty": {
     "message": "{provider} 拒绝了请求。请重启浏览器后重试。"
@@ -533,9 +485,6 @@
   "optPdfNeedToken": {
     "message": "请先填写 Key。"
   },
-  "noticeZipNone": {
-    "message": "没能打包任何图片：从 {hosts} 下载失败。ZIP 里只有 article.md，{total} 张图片都保留网络链接。"
-  },
   "optSubtitle": {
     "message": "设置"
   },
@@ -581,68 +530,41 @@
   "mcpPillTitle": {
     "message": "Agent / MCP 桥接设置"
   },
-  "mcpStateConnected": {
-    "message": "MCP 桥接已连接（端口 {port}）"
-  },
-  "mcpStateConnecting": {
-    "message": "正在连接本机 MCP Server（端口 {port}）…"
-  },
-  "mcpStateError": {
-    "message": "MCP 桥接未连接 — 点击前往配置"
-  },
-  "mcpStateDisabled": {
-    "message": "MCP 桥接未启用 — 点击前往配置"
-  },
-  "optNavGeneral": {
-    "message": "常规与站点"
-  },
-  "optNavExport": {
-    "message": "导出与格式"
-  },
   "optNavPdf": {
-    "message": "PDF 与接口"
-  },
-  "optNavMcp": {
-    "message": "Agent / MCP"
+    "message": "PDF 与 Key"
   },
   "optNavAbout": {
-    "message": "关于与系列"
+    "message": "关于"
   },
   "optAutosaveNote": {
     "message": "改动自动保存"
   },
-  "optSubGeneral": {
-    "message": "配置界面语言、文章页悬浮按钮与支持的期刊站点开关。"
-  },
-  "optSubExport": {
-    "message": "自定义全文来源偏好、文件名模板，以及标准与 Obsidian 风格 YAML Front Matter。"
-  },
   "optSubPdf": {
-    "message": "按需配置第三方 PDF 版面解析服务与出版商全文接口密钥（仅保存在本机）。"
+    "message": "页面上没有全文时怎么处理。"
   },
   "optSubMcp": {
-    "message": "让 Claude Code、Cursor、Claude Desktop 等本机 AI Agent 通过当前浏览器权限读取或保存期刊论文。"
+    "message": "让 Claude Code、Cursor、Claude Desktop 等工具通过扩展读取期刊论文，或保存到指定目录。不用这类工具就不必开启。"
   },
   "optSubAbout": {
-    "message": "隐私说明、开源仓库与「to Markdown」同系列浏览器扩展。"
+    "message": "隐私说明、相关链接和同系列扩展。"
   },
   "optFrontMatterStyle": {
-    "message": "Front Matter 风格"
+    "message": "笔记属性"
   },
   "optFrontMatterStyleHelp": {
-    "message": "标准模式保持精简题录字段；Obsidian 模式额外写入 source、saved_at、YAML 列表 tags 与 aliases。"
+    "message": "写在文件开头。标准只有题录信息；「Obsidian 属性」再加上标签、别名和来源。"
   },
   "optFmStandard": {
     "message": "标准"
   },
   "optFmObsidian": {
-    "message": "Obsidian"
+    "message": "Obsidian 属性"
   },
   "optCustomTags": {
     "message": "自定义标签"
   },
   "optCustomTagsHelp": {
-    "message": "可选，用逗号分隔（如 genomics, reading），自动写入 YAML tags。"
+    "message": "可选，用逗号分隔，例如 reading, AI。"
   },
   "optFilenamePreviewTag": {
     "message": "预览"
@@ -654,7 +576,7 @@
     "message": "文件名模板最多 120 个字符"
   },
   "optMcpTitle": {
-    "message": "Agent / MCP 桥接"
+    "message": "连接本机 AI 工具（MCP）"
   },
   "optMcpEnabled": {
     "message": "启用本地 MCP 桥接"
@@ -672,13 +594,13 @@
     "message": "端口需在 1024–65535 之间，已重置为 17391"
   },
   "optMcpToken": {
-    "message": "Pairing Token"
+    "message": "配对密钥"
   },
   "optMcpTokenHelp": {
-    "message": "本机配对密钥，不跨设备同步。可直接粘贴 npx to-md-mcp init 生成的 Token；三款扩展填同一个，就能共用一份 MCP 配置。"
+    "message": "只存在这台电脑上，不会同步。第一个扩展粘贴 npx to-md-mcp init 给出的密钥；其他扩展在已连接的扩展里点「允许」就行，不用粘贴。"
   },
   "optMcpTokenErr": {
-    "message": "Token 需为 16–128 位字母、数字、- 或 _，已保留原 Token。"
+    "message": "密钥需为 16–128 位字母、数字、- 或 _，已保留原来的密钥。"
   },
   "optMcpCopy": {
     "message": "复制"
@@ -700,27 +622,6 @@
   },
   "optMcpCopied": {
     "message": "已复制"
-  },
-  "optMcpStateConnected": {
-    "message": "已连接到本机 MCP Server"
-  },
-  "optMcpStateConnectedDesc": {
-    "message": "ws://127.0.0.1:{port} · Agent 可随时调用"
-  },
-  "optMcpStateConnecting": {
-    "message": "正在连接本机 MCP Server…"
-  },
-  "optMcpStateError": {
-    "message": "未检测到本机 MCP Server"
-  },
-  "optMcpStateErrorDesc": {
-    "message": "请确认已运行 npx -y to-md-mcp（或 to-md-mcp daemon），且端口与 Token 一致。"
-  },
-  "optMcpStateDisabled": {
-    "message": "未启用本地桥接"
-  },
-  "optMcpStateDisabledDesc": {
-    "message": "仅在本机 127.0.0.1 通信 · 零额外浏览器权限"
   },
   "optTheme": {
     "message": "外观主题"
@@ -746,44 +647,11 @@
   "popupQuickBar": {
     "message": "快捷选项"
   },
-  "popupQuickImages": {
-    "message": "含图片"
-  },
-  "popupQuickObsidian": {
-    "message": "Obsidian"
-  },
   "popupQuickBibtex": {
-    "message": "复制 BibTeX"
+    "message": "BibTeX"
   },
   "popupQuickBibtexCopied": {
-    "message": "已复制 ✓"
-  },
-  "popupRecentTitle": {
-    "message": "最近导出"
-  },
-  "popupRecentClear": {
-    "message": "清空"
-  },
-  "btnSaveVault": {
-    "message": "直存知识库"
-  },
-  "btnSaveVaultTitle": {
-    "message": "通过本地桥接直接写入 {dir}（含未压缩图片）"
-  },
-  "statusVaultSaving": {
-    "message": "正在直存知识库…"
-  },
-  "statusVaultSaved": {
-    "message": "已直存知识库：{path}"
-  },
-  "statusVaultImages": {
-    "message": "已保存 {count} 张未压缩图片到 images/ 目录。"
-  },
-  "statusVaultFailed": {
-    "message": "直存知识库失败：{error}"
-  },
-  "optMcpVaultLabel": {
-    "message": "直存目录：{dir}"
+    "message": "已复制"
   },
   "optMcpVaultSubdir": {
     "message": "知识库子目录"
@@ -793,5 +661,58 @@
   },
   "optMcpVaultSubdirErr": {
     "message": "请填写不含 .. 的相对路径（最多 120 字符）"
-  }
+  },
+  "btnBack": {
+    "message": "返回"
+  },
+  "paywallTitle": {
+    "message": "这里只有摘要，还没有保存"
+  },
+  "paywallDesc": {
+    "message": "多半是没有访问权限。可以试试下面的办法，或连上校园网 / 机构 VPN 后刷新页面重试。"
+  },
+  "stepOpenArxiv": {
+    "message": "打开 arXiv 版本"
+  },
+  "stepOpenArxivDesc": {
+    "message": "免费，用 arXiv to Markdown 可以导出全文"
+  },
+  "stepOpenFree": {
+    "message": "打开免费版本"
+  },
+  "stepParseFree": {
+    "message": "解析免费版本的 PDF"
+  },
+  "stepFillKey": {
+    "message": "填 Elsevier API Key"
+  },
+  "stepFillKeyDesc": {
+    "message": "Key 可免费申请；在有订阅的机构网络里直接取全文"
+  },
+  "stepCheckKey": {
+    "message": "检查 Elsevier API Key"
+  },
+  "stepPdfFastDesc": {
+    "message": "你能打开这篇 PDF 时可用，不需要 Key"
+  },
+  "stepOpenPublisher": {
+    "message": "打开出版商页面"
+  },
+  "stepOpenPublisherDesc": {
+    "message": "有权限的话，在那里点扩展图标导出"
+  },
+  "popupQuickBibtexTitle": {"message": "复制这篇文章的 BibTeX 引用"},
+  "optNavSave": {"message": "保存", "description": "Settings: tab"},
+  "optNavFormat": {"message": "格式", "description": "Settings: tab"},
+  "optNavPage": {"message": "页面与外观", "description": "Settings: tab"},
+  "optNavAdvanced": {"message": "高级", "description": "Settings: tab"},
+  "optSubSave": {"message": "选好保存去处，以后一次点击就能把笔记和图片存进去。", "description": "Settings: tab description"},
+  "optSubFormat": {"message": "笔记里写什么。", "description": "Settings: tab description"},
+  "optSubPage": {"message": "界面语言、外观主题、文章页按钮和支持的站点。", "description": "Settings: tab description"},
+  "optSubAdvanced": {"message": "连接本机 AI 工具、全文来源和恢复默认设置。", "description": "Settings: tab description"},
+  "optLanguageHelp": {"message": "默认跟随浏览器。", "description": "Settings: language description"},
+  "optGuideLabel": {"message": "使用引导", "description": "Settings: opens the first-use guide"},
+  "optGuideDesc": {"message": "再看一遍怎样打开示例页、导出和选择保存去处。", "description": "Settings: first-use guide description"},
+  "optGuideOpen": {"message": "打开引导", "description": "Settings: button"},
+  "guideExample": {"message": "打开一篇开放获取的文章，用它试一次。换成任意受支持站点上的文章也行。", "description": "First-use guide: step 1"}
 }

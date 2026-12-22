@@ -10,7 +10,7 @@
 
 ### `chrome.storage.sync`
 
-Settings only: interface language, file name template, whether to include images, whether to prefer structured full text, whether to show the in-page Markdown button, and which supported sites are switched on. If you use browser account sync, your browser vendor syncs these through your account.
+Settings only: interface language, file name template, whether to save images locally, your Obsidian vault name and folder if you enter them, whether to prefer structured full text, whether to show the in-page Markdown button, and which supported sites are switched on. If you use browser account sync, your browser vendor syncs these through your account.
 
 ### `chrome.storage.local` (never synced)
 
@@ -18,13 +18,21 @@ Settings only: interface language, file name template, whether to include images
 - **PDF parsing settings**: which service you chose (PaddleOCR or MinerU) and **the keys you entered**. Keys are stored only in this browser profile and are sent only to the service they belong to.
 - **The last PDF parsing task**: service, article title and page address, state and progress, the job ID returned by the service, an error code if it failed, and the saved file name. It is overwritten by the next task.
 
+### Notes folder and exports
+
+**Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.
+
+**Export progress and results** (page address, title, saved file name, error code; never the article text) are kept on your device for the 20 most recent pages, so the popup can show them after it is reopened.
+
+**Recent exports**: the last 20 articles you exported, for the list in the popup. Each entry has only the title, whether it succeeded, the time, and the browser's download number so the file can be shown in its folder. It stays on your device.
+
 Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder.
 
 ## Network requests
 
 Nothing is requested when a page loads or when you open the popup. The in-page button only reads the extension's own settings.
 
-### When you export, copy or download a ZIP
+### When you export or copy
 
 | Where | When | What is sent |
 | --- | --- | --- |
@@ -35,8 +43,8 @@ Nothing is requested when a page loads or when you open the popup. The in-page b
 | `https://api.unpaywall.org/` (Unpaywall, OurResearch) | Only when the page shows just the abstract and "Look for a free version" is on (default) | The article's DOI and the extension's contact address (`Tendo33@users.noreply.github.com`, required by Unpaywall), to find legal free copies (PMC, preprints, institutional repositories) |
 | `https://api.biorxiv.org/`, `https://www.biorxiv.org/`, `https://www.medrxiv.org/` (Cold Spring Harbor Laboratory) | Same as above | The article's DOI, to find its bioRxiv / medRxiv preprint; then a request for that preprint's full-text XML |
 | `https://api.elsevier.com/` (Elsevier) | Only when you entered an Elsevier API key and an Elsevier article page (DOI `10.1016/…`, or a ScienceDirect PII) shows just the abstract | The DOI or PII and your key (in the `X-ELS-APIKey` header), without cookies. Elsevier decides from your network whether to return the full text |
-| The sites hosting the article's images | Only for "Download ZIP" with images included | Requests for the images shown on the page, without cookies. Images on hosts the extension has access to (the supported sites and the two image servers below) may be fetched by the extension's background page when the image server does not allow it otherwise |
-| `media.springernature.com`, PLOS's image storage (`corpus-prod.…r2.cloudflarestorage.com`), `oup.silverchair-cdn.com` | Only for "Download ZIP" on Springer / BMC / Nature / PLOS / Oxford Academic articles | Requests for the article's images, without cookies. Access to these hosts is granted when you install the extension; nothing is asked when you export. If an image still cannot be downloaded, the ZIP is saved anyway, that image keeps its web link in article.md, and a message names the host |
+| The sites hosting the article's images | Only when you save images locally | Requests for the images shown on the page, without cookies. Images on hosts the extension has access to (the supported sites and the two image servers below) may be fetched by the extension's background page when the image server does not allow it otherwise |
+| `media.springernature.com`, PLOS's image storage (`corpus-prod.…r2.cloudflarestorage.com`), `oup.silverchair-cdn.com` | Only when you save images locally from Springer / BMC / Nature / PLOS / Oxford Academic articles | Requests for the article's images, without cookies. Access to these hosts is granted when you install the extension; nothing is asked when you export. If an image still cannot be downloaded, the ZIP is saved anyway, that image keeps its web link in article.md, and a message names the host |
 
 Requests to Europe PMC carry no cookies and no page address. When Europe PMC cannot be reached, is slow, or has no open-access copy, the extension uses the page you are viewing instead. Turning off "Prefer structured full text" stops all Europe PMC requests except the PubMed full-text lookup for articles that show a PMCID. Requests to Unpaywall and bioRxiv / medRxiv carry no cookies and no page address; turn off "Look for a free version" to stop them. Links to free versions found this way are shown in the popup; the extension opens or parses them only when you click.
 
@@ -59,7 +67,7 @@ With MinerU, a PDF that needs a login or a subscription usually cannot be downlo
 
 ### Optional local Agent / MCP bridge (loopback only)
 
-If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bridge in Settings, the extension connects over WebSocket strictly to `ws://127.0.0.1:<port>` (default port `17391`) on your own machine so a local MCP server (either the repository's `mcp/server.js` or the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router) can receive exported Markdown or save articles directly into your local vault.
+If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bridge in Settings, the extension connects over WebSocket strictly to `ws://127.0.0.1:<port>` (default port `17391`) on your own machine so a local MCP server ([`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)) can receive exported Markdown or save articles directly into your local vault.
 
 - **Off by default**: no loopback connection is opened until you enable the bridge.
 - **Loopback only**: traffic never leaves `127.0.0.1` and uses no extra permissions.
@@ -89,8 +97,8 @@ If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bri
 | `https://api.unpaywall.org/*`, `https://api.biorxiv.org/*`, `https://www.biorxiv.org/*`, `https://www.medrxiv.org/*` | Look for a legal free version (Unpaywall; bioRxiv / medRxiv preprint and its full-text XML), only when you export a page that shows just the abstract |
 | `https://paddleocr.aistudio-app.com/*`, `https://*.bj.bcebos.com/*` | PDF parsing with PaddleOCR. Contacted only when you click "Parse PDF" with PaddleOCR selected and a key entered |
 | `https://mineru.net/*`, `https://cdn-mineru.openxlab.org.cn/*` | PDF parsing with MinerU. Contacted only when you click "Parse PDF" with MinerU selected and a key entered |
-| `https://media.springernature.com/*`, `https://oup.silverchair-cdn.com/*` | Download the images of Springer Link / BMC / Nature / Oxford Academic articles into the ZIP (these image servers do not allow web pages to download them). Contacted only for "Download ZIP" |
-| `https://corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com/*` | PLOS's image storage (every PLOS figure and formula image redirects to this one Cloudflare R2 bucket). Contacted only for "Download ZIP" on a PLOS article |
+| `https://media.springernature.com/*`, `https://oup.silverchair-cdn.com/*` | Download the images of Springer Link / BMC / Nature / Oxford Academic articles (these image servers do not allow web pages to download them). Contacted only when you save images |
+| `https://corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com/*` | PLOS's image storage (every PLOS figure and formula image redirects to this one Cloudflare R2 bucket). Contacted only when you save images from a PLOS article |
 | `declarativeNetRequestWithHostAccess` | Remove the `Origin` header on the extension's own requests to `paddleocr.aistudio-app.com` only. The rule is present from install, but no request goes to that domain unless you parse a PDF with PaddleOCR |
 
 All of these are granted when you install the extension, in both Chrome/Edge and Firefox. The extension declares no optional permissions and never asks for a permission while you use it.

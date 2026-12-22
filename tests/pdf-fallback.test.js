@@ -103,10 +103,10 @@ function setup({ settings = { provider: 'paddleocr', tokens: { paddleocr: 'tok' 
   const registry = { get: (id) => (id === p.id ? p : null) };
   const storage = memoryArea({ [PDF_SETTINGS_KEY]: settings });
   const saveDeliverable = jest.fn(async (result, base) => ({ id: 1, filename: `${base}.zip` }));
-  const downloadUrl = jest.fn(async () => 2);
+  const deliverZip = jest.fn(async (_url, filename) => ({ id: 2, filename }));
   const ensureRule = jest.fn(async () => {});
-  const runner = createPdfRunner({ registry, storage, saveDeliverable, downloadUrl, ensureRule, keepAlive: (fn) => fn(), sleep: async () => {}, now: () => 1000, getFilenameTemplate: async () => '{title} ({year})', downloadPdf });
-  return { runner, provider: p, storage, saveDeliverable, downloadUrl, ensureRule };
+  const runner = createPdfRunner({ registry, storage, saveDeliverable, deliverZip, ensureRule, keepAlive: (fn) => fn(), sleep: async () => {}, now: () => 1000, getFilenameTemplate: async () => '{title} ({year})', downloadPdf });
+  return { runner, provider: p, storage, saveDeliverable, deliverZip, ensureRule };
 }
 
 const REQ = { pdfUrl: `${NATURE}.pdf`, pageUrl: NATURE, meta: { title: 'AlphaFold', year: 2021, authors: [{ name: 'J' }] }, license: '' };
@@ -144,7 +144,7 @@ describe('PDF task runner', () => {
     const p = fakeProvider('mineru', { fetchResult: jest.fn(async () => ({ zipUrl: 'https://cdn-mineru.openxlab.org.cn/r.zip' })) });
     const s = setup({ provider: p, settings: { provider: 'mineru', tokens: { mineru: 'm' } } });
     await expect(s.runner.start({ ...REQ, pdfUrl: 'https://journals.plos.org/plosone/article/file?id=1', pageUrl: PLOS })).resolves.toEqual({ ok: true, state: 'done' });
-    expect(s.downloadUrl).toHaveBeenCalledWith({ url: 'https://cdn-mineru.openxlab.org.cn/r.zip', filename: 'AlphaFold (2021) (PDF).zip' });
+    expect(s.deliverZip).toHaveBeenCalledWith('https://cdn-mineru.openxlab.org.cn/r.zip', 'AlphaFold (2021) (PDF).zip');
     expect(s.ensureRule).toHaveBeenCalledWith('mineru');
   });
 

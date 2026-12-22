@@ -79,5 +79,5 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
     return result || { ok: false, error: 'unknown' };
   }
 
-  return { run };
+  return { run, send };
 }

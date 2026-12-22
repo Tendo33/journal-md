@@ -45,7 +45,7 @@
     "message": "Export Markdown"
   },
   "btnExportTitle": {
-    "message": "Download this article as a .md file"
+    "message": "Download this article to your browser’s download folder"
   },
   "btnCopy": {
     "message": "Copy Markdown"
@@ -113,12 +113,6 @@
   "noticeOpenPmcAccepted": {
     "message": "This page only shows the abstract; the full text comes from the author manuscript in PubMed Central and may differ from the published version."
   },
-  "openLink": {
-    "message": "{where} ({version}):"
-  },
-  "openLinkArxiv": {
-    "message": "arXiv preprint: export it with arXiv to Markdown"
-  },
   "openVersion_submittedVersion": {
     "message": "preprint"
   },
@@ -128,14 +122,8 @@
   "openVersion_publishedVersion": {
     "message": "published version"
   },
-  "openVersionsTitle": {
-    "message": "Free versions found:"
-  },
   "openLinkOpen": {
     "message": "Open"
-  },
-  "btnParseThisPdf": {
-    "message": "Parse this PDF"
   },
   "noticeAbstractOnly": {
     "message": "Abstract only: no open full text was found."
@@ -191,20 +179,11 @@
   "err_abstract_only": {
     "message": "This page only shows the abstract, so no file was created. Usually you don't have access to this article: reload it on your campus network or institutional VPN and try again."
   },
-  "abstractOnlyPublisher": {
-    "message": "Read the full text on the publisher's site:"
-  },
-  "abstractOnlyPdfReady": {
-    "message": "If you have access, use \"Quick PDF parse\" above to get the full text from the PDF."
-  },
-  "abstractOnlyElsevierKey": {
-    "message": "This is an Elsevier article: add an Elsevier API key in Settings to fetch the structured full text from your institution's network."
-  },
   "btnExportAbstract": {
-    "message": "Export abstract anyway"
+    "message": "Export the abstract only"
   },
   "abstractOnlyToastHint": {
-    "message": "If you only need the abstract, open the extension from the toolbar and choose \"Export abstract anyway\"."
+    "message": "Open the extension from the toolbar for free versions and other options, or to export only the abstract."
   },
   "err_content_unreachable": {
     "message": "Cannot read this tab. Reload the page and try again."
@@ -221,29 +200,17 @@
   "optTitle": {
     "message": "Journal to Markdown settings"
   },
-  "optWelcomeTitle": {
-    "message": "Thanks for installing"
-  },
-  "optWelcomeBody": {
-    "message": "Open an article on any site listed under Sites below, then click the M↓ button at the bottom right of the page, click the toolbar icon, press Alt+Shift+J, or right-click the page."
-  },
   "optSectionOutput": {
     "message": "Output"
   },
   "optFilename": {
-    "message": "File name template"
+    "message": "Filename template"
   },
   "optFilenameHelp": {
-    "message": "Variables: {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}"
+    "message": "You can use {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}. The default is title and year."
   },
   "optFilenamePreview": {
     "message": "Preview: {name}"
-  },
-  "optIncludeImages": {
-    "message": "Include figure images"
-  },
-  "optIncludeImagesHelp": {
-    "message": "When off, figures keep their captions only."
   },
   "optPreferJats": {
     "message": "Prefer structured full text"
@@ -261,7 +228,7 @@
     "message": "General"
   },
   "optLangAuto": {
-    "message": "Follow browser"
+    "message": "Browser"
   },
   "optLangEn": {
     "message": "English"
@@ -299,18 +266,6 @@
   "noticeJats_not_found": {
     "message": "Europe PMC has no full text for this DOI."
   },
-  "btnZip": {
-    "message": "Download ZIP"
-  },
-  "btnZipTitle": {
-    "message": "Download article.md and its images in one ZIP file"
-  },
-  "noticeZipAll": {
-    "message": "All {total} images are in the ZIP; links point to images/."
-  },
-  "noticeZipPartial": {
-    "message": "{packed} of {total} images are in the ZIP. The other {failed} could not be downloaded from {hosts}; they keep their web links in article.md."
-  },
   "fabButton": {
     "message": "Export as Markdown (menu)"
   },
@@ -318,10 +273,7 @@
     "message": "Journal to Markdown"
   },
   "fabDownload": {
-    "message": "Download .md"
-  },
-  "fabZip": {
-    "message": "Download ZIP (with images)"
+    "message": "Export Markdown"
   },
   "fabCopy": {
     "message": "Copy Markdown"
@@ -336,7 +288,7 @@
     "message": "Failed"
   },
   "fabHidden": {
-    "message": "The button is hidden. Turn it back on in Settings › Output."
+    "message": "The button is hidden. Turn it back on in Settings › Page & appearance."
   },
   "optShowFab": {
     "message": "Show the Markdown button on article pages"
@@ -408,7 +360,7 @@
     "message": "PDF parsed by {provider}: saved {filename}"
   },
   "pdfErr_AUTH_INVALID": {
-    "message": "{provider} rejected the key. Check it in Settings › PDF parsing."
+    "message": "{provider} rejected the key. Check it in Settings › PDF & keys."
   },
   "pdfErr_QUOTA_EXCEEDED": {
     "message": "The {provider} quota is used up. Try again later or choose another service in Settings."
@@ -438,7 +390,7 @@
     "message": "Another PDF is still being parsed. Wait for it to finish."
   },
   "pdfErr_reason_key_not_on_device": {
-    "message": "No {provider} API key on this device. Add it in Settings › PDF parsing."
+    "message": "No {provider} API key on this device. Add it in Settings › PDF & keys."
   },
   "pdfErr_reason_forbidden_empty": {
     "message": "{provider} refused the request. Restart the browser and try again."
@@ -533,9 +485,6 @@
   "optPdfNeedToken": {
     "message": "Enter a key first."
   },
-  "noticeZipNone": {
-    "message": "No images could be packed: downloading from {hosts} failed. The ZIP has article.md only, with web links to all {total} images."
-  },
   "optSubtitle": {
     "message": "Settings"
   },
@@ -567,7 +516,7 @@
     "message": "Couldn’t read this article"
   },
   "optLanguage": {
-    "message": "Language"
+    "message": "Interface language"
   },
   "optSitesPlanned": {
     "message": "Coming in a later version: {sites}."
@@ -581,68 +530,41 @@
   "mcpPillTitle": {
     "message": "Agent / MCP Bridge settings"
   },
-  "mcpStateConnected": {
-    "message": "MCP Bridge connected (port {port})"
-  },
-  "mcpStateConnecting": {
-    "message": "MCP Bridge connecting (port {port})…"
-  },
-  "mcpStateError": {
-    "message": "MCP Bridge disconnected — click to configure"
-  },
-  "mcpStateDisabled": {
-    "message": "MCP Bridge off — click to configure"
-  },
-  "optNavGeneral": {
-    "message": "General & Sites"
-  },
-  "optNavExport": {
-    "message": "Export & Format"
-  },
   "optNavPdf": {
-    "message": "PDF & APIs"
-  },
-  "optNavMcp": {
-    "message": "Agent / MCP"
+    "message": "PDF & keys"
   },
   "optNavAbout": {
-    "message": "About & Series"
+    "message": "About"
   },
   "optAutosaveNote": {
     "message": "Changes save automatically"
   },
-  "optSubGeneral": {
-    "message": "Configure display language, the floating article button, and enabled journal platforms."
-  },
-  "optSubExport": {
-    "message": "Customize full-text source priority, filename templates, and Standard vs Obsidian YAML Front Matter."
-  },
   "optSubPdf": {
-    "message": "Optional third-party PDF layout parsers and publisher full-text API keys stored locally on this device."
+    "message": "What to do when a page has no full text."
   },
   "optSubMcp": {
-    "message": "Let Claude Code, Cursor, or Claude Desktop read or save journal articles through your browser session."
+    "message": "Lets tools such as Claude Code, Cursor and Claude Desktop read journal articles through this extension, or save to a folder you chose. Leave it off if you don’t use such tools."
   },
   "optSubAbout": {
-    "message": "Privacy commitments, open-source repository, and sibling extensions in the \"to Markdown\" series."
+    "message": "Privacy, links and the sibling “to Markdown” extensions."
   },
   "optFrontMatterStyle": {
-    "message": "Front Matter style"
+    "message": "Note properties"
   },
   "optFrontMatterStyleHelp": {
-    "message": "Standard keeps compact academic metadata; Obsidian adds source, saved_at, YAML list tags, and aliases."
+    "message": "Written at the top of the file. Standard has the citation details; Obsidian properties adds tags, aliases and the source."
   },
   "optFmStandard": {
     "message": "Standard"
   },
   "optFmObsidian": {
-    "message": "Obsidian"
+    "message": "Obsidian properties"
   },
   "optCustomTags": {
     "message": "Custom tags"
   },
   "optCustomTagsHelp": {
-    "message": "Optional comma-separated tags (e.g. genomics, reading) appended to YAML tags."
+    "message": "Optional, separated by commas, for example reading, AI."
   },
   "optFilenamePreviewTag": {
     "message": "Preview"
@@ -654,7 +576,7 @@
     "message": "Filename template must be 120 characters or fewer"
   },
   "optMcpTitle": {
-    "message": "Agent / MCP Bridge"
+    "message": "Connect local AI tools (MCP)"
   },
   "optMcpEnabled": {
     "message": "Enable local MCP bridge"
@@ -672,13 +594,13 @@
     "message": "Port must be between 1024 and 65535; reset to 17391"
   },
   "optMcpToken": {
-    "message": "Pairing Token"
+    "message": "Pairing key"
   },
   "optMcpTokenHelp": {
-    "message": "Local pairing secret, never synced. Paste the token printed by npx to-md-mcp init; use the same token in all three extensions to share one MCP config."
+    "message": "Stored on this computer only, never synced. Paste the key from npx to-md-mcp init into the first extension; for the others, just select Allow in the one already connected."
   },
   "optMcpTokenErr": {
-    "message": "Token must be 16–128 letters, digits, - or _. Kept the previous token."
+    "message": "The key must be 16–128 letters, digits, - or _. Kept the previous one."
   },
   "optMcpCopy": {
     "message": "Copy"
@@ -700,27 +622,6 @@
   },
   "optMcpCopied": {
     "message": "Copied"
-  },
-  "optMcpStateConnected": {
-    "message": "Connected to local MCP Server"
-  },
-  "optMcpStateConnectedDesc": {
-    "message": "ws://127.0.0.1:{port} · Ready for local Agent tool calls"
-  },
-  "optMcpStateConnecting": {
-    "message": "Connecting to local MCP Server…"
-  },
-  "optMcpStateError": {
-    "message": "Local MCP Server not detected"
-  },
-  "optMcpStateErrorDesc": {
-    "message": "Make sure npx -y to-md-mcp (or to-md-mcp daemon) is running with a matching port and token."
-  },
-  "optMcpStateDisabled": {
-    "message": "Local bridge disabled"
-  },
-  "optMcpStateDisabledDesc": {
-    "message": "Loopback 127.0.0.1 only · Zero extra browser permissions"
   },
   "optTheme": {
     "message": "Appearance"
@@ -746,44 +647,11 @@
   "popupQuickBar": {
     "message": "Quick options"
   },
-  "popupQuickImages": {
-    "message": "Images"
-  },
-  "popupQuickObsidian": {
-    "message": "Obsidian"
-  },
   "popupQuickBibtex": {
-    "message": "Copy BibTeX"
+    "message": "BibTeX"
   },
   "popupQuickBibtexCopied": {
-    "message": "BibTeX ✓"
-  },
-  "popupRecentTitle": {
-    "message": "Recent exports"
-  },
-  "popupRecentClear": {
-    "message": "Clear"
-  },
-  "btnSaveVault": {
-    "message": "Save to Vault"
-  },
-  "btnSaveVaultTitle": {
-    "message": "Write Markdown & images directly to {dir} via local bridge"
-  },
-  "statusVaultSaving": {
-    "message": "Saving to Vault…"
-  },
-  "statusVaultSaved": {
-    "message": "Saved to Vault: {path}"
-  },
-  "statusVaultImages": {
-    "message": "Saved {count} uncompressed image(s) to images/."
-  },
-  "statusVaultFailed": {
-    "message": "Vault save failed: {error}"
-  },
-  "optMcpVaultLabel": {
-    "message": "Vault: {dir}"
+    "message": "Copied"
   },
   "optMcpVaultSubdir": {
     "message": "Vault subfolder"
@@ -793,5 +661,58 @@
   },
   "optMcpVaultSubdirErr": {
     "message": "Use a relative path without .. (max 120 chars)"
-  }
+  },
+  "btnBack": {
+    "message": "Back"
+  },
+  "paywallTitle": {
+    "message": "Only the abstract is here. Nothing saved yet"
+  },
+  "paywallDesc": {
+    "message": "You probably don’t have access. Try one of these, or reload the page on your campus network or VPN."
+  },
+  "stepOpenArxiv": {
+    "message": "Open the arXiv version"
+  },
+  "stepOpenArxivDesc": {
+    "message": "Free. Export the full text with arXiv to Markdown"
+  },
+  "stepOpenFree": {
+    "message": "Open the free version"
+  },
+  "stepParseFree": {
+    "message": "Parse the free version’s PDF"
+  },
+  "stepFillKey": {
+    "message": "Add an Elsevier API key"
+  },
+  "stepFillKeyDesc": {
+    "message": "The key is free. Gets the full text on a subscribing institution’s network"
+  },
+  "stepCheckKey": {
+    "message": "Check the Elsevier API key"
+  },
+  "stepPdfFastDesc": {
+    "message": "Works if you can open this PDF. No key needed"
+  },
+  "stepOpenPublisher": {
+    "message": "Open the publisher’s page"
+  },
+  "stepOpenPublisherDesc": {
+    "message": "If you have access, export from there"
+  },
+  "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"},
+  "optNavSave": {"message": "Saving", "description": "Settings: tab"},
+  "optNavFormat": {"message": "Format", "description": "Settings: tab"},
+  "optNavPage": {"message": "Page & appearance", "description": "Settings: tab"},
+  "optNavAdvanced": {"message": "Advanced", "description": "Settings: tab"},
+  "optSubSave": {"message": "Choose where notes go once; after that one click saves the note with its images.", "description": "Settings: tab description"},
+  "optSubFormat": {"message": "What goes into a note.", "description": "Settings: tab description"},
+  "optSubPage": {"message": "Interface language, appearance, the button on article pages and the supported sites.", "description": "Settings: tab description"},
+  "optSubAdvanced": {"message": "Local AI tools, the full-text source and restoring defaults.", "description": "Settings: tab description"},
+  "optLanguageHelp": {"message": "Follows the browser by default.", "description": "Settings: language description"},
+  "optGuideLabel": {"message": "Getting started", "description": "Settings: opens the first-use guide"},
+  "optGuideDesc": {"message": "See again how to open an example, export it and choose where notes go.", "description": "Settings: first-use guide description"},
+  "optGuideOpen": {"message": "Open guide", "description": "Settings: button"},
+  "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"}
 }

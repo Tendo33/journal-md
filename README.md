@@ -40,8 +40,9 @@
 - **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
 - **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「快速解析 PDF」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
-- **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。推荐使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），也支持单独运行 `node mcp/bin.js`（详见 [mcp/README.md](./mcp/README.md)），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
-- **ZIP 图片打包与保存后直达** — 下载 ZIP 包含 `article.md` + `images/` 并重写正文图片路径；自动由后台抓取 Springer / BMC / Nature（`media.springernature.com`）与 PLOS 的跨站受限图片。导出后弹窗提供「在文件夹中显示」，直接定位刚保存的文件。
+- **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
+- **直接存进笔记库** — 在设置里选一次笔记文件夹，之后点「保存到 …」就把 `.md` 和图片写进去，图片放在 `images/`。浏览器收回权限时，弹窗里点一下即可恢复。Firefox 等不支持直接写文件夹的浏览器可以填 Obsidian 库名，用「存入 Obsidian」新建笔记，图片改用 ZIP 下载。
+- **图片存到本地** — 图片和正文一起保存，直接下载时打成 ZIP（正文用论文标题命名）；Springer / BMC / Nature 与 PLOS 的跨站图片由后台抓取。下载后弹窗提供「在文件夹中显示」。
 - **v3 精炼工具界面、四入口与跨浏览器** — 双栏侧边栏设置工作台与弹窗 MCP 状态胶囊，配合右下角 **M↓ 悬浮按钮**、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面，浅色与深色模式均通过 WCAG AA 对比度校验。
 
 ### 支持的网站
@@ -79,12 +80,12 @@
 
 1. 打开支持网站上的一篇文章，例如 <https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/>。
 2. 点击页面右下角的 **M↓** 按钮选择「下载 .md」，或点击工具栏图标后选择「导出 Markdown」。
-3. 想把图片一并保存，选择「下载 ZIP」；想直接粘贴进 Obsidian、Zotero 或 AI 对话，选择「复制 Markdown」。
+3. 想把图片一并保存，打开「图片存到本地」；想直接粘贴进 Obsidian、Zotero 或 AI 对话，选择「复制 Markdown」。
 
 | 入口 | 说明 |
 | --- | --- |
-| **页面按钮** | 文章页右下角 **M↓**：下载 .md、下载 ZIP、复制；可在按钮菜单或设置里隐藏 |
-| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持导出、复制、下载 ZIP、快速解析 PDF；填好 Key 后显示云端「解析 PDF」 |
+| **页面按钮** | 文章页右下角 **M↓**：导出、复制；可在按钮菜单或设置里隐藏 |
+| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、快速解析 PDF；填好 Key 后显示云端「解析 PDF」 |
 | **快捷键** | 导出 `Alt+Shift+J`（macOS 为 `Option+Shift+J`）；复制默认不设，可在 `chrome://extensions/shortcuts` 指定 |
 | **右键菜单** | 「导出本页为 Markdown」「复制本页为 Markdown」 |
 
@@ -99,7 +100,7 @@
 
 <img src="docs/screenshots/page-entry.png" alt="文章页右下角的 M↓ 按钮和菜单" width="820" />
 
-<sub><strong>M↓ 页面按钮与菜单</strong> — 在文章页右下角直接下载 .md、打包含图 ZIP 或复制 Markdown</sub>
+<sub><strong>M↓ 页面按钮与菜单</strong> — 在文章页右下角直接导出或复制 Markdown</sub>
 
 <br />
 <br />
@@ -120,7 +121,7 @@
 
 <img src="docs/screenshots/settings.png" alt="设置页" width="760" />
 
-<sub><strong>设置页</strong> — 结构化全文策略、合法免费版本查找、BibTeX 附带与文件名模板实时预览</sub>
+<sub><strong>设置页</strong> — 选好笔记文件夹，之后一次点击就把正文和图片存进去</sub>
 
 </div>
 
@@ -147,7 +148,7 @@ flowchart LR
     H -->|免费 PDF 链接| I["本地 pdf.js 快速解析或按需 OCR"]
     G --> J{"输出形态"}
     J -->|.md| K["单个 Markdown 文件"]
-    J -->|ZIP| L["article.md + images/"]
+    J -->|ZIP| L["论文标题.md + images/"]
     J -->|复制| M["写入系统剪贴板"]
 
     classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
@@ -160,6 +161,14 @@ flowchart LR
 > **零服务器与按需请求**：加载页面或打开弹窗时不发任何外部请求。仅在触发导出时向 Europe PMC 查询开放获取全文（只发 PMCID 或 DOI，不带 Cookie 与页面地址）；仅摘要时按 DOI 查询 Unpaywall 与 bioRxiv / medRxiv；云端 PDF 解析仅在你填写 Key 并点击解析后发往所选单一服务。详见下方「隐私与权限」与 [PRIVACY.md](./PRIVACY.md)。
 
 ---
+
+### 从仓库内 `mcp/` 迁移
+
+仓库自带的 `mcp/bin.js` 已删除，能力全部由 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) 提供，不需要再克隆仓库：
+
+1. 把 AI 客户端配置里的 `"command": "node", "args": ["…/journal-md/mcp/bin.js"]` 换成 `"command": "npx", "args": ["-y", "to-md-mcp"]`。
+2. 原来的 `JOURNAL_MD_PORT` / `JOURNAL_MD_TOKEN` 环境变量继续有效，扩展里的密钥不用改。
+3. 工具名去掉了前缀：`journal_save_article` → `save_url`，`journal_read_article` → `read_url`，`journal_save_active_tab` → `save_active_tab`，`journal_batch_save` → `batch_save`，列表参数 `articles` 改叫 `urls`，`journal_convert_jats` → `convert_offline`（`xml` 改叫 `content`，并加 `format: "jats_xml"`），`journal_bridge_status` → `bridge_status`。
 
 ## 参考文档
 
@@ -195,7 +204,8 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | 设置项 | 说明 | 默认 |
 | --- | --- | --- |
 | 文件名模板 | 可用 `{title}` `{year}` `{journal}` `{firstAuthor}` `{doi}` `{pmid}` `{pmcid}` | `{title} ({year})` |
-| 包含图片 | 关闭后只保留图注 | 开启 |
+| 笔记文件夹 | 选一次后直接写入 `.md` 和图片 | 未选择 |
+| 图片存到本地 | 存文件夹时一起保存图片，下载时打成 ZIP；复制保留在线链接 | 存文件夹时开启，下载时关闭 |
 | 在文章页显示 Markdown 按钮 | 右下角 M↓ 按钮 | 开启 |
 | 优先使用结构化全文 | 先取 Europe PMC JATS（Frontiers 用自己的 XML），失败或超时用当前页面 | 开启 |
 | 只有摘要时查找免费版本 | 按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（只发 DOI） | 开启 |
@@ -204,7 +214,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | PDF 解析 | 选择 PaddleOCR（默认）或 MinerU，填写并测试 Key；Key 只存在本浏览器（`chrome.storage.local`） | PaddleOCR，未填 Key |
 | 站点 | 逐个关闭不想导出的站点 | 全部开启 |
 
-改动自动保存。
+改动自动保存。「恢复默认」只重置选项，不动各种 Key、笔记文件夹、Obsidian 库和导出记录。导出失败时可在弹窗里「复制诊断信息」，内容只有扩展版本、页面类型、错误码、路径和耗时。
 
 </details>
 

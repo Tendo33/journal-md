@@ -22,11 +22,11 @@
 
 **中文**
 
-> 一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，可连同图片打包下载。
+> 一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，图片可一起存到本地。
 
 **English**
 
-> Save the journal article you're reading as clean Markdown: math, tables, figure captions and references intact, images in a ZIP.
+> Save the journal article you're reading as clean Markdown: math, tables, figure captions and references intact, images saved too.
 
 ## 详细说明（中文）
 
@@ -40,16 +40,18 @@ PubMed Central、PubMed 以及多家主流出版商的开放获取文章页面�
 • 结构化全文优先：开放获取文章优先取出版方提供的结构化全文（JATS XML），取不到时转换当前页面。
 • 内容完整：标题、作者、摘要、章节、公式（$…$ / $$…$$）、表格、图注、参考文献脚注，数据可用性、基金、利益冲突各自成节。
 • 元数据：YAML 头信息包含标题、作者、期刊、年份、DOI、PMID、PMCID 和许可协议。
-• 下载 ZIP：article.md + images/，正文图片链接改成包内路径。
+• 直接存进笔记库：选一次笔记文件夹，之后点一下就写入 .md 和图片；也可以填 Obsidian 库名，一键新建笔记。
+• 图片存到本地：和正文一起保存；直接下载时打成 ZIP。
 • 文件名模板：按 {title} {year} {journal} {doi} 等变量命名。
 • PDF 解析（可选）：页面没有可用全文时，用你自己的 OCR 服务 Key 解析文章 PDF。
 • 四个入口：文章页右下角 M↓ 按钮、工具栏弹窗、右键菜单、快捷键 Alt+Shift+J。
+• 首次安装有引导：打开示例页、导出、选好保存去处。
 • 中英文界面，跟随系统浅色 / 深色。
 
 怎么用
 1. 打开支持网站上的一篇文章。
 2. 点右下角的 M↓ 按钮，或点工具栏图标后选「导出 Markdown」。
-3. 需要图片一起保存时选「下载 ZIP」。
+3. 需要图片一起保存时打开「图片存到本地」。
 
 隐私
 • 没有自己的服务器，不收集数据，没有统计或埋点。
@@ -78,16 +80,18 @@ What it does
 • Structured full text first: for open-access articles it uses the structured full text (JATS XML) made available by the publisher or archive, and converts the current page when that isn't available.
 • Complete content: title, authors, abstract, sections, math ($…$ / $$…$$), tables, figure captions and reference footnotes; data availability, funding and competing interests each get their own section.
 • Metadata: YAML front matter with title, authors, journal, year, DOI, PMID, PMCID and license.
-• Download as ZIP: article.md + images/, with image links rewritten to the bundled files.
+• Save straight into your notes: pick a folder once, then one click writes the .md file and its images there. Or enter your Obsidian vault name and create the note in one click.
+• Save images locally: images are kept with the note, or packed in a ZIP when you download.
 • Filename template: name files with {title}, {year}, {journal}, {doi} and more.
 • PDF parsing (optional): when the page has no usable full text, parse the article PDF with your own OCR service key.
 • Four ways in: the M↓ button on article pages, the toolbar popup, the right-click menu, and Alt+Shift+J.
+• A short first-use guide: open a sample page, export it, choose where notes go.
 • English and Chinese interface; follows your light or dark theme.
 
 How to use
 1. Open an article on a supported site.
 2. Click the M↓ button in the corner, or click the toolbar icon and choose Export Markdown.
-3. Choose Download ZIP to keep the images too.
+3. Turn on Save images locally to keep the images too.
 
 Privacy
 • No servers of our own, no data collection, no analytics.
@@ -106,14 +110,14 @@ Open source (MIT): github.com/Tendo33/journal-md
 
 ## 图片素材（中文，可直接上传）
 
-全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：无界面 Chromium 加载 `dist/`，截取弹窗、设置页和页面内元素，导出的 Markdown 来自真实导出结果。
+全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗和设置页；导出的 Markdown 来自真实导出结果。
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 一键把期刊论文全文存为 Markdown（PMC 文章页 + 弹窗） |
+| `docs/store/screenshot-1.png` | 1280×800 | 一键把期刊论文存进笔记库（PMC 文章页 + 弹窗） |
 | `docs/store/screenshot-2.png` | 1280×800 | 公式、表格、参考文献原样保留（导出的 Markdown） |
 | `docs/store/screenshot-3.png` | 1280×800 | 文章页右下角的 M↓ 按钮（菜单） |
-| `docs/store/screenshot-4.png` | 1280×800 | 文件名、站点、PDF 解析都能设置（设置页） |
+| `docs/store/screenshot-4.png` | 1280×800 | 保存去处，选一次就好（设置页） |
 | `docs/store/screenshot-5.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |

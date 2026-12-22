@@ -31,14 +31,14 @@ function httpsUrl(u) {
  * @param {object} deps
  * @param {{get:(id:string)=>object|null}} deps.registry
  * @param {object} deps.storage chrome.storage.local
- * @param {(opts:{url:string, filename:string})=>Promise<number>} deps.downloadUrl MinerU 原始 ZIP
+ * @param {(url:string, filename:string)=>Promise<{filename:string}>} deps.deliverZip MinerU 原始 ZIP；返回实际保存的位置
  * @param {(result:object, baseName:string)=>Promise<{id:number, filename:string}>} deps.saveDeliverable PaddleOCR 整理后的 ZIP
  * @param {(providerId:string)=>Promise<void>} [deps.ensureRule] PaddleOCR 提交前确认 DNR 规则（去 Origin 头）
  * @param {(state:'run'|'ok'|'err')=>void} [deps.badge]
  * @param {(url:string)=>Promise<{ok:boolean, blob?:Blob, reason?:string}>} [deps.downloadPdf] 用用户的网络和 Cookie 下载 PDF
  */
 export function createPdfRunner(deps) {
-  const { registry, storage, downloadUrl, saveDeliverable, ensureRule = async () => {}, downloadPdf = null, badge = () => {}, now = () => Date.now(), sleep = sleepReal, keepAlive = withKeepAlive, log = () => {}, getFilenameTemplate = async () => undefined } = deps;
+  const { registry, storage, deliverZip, saveDeliverable, ensureRule = async () => {}, downloadPdf = null, badge = () => {}, now = () => Date.now(), sleep = sleepReal, keepAlive = withKeepAlive, log = () => {}, getFilenameTemplate = async () => undefined } = deps;
   let running = null;
 
   async function write(patch) {
@@ -57,12 +57,11 @@ export function createPdfRunner(deps) {
   async function deliver(task, provider, fetched, settings) {
     const base = buildFilename(task.meta || {}, settings.filenameTemplate || '{title} ({year})').replace(/\.md$/, '');
     if (fetched.zipUrl) {
-      // MinerU：交付服务端原始 ZIP（full.md + images/），和 arxiv-md 默认行为一致
+      // MinerU：下载时交付服务端原始 ZIP（full.md + images/），和 arxiv-md 一致
       const url = httpsUrl(fetched.zipUrl);
       if (!url) throw new ParseError('PROVIDER_FAILED', { provider: provider.id, reason: 'bad result url' });
       const filename = `${base} (PDF).zip`;
-      await downloadUrl({ url, filename });
-      return filename;
+      return (await deliverZip(url, filename)).filename;
     }
     // PaddleOCR：没有正文就失败，不写空文件（pdf-parse-core AR-02）
     assertSavableMarkdown(fetched.markdown, { provider: provider.id });

@@ -1,4 +1,4 @@
-// 页内悬浮按钮（PRD §2.5）：文章页右下角「M↓」，点开是菜单：下载 .md、下载 ZIP、复制、隐藏按钮。
+// 页内悬浮按钮（PRD §2.5）：文章页右下角「M↓」，点开是菜单：保存、复制、隐藏按钮。
 // 外观和状态沿用 zhihu-md 悬浮球 / arxiv-md PDF 悬浮按钮：44px 圆形、M↓ 字形、导出中外圈转动、成功变勾、失败变叹号。
 // 放在 Shadow DOM 里，不受页面样式影响；键盘：Enter/空格/↓ 打开菜单，↑↓ Home End 移动，Esc 关闭并回到按钮。
 // 结果文字由页内 toast（role=status）播报，按钮本身只更新 aria-label 和 aria-busy，避免读屏念两遍。
@@ -13,7 +13,6 @@ export function fabLabels(lang) {
     button: t(lang, 'fabButton'),
     menu: t(lang, 'fabMenu'),
     download: t(lang, 'fabDownload'),
-    zip: t(lang, 'fabZip'),
     copy: t(lang, 'fabCopy'),
     hide: t(lang, 'fabHide'),
     run: t(lang, 'statusWorking').replace(/[….]+$/, ''),
@@ -130,8 +129,8 @@ const FACE = {
 
 /**
  * @param {Document} doc
- * @param {{ labels: Record<string,string>, onAction: (action:'download'|'zip'|'copy') => Promise<{ok:boolean}>, onHide: () => void }} opts
- *   labels: button / menu / download / zip / copy / hide / run / ok / err
+ * @param {{ labels: Record<string,string>, onAction: (action:'download'|'copy') => Promise<{ok:boolean}>, onHide: () => void }} opts
+ *   labels: button / menu / download / copy / hide / run / ok / err
  */
 export function mountFab(doc, { labels: initialLabels, onAction, onHide }) {
   let labels = { ...initialLabels };
@@ -163,7 +162,6 @@ export function mountFab(doc, { labels: initialLabels, onAction, onHide }) {
     return b;
   };
   addItem('download', labels.download);
-  addItem('zip', labels.zip);
   addItem('copy', labels.copy);
   const sep = doc.createElement('div');
   sep.className = 'sep';

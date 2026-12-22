@@ -64,10 +64,10 @@ export async function runFastPdf(req) {
   head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete.');
   const markdown = `${fm}\n\n${head.join('\n\n')}\n\n${r.markdown}\n`;
   const filename = buildFilename(meta, settings.filenameTemplate).replace(/\.md$/, ' (PDF).md');
-  const dl = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD, markdown, filename });
-  if (!dl || !dl.ok) return { ok: false, error: 'download_failed' };
+  const saved = await chrome.runtime.sendMessage({ type: MSG.SAVE_NOTE, markdown, filename });
+  if (!saved || !saved.ok) return { ok: false, error: (saved && saved.error) || 'download_failed', folder: saved && saved.folder };
   // downloadId 一路带回弹窗，快速解析保存后也能给「在文件夹中显示」
-  return { ok: true, filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn, downloadId: dl.id ?? null };
+  return { ok: true, filename: saved.filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn, downloadId: saved.downloadId ?? null };
 }
 
 if (!globalThis.__journalMdPdfFastLoaded) {

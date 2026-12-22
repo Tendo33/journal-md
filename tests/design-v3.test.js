@@ -65,15 +65,15 @@ describe('v3 design system: stylesheet wiring & layout structure', () => {
     expect(popCss).toContain('.mcp-pill[data-state="connected"]');
     expect(popCss).toContain('.mcp-pill[data-state="connecting"]');
     expect(popCss).toContain('.mcp-pill[data-state="error"]');
-    for (const id of ['settings', 'ctx', 'platform', 'ctx-title', 'export', 'copy', 'zip', 'pdf-row', 'pdf-fast', 'pdf', 'pdf-open', 'status', 'shortcut-kbd']) {
+    for (const id of ['settings', 'ctx', 'platform', 'ctx-title', 'export', 'copy', 'vault', 'pdf-row', 'pdf-fast', 'pdf', 'pdf-open', 'status', 'shortcut-kbd']) {
       expect(popHtml).toContain(`id="${id}"`);
     }
   });
 
-  test('options v3 implements 2-column Linear/Raycast sidebar workspace with 5 tabs and live previews', () => {
+  test('options v3 implements 2-column Linear/Raycast sidebar workspace with tabs and live previews', () => {
     expect(optHtml).toContain('class="opt-sidebar"');
     expect(optCss).toMatch(/grid-template-columns:\s*236px 1fr/);
-    for (const tab of ['general', 'export', 'pdf', 'mcp', 'about']) {
+    for (const tab of ['save', 'format', 'page', 'pdf', 'advanced', 'about']) {
       expect(optHtml).toContain(`data-tab="${tab}"`);
       expect(optHtml).toContain(`data-panel="${tab}"`);
     }
@@ -83,7 +83,7 @@ describe('v3 design system: stylesheet wiring & layout structure', () => {
     expect(optHtml).toContain('id="mcp-status-banner"');
     expect(optHtml).toContain('id="mcpVaultSubdir"');
     expect(optHtml).toContain('role="tabpanel"');
-    expect(optHtml).toContain('aria-controls="panel-mcp"');
+    expect(optHtml).toContain('aria-controls="panel-advanced"');
     expect(optHtml).toContain('value="17391"');
   });
 });

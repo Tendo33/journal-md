@@ -40,8 +40,9 @@
 - **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
 - **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
 - **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Quick PDF parse" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
-- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config) or run `node mcp/bin.js` standalone ([`mcp/README.md`](./mcp/README.md)).
-- **Image ZIP & Reveal in Folder** — Downloads `article.md` + `images/` with local image links, fetching cross-site restricted figures (`media.springernature.com` and PLOS storage) in the background. After saving, the popup offers one-click "Show in folder" to reveal the file immediately.
+- **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config).
+- **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
+- **Save images locally** — Images are kept with the note, or packed in a ZIP (the note is named after the article) when you download. Cross-site figures from Springer / BMC / Nature and PLOS are fetched in the background. After a download, the popup offers "Show in folder".
 - **Four Entry Points, Cross-Browser & Bilingual** — Accessible keyboard/screen-reader **M↓ button**, toolbar popup, right-click menu, and `Alt+Shift+J` shortcut. Works on Chrome 121+ and Firefox 140+ with English/Chinese UI and automatic dark mode.
 
 ### Supported Sites
@@ -79,12 +80,12 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 1. Open an article on a supported site, e.g. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/>.
 2. Click the **M↓** button at the bottom right and choose **Download .md**, or click the toolbar icon and choose **Export Markdown**.
-3. Choose **Download ZIP** to keep images locally, or **Copy Markdown** to paste into Obsidian, Zotero, or an AI assistant.
+3. Turn on **Images** to keep the images too, or choose **Copy Markdown** to paste into Obsidian, Zotero, or an AI assistant.
 
 | Entry point | What it does |
 | --- | --- |
-| **Page button** | **M↓** at the bottom right of article pages: Download .md, Download ZIP, Copy; hide from its menu or Settings |
-| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Export, Copy, Download ZIP, Quick PDF parse; cloud "Parse PDF" once a key is set |
+| **Page button** | **M↓** at the bottom right of article pages: Export, Copy; hide from its menu or Settings |
+| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Quick PDF parse; cloud "Parse PDF" once a key is set |
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |
 
@@ -99,7 +100,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 <img src="docs/screenshots/page-entry.png" alt="The M↓ button and its menu at the bottom right of an article page" width="820" />
 
-<sub><strong>M↓ page button &amp; menu</strong> — download .md, bundle an image ZIP, or copy Markdown straight from the article page</sub>
+<sub><strong>M↓ page button &amp; menu</strong> — export or copy Markdown straight from the article page</sub>
 
 <br />
 <br />
@@ -120,7 +121,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 <img src="docs/screenshots/settings.png" alt="Settings page" width="760" />
 
-<sub><strong>Settings page</strong> — structured full-text preference, legal free-version lookup, BibTeX append, and live filename template preview</sub>
+<sub><strong>Settings page</strong> — pick your notes folder once, then save notes and images in one click</sub>
 
 </div>
 
@@ -147,7 +148,7 @@ flowchart LR
     H -->|Free PDF Link| I["Local pdf.js Quick Parse or Optional OCR"]
     G --> J{"Output"}
     J -->|.md| K["Single Markdown File"]
-    J -->|ZIP| L["article.md + images/"]
+    J -->|ZIP| L["Article title.md + images/"]
     J -->|Copy| M["System Clipboard"]
 
     classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
@@ -160,6 +161,14 @@ flowchart LR
 > **Zero-server, on-demand requests**: Nothing is requested when a page loads or the popup opens. On export, the extension asks Europe PMC for open-access full text (sending only a PMCID or DOI—no cookies, no page URL), and queries Unpaywall / bioRxiv / medRxiv by DOI only on abstract-only pages. Cloud PDF parsing occurs only when you supply a key and click Parse. See Privacy & Permissions below and [PRIVACY.md](./PRIVACY.md).
 
 ---
+
+### Moving from the bundled `mcp/`
+
+`mcp/bin.js` is gone from this repository. [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) does everything it did, with no clone needed:
+
+1. In your AI client's config, replace `"command": "node", "args": ["…/journal-md/mcp/bin.js"]` with `"command": "npx", "args": ["-y", "to-md-mcp"]`.
+2. `JOURNAL_MD_PORT` and `JOURNAL_MD_TOKEN` still work, so the key in the extension stays as it is.
+3. Tools lost their prefix: `journal_save_article` → `save_url`, `journal_read_article` → `read_url`, `journal_save_active_tab` → `save_active_tab`, `journal_batch_save` → `batch_save` (the `articles` list is now `urls`), `journal_convert_jats` → `convert_offline` (`xml` is now `content`, with `format: "jats_xml"`), `journal_bridge_status` → `bridge_status`.
 
 ## Reference
 
@@ -195,7 +204,8 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Filename template | Use `{title}` `{year}` `{journal}` `{firstAuthor}` `{doi}` `{pmid}` `{pmcid}` | `{title} ({year})` |
-| Include images | When off, only figure captions are kept | On |
+| Notes folder | Pick it once; the `.md` and images are written there | Not set |
+| Save images locally | Save images with the note, or in a ZIP when downloading; copies keep online links | On for a folder, off for downloads |
 | Show the Markdown button on article pages | The M↓ button at the bottom right | On |
 | Prefer structured full text | Try Europe PMC JATS first (Frontiers: its own XML); fall back to the page on failure or timeout | On |
 | Look up free versions when abstract only | Query Unpaywall and bioRxiv / medRxiv by DOI (the DOI is the only thing sent) | On |
@@ -204,7 +214,7 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 | PDF parsing | Choose PaddleOCR (default) or MinerU, enter and test a key; keys stay in this browser (`chrome.storage.local`) | PaddleOCR, no key |
 | Sites | Turn off sites you don't want to export from | All on |
 
-Changes save automatically.
+Changes save automatically. "Restore defaults" resets options only; it keeps your keys, notes folder, Obsidian vault and export history. After a failed export, "Copy diagnostics" in the popup copies only the extension version, page type, error code, route and duration.
 
 </details>
 

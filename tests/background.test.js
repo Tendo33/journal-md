@@ -125,7 +125,7 @@ describe('background message router', () => {
     listeners.installed({ reason: 'install' });
     listeners.installed({ reason: 'update' });
     expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://self/options.html?welcome=1' });
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://self/welcome.html' });
   });
 });
 

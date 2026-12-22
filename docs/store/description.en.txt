@@ -7,16 +7,18 @@ What it does
 • Structured full text first: for open-access articles it uses the structured full text (JATS XML) made available by the publisher or archive, and converts the current page when that isn't available.
 • Complete content: title, authors, abstract, sections, math ($…$ / $$…$$), tables, figure captions and reference footnotes; data availability, funding and competing interests each get their own section.
 • Metadata: YAML front matter with title, authors, journal, year, DOI, PMID, PMCID and license.
-• Download as ZIP: article.md + images/, with image links rewritten to the bundled files.
+• Save straight into your notes: pick a folder once, then one click writes the .md file and its images there. Or enter your Obsidian vault name and create the note in one click.
+• Save images locally: images are kept with the note, or packed in a ZIP when you download.
 • Filename template: name files with {title}, {year}, {journal}, {doi} and more.
 • PDF parsing (optional): when the page has no usable full text, parse the article PDF with your own OCR service key.
 • Four ways in: the M↓ button on article pages, the toolbar popup, the right-click menu, and Alt+Shift+J.
+• A short first-use guide: open a sample page, export it, choose where notes go.
 • English and Chinese interface; follows your light or dark theme.
 
 How to use
 1. Open an article on a supported site.
 2. Click the M↓ button in the corner, or click the toolbar icon and choose Export Markdown.
-3. Choose Download ZIP to keep the images too.
+3. Turn on Save images locally to keep the images too.
 
 Privacy
 • No servers of our own, no data collection, no analytics.

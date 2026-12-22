@@ -1,7 +1,10 @@
 // 导出结果 → 用户可读的状态和提示（popup 和页内 toast 共用，保证说法一致，R19）。
 import { t } from '../../config/i18n';
+import { saveErrorText, saveText } from '../../utils/save-panel';
 
-export function errorText(lang, error, extra = {}) {
+export function errorText(lang, error, extra = {}, { onPage = false } = {}) {
+  const saving = saveErrorText(lang, error, extra.folder, { onPage });
+  if (saving) return `${saving[0]}${lang === 'zh' ? '。' : '. '}${saving[1]}`;
   const key = `err_${error || 'unknown'}`;
   const text = t(lang, key, { site: extra.siteName || '' });
   return text === key ? t(lang, 'err_unknown') : text;
@@ -15,11 +18,11 @@ export function openVersionText(lang, n) {
   return t(lang, n.version === 'acceptedVersion' ? 'noticeOpenPmcAccepted' : 'noticeOpenPmc');
 }
 
-/** 弹窗里列出的免费版本链接文字 */
-export function openLinkText(lang, l) {
-  const where = l.kind === 'arxiv' ? 'arXiv' : l.kind === 'preprint' ? (l.repository || 'bioRxiv') : (l.repository || hostOf(l.url));
+/** 免费版本的来源和版本，例如「Zenodo · 作者接收稿」 */
+export function freeVersionLabel(lang, l) {
+  const where = l.repository || (l.kind === 'preprint' ? 'bioRxiv' : hostOf(l.url));
   const version = t(lang, `openVersion_${l.version || 'unknown'}`);
-  return t(lang, l.kind === 'arxiv' ? 'openLinkArxiv' : 'openLink', { where, version: version.startsWith('openVersion_') ? '' : version });
+  return [where, version.startsWith('openVersion_') ? '' : version].filter(Boolean).join(' · ');
 }
 
 function hostOf(u) {
@@ -27,18 +30,13 @@ function hostOf(u) {
 }
 
 /** @returns {{status:string, notes:string[], route?:string}} */
-export function describeResult(result, lang, action) {
-  if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}), notes: [] };
+export function describeResult(result, lang, action, { onPage = false } = {}) {
+  if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}, { onPage }), notes: [] };
   let status = '';
   if (action === 'download' || result.saved) status = t(lang, 'statusSaved', { filename: result.filename });
   else if (action === 'copy' || result.copied) status = t(lang, 'statusCopied', { count: result.markdown.length.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en') });
   const notes = [];
-  if (result.zip && result.zip.total) {
-    const z = result.zip;
-    const hosts = (z.failedHosts || []).slice(0, 3).join(', ') || '?';
-    const key = z.packed === z.total ? 'noticeZipAll' : z.packed === 0 ? 'noticeZipNone' : 'noticeZipPartial';
-    notes.push(t(lang, key, { packed: z.packed, total: z.total, failed: z.total - z.packed, hosts }));
-  }
+  if (result.failedImages) notes.push(saveText(lang)('imagesFailed', { failed: result.failedImages }));
   for (const n of result.notices || []) {
     if (n.code === 'jats_fallback') {
       const reason = t(lang, `noticeJats_${n.reason}`);

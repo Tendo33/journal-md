@@ -5,7 +5,7 @@ import { inspectPage } from '@core/export/pipeline';
 import * as popupView from '@/ui/popup/popup-view';
 import * as hosts from '@core/zip-image-hosts';
 import { originNeededFor, PLOS_IMAGE_ORIGIN, SPRINGER_IMAGE_ORIGIN, OUP_IMAGE_ORIGIN, ZIP_IMAGE_ORIGINS } from '@core/zip-image-hosts';
-import { buildArticleZip } from '@/content/zip-export';
+import { collectArticleImages } from '@/content/article-images';
 import { describeResult } from '@/ui/shared/result-text';
 const manifest = require('../src/manifest.json');
 const { ALLOWED_HOST_PERMISSIONS, FORBIDDEN_HOST_PATTERNS } = require('../scripts/permission-allowlist');
@@ -77,16 +77,9 @@ describe('fix2c: nothing asks for a permission at use time', () => {
     expect(inspectPage(html('plos-pmed-0020124.html'), 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124').zipOrigins).toBeUndefined();
   });
 
-  test('no permission wording left in either locale', () => {
-    for (const loc of ['en', 'zh_CN']) {
-      const msgs = require(`../src/_locales/${loc}/messages.json`);
-      expect(msgs.noticeZipNeedsPermission).toBeUndefined();
-      expect(msgs.noticeZipPartial.message + msgs.noticeZipNone.message).not.toMatch(/permission|does not let extensions|授权|不允许扩展/);
-    }
-  });
 });
 
-describe('ZIP: background fetch succeeds or fails, ZIP is always built', () => {
+describe('images: background fetch succeeds or fails, the note is always saved', () => {
   const result = {
     markdown: '![F1](images/01-a.jpg)\n\n![F2](images/02-b.jpg)\n\n![F3](images/03-c.jpg)',
     assets: [
@@ -97,26 +90,22 @@ describe('ZIP: background fetch succeeds or fails, ZIP is always built', () => {
   };
   const inPage = async (u) => (u.includes('iiif') ? new Uint8Array([3]) : null); // 两个 CDN 都没有 CORS
 
-  test('background fetch works (host permission granted at install) → everything packed, no notice about permissions', async () => {
+  test('background fetch works (host permission granted at install) → every image saved', async () => {
     const send = jest.fn(async () => ({ ok: true, base64: 'AQ==' }));
-    const z = await buildArticleZip(result, { fetchInPage: inPage, sendMessage: send });
+    const z = await collectArticleImages(result, { fetchInPage: inPage, sendMessage: send });
     expect(z).toMatchObject({ packed: 3, total: 3, failedHosts: [] });
     expect(z.needsPermission).toBeUndefined();
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://media.springernature.com/lw685/b.jpg' }));
-    const notes = describeResult({ ok: true, saved: true, filename: 'a.zip', markdown: '', zip: z }, 'en', 'zip').notes;
-    expect(notes).toEqual(['All 3 images are in the ZIP; links point to images/.']);
   });
 
-  test('background fetch fails: ZIP still built, remote links kept, neutral notice naming the hosts', async () => {
-    const z = await buildArticleZip(result, { fetchInPage: inPage, sendMessage: async () => ({ ok: false, error: 'network' }) });
+  test('background fetch fails: remote links kept, one neutral notice', async () => {
+    const z = await collectArticleImages(result, { fetchInPage: inPage, sendMessage: async () => ({ ok: false, error: 'network' }) });
     expect(z).toMatchObject({ packed: 1, total: 3, failedHosts: ['journals.plos.org', 'media.springernature.com'] });
-    expect(z.bytes.length).toBeGreaterThan(0);
-    const files = new TextDecoder().decode(z.bytes);
+    const files = z.markdown;
     expect(files).toContain('![F1](https://journals.plos.org/plosone/article/figure/image?size=large&id=g001)');
     expect(files).toContain('![F2](https://media.springernature.com/lw685/b.jpg)');
     expect(files).toContain('![F3](images/03-c.jpg)');
-    const r = { ok: true, saved: true, filename: 'a.zip', markdown: '', zip: z };
-    expect(describeResult(r, 'en', 'zip').notes).toEqual(['1 of 3 images are in the ZIP. The other 2 could not be downloaded from journals.plos.org, media.springernature.com; they keep their web links in article.md.']);
-    expect(describeResult(r, 'zh', 'zip').notes).toEqual(['已打包 1/3 张图片。其余 2 张没能从 journals.plos.org, media.springernature.com 下载，article.md 里保留网络链接。']);
+    const r = { ok: true, saved: true, filename: 'a.zip', images: 1, failedImages: 2 };
+    expect(describeResult(r, 'zh', 'download').notes).toEqual(['2 张图片未能下载，已保留在线链接']);
   });
 });

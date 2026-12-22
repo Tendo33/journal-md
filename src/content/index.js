@@ -7,7 +7,8 @@ import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
 import { describeResult } from '../ui/shared/result-text';
 import { showToast } from './toast';
-import { buildArticleZip, collectArticleImages, base64FromBytes, zipFilename } from './zip-export';
+import { collectArticleImages } from './article-images';
+import { base64FromBytes } from '../utils/base64';
 import { mountFab, fabBottom, fabLabels } from './fab';
 import { detectSite } from '../core/sites/registry';
 import { saveSettings, SETTINGS_KEY } from '../config/settings';
@@ -86,51 +87,32 @@ export function waitForDomSettled(doc, { quietMs = 400, maxMs = 3000 } = {}) {
 // abstract_only 也重试：单页应用可能先渲染摘要、正文稍后才出来
 const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
-async function exportOnce(settings, action, allowAbstract, wantImages = false) {
-  const format = action === ACTIONS.ZIP || wantImages ? 'zip' : 'md';
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, findOpenVersion, fetchElsevier }, format, allowAbstract });
+async function exportOnce(settings, allowAbstract, wantImages = false) {
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
-async function deliver(result, action, wantImages = false) {
-  if (result.ok && action === ACTIONS.ZIP) {
-    let zip = null;
-    try {
-      zip = await buildArticleZip(result);
-    } catch (e) {
-      console.error('[journal-md] zip failed', e);
-    }
-    const filename = zipFilename(result.filename);
-    const dl = zip ? await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_ZIP, base64: base64FromBytes(zip.bytes), filename }) : null;
-    if (!dl || !dl.ok) return { ...result, ok: false, error: 'download_failed' };
-    // markdown 换成 ZIP 里那份（下载失败的图片已换回原网址），供调用方复制
-    return { ...result, saved: true, filename, downloadId: dl.id ?? null, zip: { packed: zip.packed, total: zip.total, failedHosts: zip.failedHosts } };
+async function withImages(result) {
+  const report = (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, done, total })).catch(() => {}); };
+  const { markdown, collected, packed, total, failed } = await collectArticleImages(result, { onProgress: report });
+  return {
+    ...result,
+    markdown,
+    images: collected.map((item) => ({ filename: item.path.replace(/^images\//, ''), base64: base64FromBytes(item.bytes) })),
+    keptImages: packed,
+    failedImages: failed.length,
+    totalImages: total,
+  };
+}
+
+/** 取本页的 Markdown（和图片）；保存由后台做 */
+async function convertPage(settings, allowAbstract, wantImages) {
+  let result = await exportOnce(settings, allowAbstract, wantImages);
+  if (!result.ok && RETRY_ERRORS.includes(result.error)) {
+    await waitForDomSettled(document);
+    result = await exportOnce(settings, allowAbstract, wantImages);
   }
-  if (result.ok && action === ACTIONS.NONE && wantImages && Array.isArray(result.assets) && result.assets.length > 0) {
-    try {
-      const { markdown, collected, packed, total, failed } = await collectArticleImages(result);
-      return {
-        ...result,
-        markdown,
-        images: collected.map((item) => ({
-          filename: item.path.replace(/^images\//, ''),
-          base64: base64FromBytes(item.bytes),
-        })),
-        keptImages: packed,
-        failedImages: failed.length,
-        totalImages: total,
-      };
-    } catch (e) {
-      console.error('[journal-md] collect images failed', e);
-    }
-  }
-  if (result.ok && action === ACTIONS.DOWNLOAD) {
-    const dl = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD, markdown: result.markdown, filename: result.filename });
-    return !dl || !dl.ok ? { ...result, ok: false, error: 'download_failed' } : { ...result, saved: true, downloadId: dl.id ?? null };
-  }
-  if (result.ok && action === ACTIONS.COPY) {
-    const copied = await writeClipboard(result.markdown);
-    return copied ? { ...result, copied: true } : { ...result, ok: false, error: 'clipboard_failed' };
-  }
+  if (result.ok && wantImages && (result.assets || []).length) result = await withImages(result);
+  delete result.assets;
   return result;
 }
 
@@ -143,22 +125,24 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
     const settings = options && typeof options === 'object' ? { ...stored, ...options } : stored;
     lang = resolveLanguage(settings.language);
     if (withToast) showToast(t(lang, 'statusWorking'), 'working', { lang, beside: fabBottom(document) });
-    result = await exportOnce(settings, action, allowAbstract, downloadImages);
-    if (!result.ok && RETRY_ERRORS.includes(result.error)) {
-      await waitForDomSettled(document);
-      result = await exportOnce(settings, action, allowAbstract, downloadImages);
+    if (action === ACTIONS.DOWNLOAD) {
+      // 悬浮按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
+      result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, allowAbstract }) || { ok: false, error: 'unknown' };
+    } else {
+      result = await convertPage(settings, allowAbstract, downloadImages);
+      if (result.ok && action === ACTIONS.COPY) {
+        result = await writeClipboard(result.markdown) ? { ...result, copied: true } : { ...result, ok: false, error: 'clipboard_failed' };
+      }
     }
-    result = await deliver(result, action, downloadImages);
   } catch (e) {
     console.error('[journal-md] export failed', e);
-    result = { ok: false, error: result && result.ok ? 'download_failed' : 'unknown' };
+    result = { ok: false, error: 'unknown' };
   }
   if (withToast) {
-    const text = describeResult(result, lang, action);
+    const text = describeResult(result, lang, action, { onPage: true });
     if (result.error === 'abstract_only') text.notes.push(t(lang, 'abstractOnlyToastHint'));
     showToast([text.status, ...text.notes].filter(Boolean).join(' '), result.ok ? 'success' : 'error', { lang, beside: fabBottom(document) });
   }
-  delete result.assets;
   return result;
 }
 

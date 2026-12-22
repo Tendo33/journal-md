@@ -1,29 +1,16 @@
-// ZIP 导出：article.md + images/（链接改成包内路径，思路同 arxiv-md 的 ZIP 输出）。
+// 取文中图片，和 Markdown 一起存到本地（链接改成 images/ 下的相对路径，见 core/export/zip-plan.js）。
 // 图片先在页面里按 CORS 请求；被 CORS 拦下、而图片在本扩展 host_permissions 里的站点上时（含 PLOS 图片存储、
 // media.springernature.com 这两个不给 CORS 头的 CDN，安装时授予），再请后台代取。使用时不申请任何权限。
-// 两条路都拿不到的图片（网络错误、CDN 拒绝、超时）照样生成 ZIP：保留原网址，并在结果里说明。
-import { createZip } from '@pdf-core/output/zip.js';
+// 两条路都拿不到的图片（网络错误、CDN 拒绝、超时）照样保存：保留原网址，并在结果里说明。
 import { restoreRemoteImages } from '../core/export/zip-plan';
 import { MSG } from '../utils/messages';
+import { bytesFromBase64 } from '../utils/base64';
 
 export const IMAGE_TIMEOUT_MS = 15000;
 export const IMAGE_BATCH_TIMEOUT_MS = 45000;
 export const MAX_IMAGE_BYTES = 20 * 1000 * 1000;
 // 消息通道有大小上限（Chrome 64 MiB，base64 再大 1/3）：总量超过就不再打包后面的图
 export const MAX_ZIP_BYTES = 40 * 1000 * 1000;
-
-export function base64FromBytes(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-export function bytesFromBase64(b64) {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
-  return out;
-}
 
 /** 页面里直接取（CORS）；不是图片（如 PMC 的防爬验证页）就算失败 */
 export async function fetchImageInPage(url, { fetchImpl = globalThis.fetch, timeoutMs = IMAGE_TIMEOUT_MS } = {}) {
@@ -53,13 +40,14 @@ async function fetchImageViaBackground(url, sendMessage) {
 
 /**
  * Collect article image assets as raw Uint8Array entries and restore remote URLs for any failed images.
- * Shared by ZIP export and the local MCP bridge (uncompressed image writing).
+ * Used by every save that comes with images, and by the local MCP bridge.
  */
 export async function collectArticleImages(result, {
   fetchInPage = fetchImageInPage,
   sendMessage = (m) => chrome.runtime.sendMessage(m),
   concurrency = 4,
   batchTimeoutMs = IMAGE_BATCH_TIMEOUT_MS,
+  onProgress = () => {},
 } = {}) {
   const assets = result.assets || [];
   const files = new Array(assets.length).fill(null);
@@ -67,6 +55,7 @@ export async function collectArticleImages(result, {
   const batchDeadline = Date.now() + batchTimeoutMs;
   let total = 0;
   let next = 0;
+  let done = 0;
   async function fetchOnce(u) {
     if (urlCache.has(u)) return urlCache.get(u);
     const p = (async () => {
@@ -96,6 +85,7 @@ export async function collectArticleImages(result, {
         total += bytes.length;
         files[i] = bytes;
       }
+      onProgress(++done, assets.length);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, assets.length) }, worker));
@@ -107,19 +97,4 @@ export async function collectArticleImages(result, {
   });
   const failedHosts = [...new Set(failed.map((a) => { try { return new URL(a.url).hostname; } catch (_) { return ''; } }).filter(Boolean))];
   return { markdown, collected, packed: assets.length - failed.length, total: assets.length, failed, failedHosts };
-}
-
-/**
- * @param {{markdown:string, assets:{url:string,path:string}[]}} result exportArticle(format:'zip') 的结果
- * @returns {Promise<{bytes:Uint8Array, packed:number, total:number, failed:{url:string,path:string}[]}>}
- */
-export async function buildArticleZip(result, opts = {}) {
-  const { markdown, collected, packed, total, failed, failedHosts } = await collectArticleImages(result, opts);
-  const entries = [{ name: 'article.md', data: markdown }];
-  collected.forEach((item) => { entries.push({ name: item.path, data: item.bytes }); });
-  return { bytes: createZip(entries), packed, total, failed, failedHosts };
-}
-
-export function zipFilename(mdFilename) {
-  return String(mdFilename || 'article.md').replace(/\.md$/i, '') + '.zip';
 }
