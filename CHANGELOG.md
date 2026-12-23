@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- **Look before you save**: "Preview & pick" in the popup opens the whole article on one page, with formulas, tables and images. Untick the sections you don't need, or select "Main text only" to leave out references and appendices; the token count updates as you go. Copy, download or save just that selection. Citations whose entry was left out become plain `[12]` instead of broken footnotes.
+
 ### Improved
 - **No more long waits on Europe PMC**: When the page already shows the whole article, including its tables, an export waits at most 3 seconds for Europe PMC and then uses the page. Before, a slow or failing Europe PMC could hold an export for up to 16 seconds. Pages that only link to their tables still wait for the full version.
 

@@ -10,7 +10,7 @@ export const MSG = Object.freeze({
   ELSEVIER_TEST: 'JMD_ELSEVIER_TEST', // options → background：测试 Elsevier API Key（只取题录）
   EXPORT_PAGE: 'JMD_EXPORT_PAGE', // popup / content → background：导出一页并保存（笔记文件夹 / 知识库 / 下载）
   EXPORT_PROGRESS: 'JMD_EXPORT_PROGRESS', // content → background：图片下载进度
-  SAVE_NOTE: 'JMD_SAVE_NOTE', // pdf-fast.js → background：保存已经转换好的 Markdown
+  SAVE_NOTE: 'JMD_SAVE_NOTE', // pdf-fast.js / 预览页 → background：保存已经转换好的 Markdown
   PDF_START: 'JMD_PDF_START', // popup → background：开始 PDF 解析（带本次的 OA 确认）
   PDF_FAST: 'JMD_PDF_FAST', // popup → 注入的 pdf-fast.js：在文章页里用 pdf.js 读 PDF 文字层（不经过第三方）
   PDF_TEST: 'JMD_PDF_TEST', // options → background：测试后端 Token（不提交任务）
