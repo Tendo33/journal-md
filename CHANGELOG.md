@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
 ### Added
 - **Save straight into your notes folder**: Pick a folder once in Settings. The popup, page button, shortcut and right-click menu then write the `.md` file and its images there, and PDF parsing results go there too. If the browser withdraws access, one click in the popup restores it. A failed write says why and never turns into a download.
 - **Save to Obsidian**: Where a browser can't write to a folder, enter your vault name to create the note in one click.
