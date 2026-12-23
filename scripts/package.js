@@ -21,7 +21,9 @@ function zipDir(srcDir, zipPath) {
     output.on('close', () => resolve(archive.pointer()));
     archive.on('error', reject);
     archive.pipe(output);
-    archive.directory(srcDir, false);
+    archive.directory(srcDir, false, (entry) => (
+      /(?:^|[\\/])(?:\.DS_Store|Thumbs\.db)$/.test(entry.name) ? false : entry
+    ));
     archive.finalize();
   });
 }

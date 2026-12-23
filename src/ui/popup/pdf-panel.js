@@ -82,6 +82,7 @@ export function createPopupPdfPanel({ $, show, getLang, getTab, getPageInfo, set
 
   /** pdfUrl：别处免费版本的 PDF（默认解析本页的 PDF） */
   async function startPdf(pdfUrl) {
+    if ($('pdf').getAttribute('aria-disabled') === 'true') return;
     const tab = getTab();
     const pageInfo = getPageInfo();
     const pdf = typeof pdfUrl === 'string' ? { url: pdfUrl, license: '' } : pageInfo.pdf;

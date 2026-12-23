@@ -124,6 +124,7 @@ function verifyNoSourceMapsOrKeys(dist) {
   })(dist);
   for (const f of all) {
     const rel = path.relative(dist, f);
+    if (/(?:^|[\\/])(?:\.DS_Store|Thumbs\.db)$/.test(rel)) errors.push(`OS metadata file shipped: ${rel}`);
     if (/\.map$/.test(f)) errors.push(`source map shipped: ${rel}`);
     if (/\.(js|css)$/.test(f) && /[#@]\s*sourceMappingURL=/.test(fs.readFileSync(f, 'utf8'))) {
       errors.push(`sourceMappingURL comment shipped: ${rel}`);

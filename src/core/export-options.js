@@ -36,13 +36,13 @@ export function normalizeExportSettings(raw) {
   if (r.sites && typeof r.sites === 'object') {
     for (const id of SUPPORTED_SITE_IDS) if (typeof r.sites[id] === 'boolean') sites[id] = r.sites[id];
   }
-  const tpl = typeof r.filenameTemplate === 'string' ? r.filenameTemplate.trim().slice(0, 200) : '';
+  const { template: filenameTemplate } = normalizeFilenameTemplate(r.filenameTemplate);
   const fmStyle = r.frontMatterStyle === 'obsidian' ? 'obsidian' : DEFAULT_EXPORT_SETTINGS.frontMatterStyle;
   const customTags = typeof r.customTags === 'string' ? r.customTags.trim().slice(0, 200) : DEFAULT_EXPORT_SETTINGS.customTags;
   // 以前关过「包含图片」的人不想要图片，新开关保持关着；打开它会同时恢复 includeImages
   const saveImages = typeof r.saveImages === 'boolean' ? r.saveImages : r.includeImages === false ? false : null;
   return {
-    filenameTemplate: tpl || DEFAULT_EXPORT_SETTINGS.filenameTemplate,
+    filenameTemplate,
     frontMatterStyle: fmStyle,
     customTags,
     appendBibtex: typeof r.appendBibtex === 'boolean' ? r.appendBibtex : DEFAULT_EXPORT_SETTINGS.appendBibtex,
