@@ -9,7 +9,7 @@ import { MSG, ACTIONS } from '../utils/messages';
 import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
 import { wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
-import { jobResult } from '../ui/shared/job-result';
+import { jobResult } from '../utils/job-result';
 import { titleFromFilename } from '../utils/recent-exports';
 import { base64FromBytes, bytesFromBase64 } from '../utils/base64';
 

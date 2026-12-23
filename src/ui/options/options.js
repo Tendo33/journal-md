@@ -9,17 +9,9 @@ import {
   normalizeFrontMatterStyle,
   renderFilename,
 } from '../../core/export-options';
-import {
-  MCP_STORAGE_DEFAULTS,
-  buildUnifiedMcpClientConfig,
-  normalizeMcpPort,
-  normalizeMcpToken,
-  resolveMcpTokenInput,
-  normalizeVaultSubdir,
-} from '../../utils/mcp-protocol';
-import { createMcpPanel, mcpStatusText } from '../../utils/mcp-panel';
+import { createMcpSettingsController } from '../../utils/mcp-panel';
 import { createSavePanel } from '../../utils/save-panel';
-import { createResetCard, createSettingsTabs } from '../../utils/settings-page';
+import { createResetCard, createSettingsTabs, initSegmentedIndicators } from '../../utils/settings-page';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -188,108 +180,24 @@ async function onPdfTest() {
 }
 
 // ---- Local MCP Bridge (stored in chrome.storage.local, never synced across devices) ----
-function updateMcpConfigPreview() {
-  const codeEl = $('mcp-config-json');
-  if (!codeEl) return;
-  const port = normalizeMcpPort($('mcpPort') && $('mcpPort').value).port;
-  const { token } = normalizeMcpToken($('mcpToken') && $('mcpToken').value);
-  codeEl.textContent = buildUnifiedMcpClientConfig({ port, token });
-}
-
-function renderMcpStatus(status) {
-  const st = (status && status.state) || 'disabled';
-  const { title, desc } = mcpStatusText(status, lang);
-  $('mcp-status-banner').dataset.state = st;
-  $('sidebar-mcp-dot').dataset.state = st;
-  $('mcp-status-title').textContent = title;
-  $('mcp-status-desc').textContent = desc;
-  // 服务已经配好、只差配对时，再复制一份配置只会把密钥弄乱
-  const code = status && status.errorCode;
-  const unpaired = code === 'token_mismatch' || code === 'token_missing';
-  $('mcp-config-card').classList.toggle('hidden', unpaired);
-  $('mcp-regen-token').classList.toggle('hidden', unpaired || st === 'connected');
-}
-
-const mcpPanel = createMcpPanel({
-  root: () => $('mcp-pairing'),
+const mcpPanel = createMcpSettingsController({
+  doc: document,
   lang: () => lang,
   send: (action, extra) => Promise.resolve(chrome.runtime.sendMessage({ action, ...extra })),
-  onStatus: renderMcpStatus,
-  onPaired: () => restoreMcpOptions(),
-  focusToken: () => { $('mcpToken').focus(); $('mcpToken').select(); },
-  isVisible: () => !document.hidden && $('panel-advanced').classList.contains('is-active'),
+  messages: () => ({
+    portErr: t(lang, 'optMcpPortErr'),
+    subdirErr: t(lang, 'optMcpVaultSubdirErr'),
+    tokenErr: t(lang, 'optMcpTokenErr'),
+  }),
+  onSaved: () => announceSaved(),
+  onSaveFailed: (error) => {
+    console.warn('[Journal-MD] MCP settings save failed:', error);
+    announceSaved(t(lang, 'err_unknown'));
+  },
+  onCopied: () => announceSaved(t(lang, 'optMcpCopied')),
+  onCopyFailed: () => announceSaved(t(lang, 'err_clipboard_failed')),
+  onLoadError: (error) => console.warn('[Journal-MD] MCP settings load failed:', error),
 });
-
-async function saveMcpOptions({ regenToken = false } = {}) {
-  if (!chrome.storage || !chrome.storage.local || !chrome.storage.local.set) return;
-  const enabled = Boolean($('mcpEnabled') && $('mcpEnabled').checked);
-  const portInput = $('mcpPort');
-  const portNote = $('note-mcpPort');
-  const tokenInput = $('mcpToken');
-  const subdirInput = $('mcpVaultSubdir');
-  const subdirNote = $('note-mcpVaultSubdir');
-  const parsedPort = normalizeMcpPort(portInput && portInput.value);
-
-  if (parsedPort.error) {
-    if (portNote) portNote.textContent = t(lang, 'optMcpPortErr');
-  } else if (portNote) {
-    portNote.textContent = '';
-  }
-  if (portInput) portInput.value = parsedPort.port;
-
-  const parsedSubdir = normalizeVaultSubdir(subdirInput && subdirInput.value);
-  if (subdirNote) {
-    subdirNote.textContent = parsedSubdir.error ? t(lang, 'optMcpVaultSubdirErr') : '';
-  }
-  if (subdirInput) {
-    subdirInput.classList.toggle('is-invalid', Boolean(parsedSubdir.error));
-    if (!parsedSubdir.error) subdirInput.value = parsedSubdir.subdir;
-  }
-
-  // 可粘贴 `npx to-md-mcp init` 生成的共享 Token；格式不对时保留原 Token 并提示
-  const { token, invalid: tokenInvalid } = resolveMcpTokenInput({
-    raw: tokenInput && tokenInput.value,
-    regen: regenToken,
-  });
-  const tokenNote = $('note-mcpToken');
-  if (tokenNote) tokenNote.textContent = tokenInvalid ? t(lang, 'optMcpTokenErr') : '';
-  if (tokenInput) {
-    tokenInput.classList.toggle('is-invalid', tokenInvalid);
-    if (!tokenInvalid) tokenInput.value = token;
-  }
-
-  updateMcpConfigPreview();
-  await chrome.storage.local.set({
-    mcpEnabled: enabled,
-    mcpPort: parsedPort.port,
-    ...(tokenInvalid ? {} : { mcpToken: token }),
-    ...(parsedSubdir.error ? {} : { mcpVaultSubdir: parsedSubdir.subdir }),
-  });
-  announceSaved();
-  setTimeout(mcpPanel.refresh, 250);
-}
-
-async function restoreMcpOptions() {
-  if (!chrome.storage || !chrome.storage.local || !chrome.storage.local.get) {
-    updateMcpConfigPreview();
-    return;
-  }
-  try {
-    const items = await chrome.storage.local.get({ ...MCP_STORAGE_DEFAULTS });
-    const enabledEl = $('mcpEnabled');
-    const portEl = $('mcpPort');
-    const tokenEl = $('mcpToken');
-    const subdirEl = $('mcpVaultSubdir');
-    if (enabledEl) enabledEl.checked = Boolean(items.mcpEnabled);
-    if (portEl) portEl.value = normalizeMcpPort(items.mcpPort).port;
-    if (subdirEl) subdirEl.value = normalizeVaultSubdir(items.mcpVaultSubdir).subdir;
-    if (tokenEl) tokenEl.value = items.mcpToken || '';
-    updateMcpConfigPreview();
-    mcpPanel.refresh();
-  } catch (_) {
-    updateMcpConfigPreview();
-  }
-}
 
 let syncSegmentedAll = null;
 
@@ -345,7 +253,7 @@ function render() {
   renderPreview();
   savePanel.render();
   renderSites();
-  renderMcpStatus(null);
+  mcpPanel.renderStatus(null);
   mcpPanel.rerender();
   resetCard.render();
 }
@@ -380,7 +288,7 @@ async function main() {
   pdfSettings = await loadPdfSettings();
   fillFields();
   render();
-  await restoreMcpOptions();
+  await mcpPanel.load();
 
   let typing = null;
   $('filename').addEventListener('input', () => {
@@ -438,49 +346,19 @@ async function main() {
   $('elsevierTest').addEventListener('click', onElsevierTest);
   document.querySelectorAll('[data-secret-for]').forEach((b) => b.addEventListener('click', onSecretToggle));
 
-  // MCP Bridge bindings
-  $('mcpEnabled').addEventListener('change', () => saveMcpOptions());
-  $('mcpPort').addEventListener('change', () => saveMcpOptions());
-  $('mcpToken').addEventListener('change', () => saveMcpOptions());
-  $('mcp-regen-token').addEventListener('click', () => saveMcpOptions({ regenToken: true }));
-  $('mcp-copy-token').addEventListener('click', async () => {
-    const val = $('mcpToken').value || '';
-    if (!val) return;
-    try {
-      await navigator.clipboard.writeText(val);
-      announceSaved(t(lang, 'optMcpCopied'));
-    } catch (_) {
-      announceSaved(t(lang, 'err_clipboard_failed'));
-    }
-  });
-  $('mcp-copy-config').addEventListener('click', async () => {
-    // 还没有密钥就先生成一把：带占位符的配置粘贴过去也用不了
-    if (!$('mcpToken').value.trim()) saveMcpOptions({ regenToken: true });
-    const text = $('mcp-config-json').textContent || '';
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      announceSaved(t(lang, 'optMcpCopied'));
-    } catch (_) {
-      announceSaved(t(lang, 'err_clipboard_failed'));
-    }
-  });
+  mcpPanel.bind();
   $('open-guide').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }));
-  $('mcp-reconnect-btn').addEventListener('click', mcpPanel.reconnect);
-  if ($('mcpVaultSubdir')) $('mcpVaultSubdir').addEventListener('change', () => saveMcpOptions());
 
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && changes.settings && changes.settings.newValue) $('showFab').checked = changes.settings.newValue.showFab !== false;
   });
-  syncSegmentedAll = initSegmentedIndicators();
+  syncSegmentedAll = initSegmentedIndicators(document);
   document.querySelectorAll('input[name="language"]').forEach((r) => r.addEventListener('change', async () => {
     await update({ language: r.value });
     render();
     syncSegmentedAll();
   }));
-  window.addEventListener('resize', syncSegmentedAll);
-  syncSegmentedAll();
   // 文字填好之后再定位标签页，窄屏横向滚动的位置才对
   createSettingsTabs({
     onShow: (name) => {
@@ -488,29 +366,6 @@ async function main() {
       if (syncSegmentedAll) requestAnimationFrame(syncSegmentedAll);
     },
   });
-}
-
-function initSegmentedIndicators() {
-  const groups = Array.from(document.querySelectorAll('.segmented'));
-  const syncGroup = (group) => {
-    const checked = group.querySelector('input:checked');
-    const label = checked && checked.closest('label');
-    if (!label || !label.offsetWidth) return;
-    group.style.setProperty('--seg-x', `${label.offsetLeft}px`);
-    group.style.setProperty('--seg-w', `${label.offsetWidth}px`);
-    group.classList.add('has-indicator');
-  };
-  const syncAll = () => groups.forEach(syncGroup);
-  groups.forEach((group) => {
-    group.addEventListener('change', () => syncGroup(group));
-    if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(() => syncGroup(group)).observe(group);
-    }
-  });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(syncAll).catch(() => {});
-  }
-  return syncAll;
 }
 
 main();

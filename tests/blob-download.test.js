@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createBlobDownloader, OFFSCREEN_PATH } from '@/background/blob-download';
+import { createBlobDownloader, OFFSCREEN_PATH } from '@/utils/blob-download';
 import { downloadMarkdown, downloadZip } from '@/background/download';
 import { saveDeliverable } from '@pdf-core/output/save.js';
 

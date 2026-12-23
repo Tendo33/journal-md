@@ -1,6 +1,6 @@
 // 导出结果 → 用户可读的状态和提示（popup 和页内 toast 共用，保证说法一致，R19）。
-import { t } from '../../config/i18n';
-import { saveErrorText, saveText } from '../../utils/save-panel';
+import { t } from '../config/i18n';
+import { saveErrorText, saveText } from './save-panel';
 
 export function errorText(lang, error, extra = {}, { onPage = false } = {}) {
   const saving = saveErrorText(lang, error, extra.folder, { onPage });

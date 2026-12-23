@@ -1,6 +1,6 @@
 // 站点识别与注册表：PRD §2.7 的 P0 站点（PMC、Europe PMC、PubMed + 六个出版商）。
 // publisher：出版商页面，走「同站 XML → Europe PMC（按 DOI）→ DOM」；openAccess：整站开放获取（PDF 解析不用逐篇确认）。
-import { normalizeDoi, normalizePmcid, normalizePmid } from '../ids';
+import { normalizeDoi, normalizePmcid, normalizePmid } from '../ids.js';
 
 export const SITE_STATUS = Object.freeze({ SUPPORTED: 'supported', PLANNED: 'planned' });
 

@@ -6,7 +6,7 @@ import * as popupView from '@/ui/popup/popup-view';
 import * as hosts from '@core/zip-image-hosts';
 import { originNeededFor, PLOS_IMAGE_ORIGIN, SPRINGER_IMAGE_ORIGIN, OUP_IMAGE_ORIGIN, ZIP_IMAGE_ORIGINS } from '@core/zip-image-hosts';
 import { collectArticleImages } from '@/content/article-images';
-import { describeResult } from '@/ui/shared/result-text';
+import { describeResult } from '@/utils/result-text';
 const manifest = require('../src/manifest.json');
 const { ALLOWED_HOST_PERMISSIONS, FORBIDDEN_HOST_PATTERNS } = require('../scripts/permission-allowlist');
 const { manifestForTarget } = require('../scripts/manifest-target');

@@ -18,11 +18,11 @@ import { PUBLISHER_ADAPTERS } from '../adapters/publishers';
 import { detectSite } from '../sites/registry';
 import { renderMarkdown } from '../render/markdown';
 import { buildFilename } from '../filename';
-import { normalizeSettings } from '../../config/settings';
+import { normalizeExportSettings } from '../export-options';
 import { ERR, NOTICE } from '../errors';
 import { normalizePmcid } from '../ids';
 import { planAssets, assetAlternates } from './zip-plan';
-import { isOpenAccessPdf } from '../../pdf/oa';
+import { isOpenAccessPdf } from '../oa/open-access';
 
 const DOM_ADAPTERS = {
   pmc: extractPmc,
@@ -37,7 +37,7 @@ function fail(error, extra = {}) {
 
 /** 页面状态检查（不联网）：popup 显示平台、ID、可用通道 */
 export function inspectPage(doc, url, rawSettings) {
-  const settings = normalizeSettings(rawSettings);
+  const settings = normalizeExportSettings(rawSettings);
   const det = detectSite(url);
   const base = {
     siteId: det.site ? det.site.id : null,
@@ -352,7 +352,7 @@ async function openVersion(dom, url, services, notices) {
  *   format?:'md'|'zip', allowAbstract?:boolean }} args
  */
 export async function exportArticle({ doc, url, settings: rawSettings, fetchJats, services = {}, now, format = 'md', allowAbstract = false }) {
-  const settings = normalizeSettings(rawSettings);
+  const settings = normalizeExportSettings(rawSettings);
   const det = detectSite(url);
   if (!det.site) return fail(ERR.UNSUPPORTED_PAGE);
   if (!det.supported) return fail(ERR.SITE_PLANNED, { siteName: det.site.name });

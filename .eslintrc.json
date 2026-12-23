@@ -135,6 +135,181 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "src/core/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@config/*",
+                  "@utils/*",
+                  "@pdf-core/*",
+                  "@/config/*",
+                  "@/pdf/*",
+                  "@/utils/*",
+                  "@/background/*",
+                  "@/content/*",
+                  "@/ui/*",
+                  "@/offscreen/*",
+                  "**/config/*",
+                  "**/pdf/*",
+                  "**/utils/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/ui/*",
+                  "**/offscreen/*"
+                ],
+                "message": "core is the domain foundation and must not import config/pdf/utils/background/content/ui/offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/utils/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@pdf-core/*",
+                  "@/background/*",
+                  "@/content/*",
+                  "@/ui/*",
+                  "@/pdf/*",
+                  "@/offscreen/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/ui/*",
+                  "**/pdf/*",
+                  "**/offscreen/*"
+                ],
+                "message": "utils must not import background/content/ui/pdf/offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/background/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/ui/*",
+                  "@/content/*",
+                  "@/offscreen/*",
+                  "**/ui/*",
+                  "**/content/*",
+                  "**/offscreen/*"
+                ],
+                "message": "background must not import ui, content, or offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/content/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/ui/*",
+                  "@/background/*",
+                  "@/offscreen/*",
+                  "**/ui/*",
+                  "**/background/*",
+                  "**/offscreen/*"
+                ],
+                "message": "content must not import ui, background, or offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/ui/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/background/*",
+                  "@/content/*",
+                  "@/offscreen/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/offscreen/*"
+                ],
+                "message": "ui must not import background, content, or offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/offscreen/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@core/*",
+                  "@config/*",
+                  "@pdf-core/*",
+                  "@/core/*",
+                  "@/config/*",
+                  "@/pdf/*",
+                  "@/background/*",
+                  "@/content/*",
+                  "@/ui/*",
+                  "**/core/*",
+                  "**/config/*",
+                  "**/pdf/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/ui/*"
+                ],
+                "message": "offscreen must only import utils/"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "plugins": [

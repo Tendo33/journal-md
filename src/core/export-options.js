@@ -5,6 +5,7 @@
 
 import { DEFAULT_FILENAME_TEMPLATE, buildFilename } from './filename.js';
 import { renderFrontMatter, formatExported } from './render/frontmatter.js';
+import { SUPPORTED_SITE_IDS } from './sites/registry.js';
 
 export { DEFAULT_FILENAME_TEMPLATE };
 export const DEFAULT_FRONT_MATTER_STYLE = 'standard'; // 'standard' | 'obsidian'
@@ -15,6 +16,43 @@ export const DEFAULT_EXPORT_OPTIONS = Object.freeze({
   frontMatterStyle: DEFAULT_FRONT_MATTER_STYLE,
   customTags: DEFAULT_CUSTOM_TAGS,
 });
+
+export const DEFAULT_EXPORT_SETTINGS = Object.freeze({
+  filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
+  frontMatterStyle: DEFAULT_FRONT_MATTER_STYLE,
+  customTags: DEFAULT_CUSTOM_TAGS,
+  appendBibtex: false,
+  includeImages: true,
+  // 图片存到本地：null 是没选过，由保存去处决定（save-panel.js wantsImages）
+  saveImages: null,
+  preferJats: true,
+  findOpenVersions: true,
+  sites: Object.freeze(Object.fromEntries(SUPPORTED_SITE_IDS.map((id) => [id, true]))),
+});
+
+export function normalizeExportSettings(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const sites = { ...DEFAULT_EXPORT_SETTINGS.sites };
+  if (r.sites && typeof r.sites === 'object') {
+    for (const id of SUPPORTED_SITE_IDS) if (typeof r.sites[id] === 'boolean') sites[id] = r.sites[id];
+  }
+  const tpl = typeof r.filenameTemplate === 'string' ? r.filenameTemplate.trim().slice(0, 200) : '';
+  const fmStyle = r.frontMatterStyle === 'obsidian' ? 'obsidian' : DEFAULT_EXPORT_SETTINGS.frontMatterStyle;
+  const customTags = typeof r.customTags === 'string' ? r.customTags.trim().slice(0, 200) : DEFAULT_EXPORT_SETTINGS.customTags;
+  // 以前关过「包含图片」的人不想要图片，新开关保持关着；打开它会同时恢复 includeImages
+  const saveImages = typeof r.saveImages === 'boolean' ? r.saveImages : r.includeImages === false ? false : null;
+  return {
+    filenameTemplate: tpl || DEFAULT_EXPORT_SETTINGS.filenameTemplate,
+    frontMatterStyle: fmStyle,
+    customTags,
+    appendBibtex: typeof r.appendBibtex === 'boolean' ? r.appendBibtex : DEFAULT_EXPORT_SETTINGS.appendBibtex,
+    includeImages: saveImages === true || r.includeImages !== false,
+    saveImages,
+    preferJats: typeof r.preferJats === 'boolean' ? r.preferJats : DEFAULT_EXPORT_SETTINGS.preferJats,
+    findOpenVersions: typeof r.findOpenVersions === 'boolean' ? r.findOpenVersions : DEFAULT_EXPORT_SETTINGS.findOpenVersions,
+    sites,
+  };
+}
 
 /**
  * Estimate word count, LLM token count (~1.5 tokens/CJK char, ~1 token/4 Latin chars),
