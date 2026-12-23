@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: 2026-12-22** · applies to Journal to Markdown 1.5.4
+**Last updated: 2026-12-23** · applies to Journal to Markdown 1.6+
 
 ## Overview
 
@@ -10,13 +10,15 @@
 
 ### `chrome.storage.sync`
 
-Settings only: interface language, file name template, whether to save images locally, your Obsidian vault name and folder if you enter them, whether to prefer structured full text, whether to show the in-page Markdown button, and which supported sites are switched on. If you use browser account sync, your browser vendor syncs these through your account.
+Settings only: interface language, theme preference (light / dark / system), file name template, YAML front matter preset (`standard` / `obsidian`), custom tags, BibTeX append preference, whether to save images locally, your Obsidian vault name and folder if you enter them, whether to prefer structured full text, whether to look for legal free versions when a page shows only an abstract, whether to show the in-page Markdown button, and which supported sites are switched on. If you use browser account sync, your browser vendor syncs these through your account.
 
 ### `chrome.storage.local` (never synced)
 
 - **Elsevier API key** (if you enter one): stored only in this browser (`chrome.storage.local`), never synced, sent only to `api.elsevier.com`.
 - **PDF parsing settings**: which service you chose (PaddleOCR or MinerU) and **the keys you entered**. Keys are stored only in this browser profile and are sent only to the service they belong to.
 - **The last PDF parsing task**: service, article title and page address, state and progress, the job ID returned by the service, an error code if it failed, and the saved file name. It is overwritten by the next task.
+- **Optional local MCP bridge settings and pairing token** (`mcpEnabled`, `mcpPort`, `mcpVaultSubdir`, `mcpToken`, `mcpLastPort`): stored only in this browser profile and used only on `127.0.0.1` when enabled (see below).
+- **Recent exports and export job progress** (`recentExports`, `exportJobs`): up to 20 recent entries on this device (see below).
 
 ### Notes folder and exports
 
@@ -37,7 +39,7 @@ Nothing is requested when a page loads or when you open the popup. The in-page b
 | Where | When | What is sent |
 | --- | --- | --- |
 | `https://www.ebi.ac.uk/europepmc/` (Europe PMC, EMBL-EBI) | On PMC and Europe PMC article pages, and on PubMed pages that show a PMCID | The article's PMCID, to fetch its open-access full text (`fullTextXML`) |
-| `https://www.ebi.ac.uk/europepmc/` | On Springer/BMC, Nature, Frontiers, MDPI, PLOS and eLife pages, when "Prefer structured full text" is on (default) | The article's DOI, to look up its PMCID; then the PMCID if the article is open access |
+| `https://www.ebi.ac.uk/europepmc/` | On Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis, and ScienceDirect pages, when "Prefer structured full text" is on (default) | The article's DOI, to look up its PMCID; then the PMCID if the article is open access |
 | `https://www.frontiersin.org/` | On Frontiers pages, when "Prefer structured full text" is on | A request for the article's own XML file, made from the page itself like any other request the page makes |
 | `https://www.mdpi.com/` | On MDPI pages | One request for the article page you are viewing (same address), made from the page itself like a reload, because the site re-renders its formulas after loading; nothing else is sent |
 | `https://api.unpaywall.org/` (Unpaywall, OurResearch) | Only when the page shows just the abstract and "Look for a free version" is on (default) | The article's DOI and the extension's contact address (`Tendo33@users.noreply.github.com`, required by Unpaywall), to find legal free copies (PMC, preprints, institutional repositories) |
@@ -103,7 +105,7 @@ If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bri
 
 All of these are granted when you install the extension, in both Chrome/Edge and Firefox. The extension declares no optional permissions and never asks for a permission while you use it.
 
-In Firefox the extension declares two required data collection categories: `websiteContent` (as arXiv to Markdown, which shares the PDF parsing code: article content is read in your browser to build the Markdown and, when you parse a PDF, the article PDF — the file with PaddleOCR, or its link — is sent to the service you chose) and `authenticationInfo` (the PDF service key you enter is sent to that service with each parsing request). The key is your own credential; it is stored only in this browser and sent only to the service it belongs to.
+In Firefox the extension declares two required data collection categories: `websiteContent` (as arXiv to Markdown, which shares the PDF parsing code: article content is read in your browser to build the Markdown and, when you parse a PDF, the article PDF — the file with PaddleOCR, or its link — is sent to the service you chose) and `authenticationInfo` (the PDF service key you enter is sent to that service with each parsing request, and if you configure an Elsevier API key it is sent to `api.elsevier.com` on Elsevier full-text requests). Each key is your own credential; it is stored only in this browser and sent only to the service it belongs to.
 
 ## Your choices
 

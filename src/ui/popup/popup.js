@@ -1,4 +1,5 @@
 import { mcpStatusText } from '../../utils/mcp-panel';
+import { writeClipboard } from '../../utils/clipboard';
 import { unlockFolder } from '../../utils/folder-store';
 import { watchJob } from '../../utils/export-jobs';
 import { buildObsidianNewUri } from '../../utils/obsidian-uri';
@@ -317,6 +318,30 @@ async function save(allowAbstract = false) {
   await requestExport(target.kind, allowAbstract);
 }
 
+async function openExternalUri(tabId, uri, doc = globalThis.document) {
+  try {
+    await chrome.tabs.update(tabId, { url: uri });
+    return;
+  } catch (tabErr) {
+    // Firefox WebExtensions rejects custom protocol schemes (obsidian://) in tabs.update
+    if (doc && typeof doc.createElement === 'function' && doc.body) {
+      const a = doc.createElement('a');
+      a.href = uri;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.style.display = 'none';
+      doc.body.appendChild(a);
+      try {
+        a.click();
+        return;
+      } finally {
+        a.remove();
+      }
+    }
+    throw tabErr;
+  }
+}
+
 /** 复制，或者复制后让 Obsidian 新建笔记；popup 有焦点和用户手势，在这里写剪贴板最稳 */
 async function copyTo(where, allowAbstract = false) {
   if (busy) return;
@@ -331,12 +356,14 @@ async function copyTo(where, allowAbstract = false) {
   let sent = null;
   if (result && result.ok) {
     try {
-      await navigator.clipboard.writeText(result.markdown);
+      const copied = await writeClipboard(result.markdown, globalThis.document);
+      if (!copied) throw new Error('clipboard_failed');
       result = { ...result, copied: true, tokens: estimateMarkdownStats(result.markdown).estimatedTokens };
       if (where === 'obsidian') {
         sent = buildObsidianNewUri({ vault: settings.obsidianVault, folder: settings.obsidianFolder, filename: result.filename });
+        if (!sent) throw new Error('obsidian');
         // 外部协议在当前标签页打开：浏览器只弹「打开 Obsidian？」，不会离开文章页
-        await chrome.tabs.update(tab.id, { url: sent.uri });
+        await openExternalUri(tab.id, sent.uri, globalThis.document);
       }
     } catch (_) {
       result = { ok: false, error: where === 'obsidian' ? 'obsidian' : 'clipboard_failed' };
@@ -354,6 +381,7 @@ async function copyTo(where, allowAbstract = false) {
 
 /** 后台登记的导出：本弹窗打开之前发起的，也能看到进度和结果 */
 function renderJob(job) {
+  if (!job) return;
   if (job.state === 'running') {
     if (!busy) startWork();
     // startWork 的那一行下一帧才写进去，进度排在它后面
@@ -362,8 +390,9 @@ function renderJob(job) {
   }
   if (ownRequest) return;
   if (busy) setBusy(false);
-  if (Date.now() - job.finishedAt > JOB_SHOWN_MS) return;
-  showResult(jobResult(job), ACTIONS.DOWNLOAD, runPrimary, { ms: job.finishedAt - job.startedAt });
+  const finishedAt = job.finishedAt ?? job.updatedAt ?? 0;
+  if (Date.now() - finishedAt > JOB_SHOWN_MS) return;
+  showResult(jobResult(job), ACTIONS.DOWNLOAD, runPrimary, { ms: finishedAt - job.startedAt });
 }
 
 const runPrimary = (allowAbstract) => (target.kind ? save(allowAbstract) : requestExport('download', allowAbstract));
@@ -440,7 +469,8 @@ async function main() {
     quickBibtex.addEventListener('click', async () => {
       if (!pageInfo || !pageInfo.meta) return;
       try {
-        await navigator.clipboard.writeText(renderBibtex(pageInfo.meta));
+        const copied = await writeClipboard(renderBibtex(pageInfo.meta), globalThis.document);
+        if (!copied) throw new Error('clipboard_failed');
         const label = $('quick-bibtex-label');
         const prev = label ? label.textContent : '';
         quickBibtex.classList.add('is-done');

@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Internal
 - Removed the bundled `mcp/`; `to-md-mcp` replaces it (see the README for how to move over) and now bundles this repository's JATS conversion, so offline reads and browser exports match. `tests/gateway-parity.test.js` checks it.
+- **Unidirectional layering & shared SSoT governance**: Split JATS front/back-matter extraction (`jats-front-back.js`) and popup PDF controls (`pdf-panel.js`), unified shared infrastructure across `arxiv-md`, `zhihu-md`, and `journal-md`, and enforced zero circular dependencies, strict layer boundaries, and zero orphan modules via `eslint` rules and `tests/architecture-boundaries.test.js`.
 
 ## [1.5.4] - 2026-12-22
 

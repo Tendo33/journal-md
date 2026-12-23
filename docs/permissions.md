@@ -6,7 +6,7 @@
 
 所有权限都在安装时授予，Chrome / Edge 包和 Firefox 包相同。**没有 `optional_permissions`、`optional_host_permissions`**，扩展在使用中从不调用 `permissions.request`（单测扫描 `src/`：没有 `permissions.request`，也不引用 vendored 内核里的权限申请函数；e2e 记录弹窗里的调用次数为 0）。
 
-- permissions：`activeTab`、`storage`、`downloads`、`contextMenus`、`clipboardWrite`、`scripting`、`declarativeNetRequestWithHostAccess`
+- permissions：`activeTab`、`storage`、`downloads`、`offscreen`（仅 Chrome / Edge 包，Firefox 包构建时自动剔除）、`contextMenus`、`clipboardWrite`、`scripting`、`declarativeNetRequestWithHostAccess`
 - host_permissions（29 个）：
 
 | host | 用途 |
@@ -48,11 +48,9 @@ ZIP 打包时，页面里按 CORS 取不到的图片，如果图片在上表的�
 
 打开弹窗、加载页面时不发任何请求。PDF 解析不弹确认：给所选后端填了 Token，弹窗里就有按钮，点了直接发送；是否开放获取只做内部判断，不拦截。
 
-与 arxiv-md b2dc3a0 的差别：arxiv-md 里 PaddleOCR 的域名和 DNR 是可选权限；journal-md 全部安装时授予（`src/pdf/providers.js` 把两个后端都重新定义为 `permissionMode: 'install'`，vendored 内核不改）。
-
 ### Firefox
 
-`browser_specific_settings.gecko.data_collection_permissions.required` 为 `["websiteContent", "authenticationInfo"]`：`websiteContent` 同 arxiv-md（读文章内容生成 Markdown，解析 PDF 时把 PDF（PaddleOCR 上传文件，MinerU 只给链接）发给所选后端）；`authenticationInfo` 是 arxiv-md 没有声明的——用户填的 PDF 服务 Token 随每次解析请求发给该服务。
+`browser_specific_settings.gecko.data_collection_permissions.required` 为 `["websiteContent", "authenticationInfo"]`：`websiteContent` 同 arxiv-md（读文章内容生成 Markdown，解析 PDF 时把 PDF（PaddleOCR 上传文件，MinerU 只给链接）发给所选后端）；`authenticationInfo` 覆盖用户自填的 PDF 服务 Token（仅随解析请求发往所选服务）以及可选的 Elsevier API Key（仅发往 `api.elsevier.com`）。
 
 ## 与 M1（e59b310）相比的变化
 

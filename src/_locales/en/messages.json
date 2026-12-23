@@ -3,7 +3,7 @@
     "message": "Journal to Markdown"
   },
   "extDescription": {
-    "message": "Save the journal article you're reading as clean Markdown: math, tables, figure captions and references intact, images in a ZIP."
+    "message": "Save the journal article you're reading as clean Markdown: math, tables, figure captions, references and local images."
   },
   "actionTitle": {
     "message": "Journal to Markdown — export this article"
@@ -207,7 +207,7 @@
     "message": "Filename template"
   },
   "optFilenameHelp": {
-    "message": "You can use {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}. The default is title and year."
+    "message": "You can use {title} {year} {journal} {author} {firstAuthor} {citekey} {doi} {pmid} {pmcid} {date}. The default is title and year."
   },
   "optFilenamePreview": {
     "message": "Preview: {name}"
@@ -294,7 +294,7 @@
     "message": "Show the Markdown button on article pages"
   },
   "optShowFabHelp": {
-    "message": "A small M↓ button at the bottom right of supported article pages: download .md or ZIP, or copy."
+    "message": "A small M↓ button at the bottom right of supported article pages: export or copy."
   },
   "pdfButton": {
     "message": "Parse PDF with {provider}"

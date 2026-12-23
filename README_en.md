@@ -42,7 +42,7 @@
 - **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Quick PDF parse" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
 - **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config).
 - **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
-- **Save images locally** — Images are kept with the note, or packed in a ZIP (the note is named after the article) when you download. Cross-site figures from Springer / BMC / Nature and PLOS are fetched in the background. After a download, the popup offers "Show in folder".
+- **Save images locally** — Images are kept with the note, or packed in a ZIP (the note is named after the article) when you download. Cross-site figures from Springer / BMC / Nature, Oxford Academic, and PLOS are fetched in the background. After a download, the popup offers "Show in folder".
 - **Four Entry Points, Cross-Browser & Bilingual** — Accessible keyboard/screen-reader **M↓ button**, toolbar popup, right-click menu, and `Alt+Shift+J` shortcut. Works on Chrome 121+ and Firefox 140+ with English/Chinese UI and automatic dark mode.
 
 ### Supported Sites
@@ -79,7 +79,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 ### Usage
 
 1. Open an article on a supported site, e.g. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/>.
-2. Click the **M↓** button at the bottom right and choose **Download .md**, or click the toolbar icon and choose **Export Markdown**.
+2. Click the **M↓** button at the bottom right and choose **Export**, or click the toolbar icon and choose **Export Markdown**.
 3. Turn on **Images** to keep the images too, or choose **Copy Markdown** to paste into Obsidian, Zotero, or an AI assistant.
 
 | Entry point | What it does |

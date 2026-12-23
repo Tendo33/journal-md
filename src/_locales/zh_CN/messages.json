@@ -3,7 +3,7 @@
     "message": "Journal to Markdown"
   },
   "extDescription": {
-    "message": "一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，可连同图片打包下载。"
+    "message": "一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，支持连同图片保存到本地。"
   },
   "actionTitle": {
     "message": "Journal to Markdown：导出本文"
@@ -207,7 +207,7 @@
     "message": "文件名模板"
   },
   "optFilenameHelp": {
-    "message": "可以用 {title} {year} {journal} {author} {firstAuthor} {doi} {pmid} {pmcid} {date}，默认是标题加年份。"
+    "message": "可以用 {title} {year} {journal} {author} {firstAuthor} {citekey} {doi} {pmid} {pmcid} {date}，默认是标题加年份。"
   },
   "optFilenamePreview": {
     "message": "预览：{name}"
@@ -294,7 +294,7 @@
     "message": "在文章页显示 Markdown 按钮"
   },
   "optShowFabHelp": {
-    "message": "在支持的文章页右下角显示 M↓ 小按钮：下载 .md、下载 ZIP 或复制。"
+    "message": "在支持的文章页右下角显示 M↓ 小按钮：导出或复制。"
   },
   "pdfButton": {
     "message": "用 {provider} 解析 PDF"
