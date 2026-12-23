@@ -105,18 +105,19 @@ async function withImages(result) {
 }
 
 /** 取本页的 Markdown（和图片）；保存由后台做 */
-async function convertPage(settings, allowAbstract, wantImages) {
-  let result = await exportOnce(settings, allowAbstract, wantImages);
+async function convertPage(settings, allowAbstract, wantImages, planOnly = false) {
+  let result = await exportOnce(settings, allowAbstract, wantImages || planOnly);
   if (!result.ok && RETRY_ERRORS.includes(result.error)) {
     await waitForDomSettled(document);
-    result = await exportOnce(settings, allowAbstract, wantImages);
+    result = await exportOnce(settings, allowAbstract, wantImages || planOnly);
   }
+  if (planOnly) return result; // 预览：正文里是本地图片路径，assets 给出原地址，先不下载
   if (result.ok && wantImages && (result.assets || []).length) result = await withImages(result);
   delete result.assets;
   return result;
 }
 
-async function runExport(action, withToast, allowAbstract = false, { downloadImages = false, options = null } = {}) {
+async function runExport(action, withToast, allowAbstract = false, { downloadImages = false, planOnly = false, options = null } = {}) {
   let lang = 'en';
   let result;
   // 任何一步出错都要落到最后的提示上，不能静默失败（QA JM-M2-02）
@@ -129,7 +130,7 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
       // 悬浮按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
       result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, allowAbstract }) || { ok: false, error: 'unknown' };
     } else {
-      result = await convertPage(settings, allowAbstract, downloadImages);
+      result = await convertPage(settings, allowAbstract, downloadImages, planOnly);
       if (result.ok && action === ACTIONS.COPY) {
         result = await writeClipboard(result.markdown) ? { ...result, copied: true } : { ...result, ok: false, error: 'clipboard_failed' };
       }
@@ -161,8 +162,13 @@ function onMessage(message, _sender, sendResponse) {
     const action = Object.values(ACTIONS).includes(message.action) ? message.action : ACTIONS.NONE;
     runExport(action, !!message.toast, message.allowAbstract === true, {
       downloadImages: !!message.downloadImages,
+      planOnly: !!message.planOnly,
       options: message.options || null,
     }).then(sendResponse);
+    return true;
+  }
+  if (message.type === MSG.COLLECT_IMAGES) {
+    withImages({ markdown: message.markdown, assets: message.assets }).then(sendResponse, () => sendResponse(null));
     return true;
   }
   return false;

@@ -2,6 +2,7 @@
 import { applyThemePreference, loadSettings } from '../../config/settings';
 import { applyI18n, resolveLanguage } from '../../config/i18n';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
+import { restoreRemoteImages } from '../../core/export/zip-plan';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { createNoteRenderer } from '../../utils/note-render';
 import { previewSource, renderPreview } from '../../utils/preview-page';
@@ -13,12 +14,11 @@ async function main() {
   const lang = resolveLanguage(settings.language);
   applyThemePreference(settings.themePreference);
   applyI18n(document, lang);
-  let filename = '';
-  async function ask(downloadImages) {
-    const { id, query } = await previewSource();
-    const got = await chrome.tabs.sendMessage(id, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract: query.has('abstract'), downloadImages }).catch(() => ({ ok: false, error: 'content_unreachable' }));
-    if (!got || !got.ok) throw new Error(describeResult(got, lang).status);
-    return got;
+  let page; // 第一次取到的结果；保存时只用这一份，不重新取文章：两次的来源可能不同，章节就对不上
+  let tabId;
+  async function ask(allowAbstract) {
+    ({ id: tabId } = await previewSource());
+    return chrome.tabs.sendMessage(tabId, { type: MSG.EXPORT, action: ACTIONS.NONE, planOnly: true, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
   }
   await renderPreview({
     root: document.getElementById('preview'),
@@ -28,9 +28,10 @@ async function main() {
     countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
     formatTokens: formatTokenCount,
     async load() {
-      const got = await ask(false);
-      filename = got.filename;
-      return { markdown: got.markdown, filename };
+      page = await ask(false);
+      if (page && page.error === 'abstract_only') page = await ask(true);
+      if (!page || !page.ok) throw new Error(describeResult(page, lang).status);
+      return { markdown: restoreRemoteImages(page.markdown, page.assets || []), filename: page.filename, warning: describeResult(page, lang).notes.join(' ') };
     },
     async target() {
       const [res, { obsidianVault, obsidianFolder }] = await Promise.all([chrome.runtime.sendMessage({ action: 'mcpGetStatus' }).catch(() => null), loadSettings()]);
@@ -38,13 +39,16 @@ async function main() {
     },
     async save(pick, kind, shown) {
       const { saveImages } = await loadSettings();
-      // 图片在文章页里才下得到，所以要带图时再向它要一份
-      const got = wantsImages(saveImages, { kind }) ? await ask(true) : { markdown: shown };
-      const markdown = pick(got.markdown);
-      const images = (got.images || []).filter((image) => markdown.includes(image.filename));
-      const res = await chrome.runtime.sendMessage({ type: MSG.SAVE_NOTE, markdown, filename, images, target: kind });
+      let note = { markdown: pick(shown), images: [] };
+      if (wantsImages(saveImages, { kind }) && (page.assets || []).length) {
+        await previewSource(); // 图片在文章页里才下得到
+        const markdown = pick(page.markdown);
+        note = await chrome.tabs.sendMessage(tabId, { type: MSG.COLLECT_IMAGES, markdown, assets: page.assets.filter((asset) => markdown.includes(asset.path)) }) || note;
+      }
+      const { markdown, images, failedImages } = note;
+      const res = await chrome.runtime.sendMessage({ type: MSG.SAVE_NOTE, markdown, filename: page.filename, images, target: kind });
       if (!res || !res.ok) throw Object.assign(new Error(), { code: res && res.error, folder: res && res.folder });
-      return { path: res.filename, note: got.failedImages ? saveText(lang)('imagesFailed', { failed: got.failedImages }) : '' };
+      return { path: res.filename, note: failedImages ? saveText(lang)('imagesFailed', { failed: failedImages }) : '' };
     },
   });
 }

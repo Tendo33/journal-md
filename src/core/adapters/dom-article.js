@@ -283,7 +283,8 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
       const t = plainTitle(c);
       const k = c.title ? classifyBackSection(t, '') : null;
       if (k) ir.back[k].push(...c.blocks, ...flatten(c.children));
-      else if (DROP_SECTION.test(t)) continue;
+      // 正文小节也可能叫 Metrics（如 Nature 的 Methods > Metrics），只有顶层的才是访问量
+      else if (DROP_SECTION.test(t) && !/^metrics$/i.test(t)) continue;
       else if (NOTES_SECTION.test(t)) {
         if (c.blocks.length || c.children.length) ir.back.other.push({ title: c.title, blocks: [...c.blocks, ...flatten(c.children)], children: [] });
       } else {
