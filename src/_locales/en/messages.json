@@ -134,6 +134,9 @@
   "noticeJats_timeout": {
     "message": "Europe PMC did not respond in time."
   },
+  "noticeJats_slow": {
+    "message": "Europe PMC was slow, so the export did not wait for it. The text and tables on this page are complete."
+  },
   "noticeJats_not_available": {
     "message": "Europe PMC has no open-access full text for this article."
   },

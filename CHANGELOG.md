@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Improved
+- **No more long waits on Europe PMC**: When the page already shows the whole article, including its tables, an export waits at most 3 seconds for Europe PMC and then uses the page. Before, a slow or failing Europe PMC could hold an export for up to 16 seconds. Pages that only link to their tables still wait for the full version.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added
