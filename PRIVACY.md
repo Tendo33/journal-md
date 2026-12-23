@@ -17,7 +17,7 @@ Settings only: interface language, theme preference (light / dark / system), fil
 - **Elsevier API key** (if you enter one): stored only in this browser (`chrome.storage.local`), never synced, sent only to `api.elsevier.com`.
 - **PDF parsing settings**: which service you chose (PaddleOCR or MinerU) and **the keys you entered**. Keys are stored only in this browser profile and are sent only to the service they belong to.
 - **The last PDF parsing task**: service, article title and page address, state and progress, the job ID returned by the service, an error code if it failed, and the saved file name. It is overwritten by the next task.
-- **Optional local MCP bridge settings and pairing token** (`mcpEnabled`, `mcpPort`, `mcpVaultSubdir`, `mcpToken`, `mcpLastPort`): stored only in this browser profile and used only on `127.0.0.1` when enabled (see below).
+- **Optional local MCP bridge settings and pairing token** (`mcpEnabled`, `mcpPort`, `mcpVaultSubdir`, `mcpToken`): stored only in this browser profile and used only on `127.0.0.1` when enabled (see below).
 - **Recent exports and export job progress** (`recentExports`, `exportJobs`): up to 20 recent entries on this device (see below).
 
 ### Notes folder and exports
