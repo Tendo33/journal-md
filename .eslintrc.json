@@ -183,19 +183,22 @@
             "patterns": [
               {
                 "group": [
+                  "@core/*",
                   "@pdf-core/*",
+                  "@/core/*",
                   "@/background/*",
                   "@/content/*",
                   "@/ui/*",
                   "@/pdf/*",
                   "@/offscreen/*",
+                  "**/core/*",
                   "**/background/*",
                   "**/content/*",
                   "**/ui/*",
                   "**/pdf/*",
                   "**/offscreen/*"
                 ],
-                "message": "utils must not import background/content/ui/pdf/offscreen"
+                "message": "utils must not import core/background/content/ui/pdf/offscreen"
               }
             ]
           }
@@ -271,6 +274,66 @@
                   "**/offscreen/*"
                 ],
                 "message": "ui must not import background, content, or offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/config/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@utils/*",
+                  "@pdf-core/*",
+                  "@/utils/*",
+                  "@/pdf/*",
+                  "@/background/*",
+                  "@/content/*",
+                  "@/ui/*",
+                  "@/offscreen/*",
+                  "**/utils/*",
+                  "**/pdf/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/ui/*",
+                  "**/offscreen/*"
+                ],
+                "message": "config must not import utils/pdf/background/content/ui/offscreen"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/pdf/**/*.js"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/background/*",
+                  "@/content/*",
+                  "@/ui/*",
+                  "@/offscreen/*",
+                  "**/background/*",
+                  "**/content/*",
+                  "**/ui/*",
+                  "**/offscreen/*"
+                ],
+                "message": "pdf must not import background/content/ui/offscreen"
               }
             ]
           }

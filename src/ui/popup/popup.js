@@ -9,8 +9,7 @@ import { applyI18n, resolveLanguage, t } from '../../config/i18n';
 import { MSG, ACTIONS } from '../../utils/messages';
 import { describeResult, errorText } from '../../utils/result-text';
 import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from './popup-view';
-import { loadPdfSettings, pdfReady, PDF_TASK_KEY } from '../../pdf/settings';
-import { pdfStatusText, providerLabel } from '../shared/pdf-text';
+import { createPopupPdfPanel } from './pdf-panel';
 import { renderBibtex } from '../../core/render/bibtex';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
 import { createRecentList } from '../../utils/recent-exports';
@@ -21,7 +20,6 @@ let lang = 'en';
 let tab = null;
 let busy = false;
 let pageInfo = null;
-let pdfSettings = null;
 /** 保存按钮的去处：folder 笔记文件夹 / mcp 本地服务 / obsidian 链接；kind 为空时不显示 */
 let target = { kind: '', name: '' };
 let settings = null;
@@ -163,101 +161,18 @@ async function inspect(settings) {
   // 打开弹窗不联网（审查 M-1）：JATS 是否可用只在用户点导出 / 复制时才向 Europe PMC 请求
   renderRoutes(info.routes);
   pageInfo = info;
-  await setupPdf();
+  await pdfPanel.setup();
 }
 
-// ---- L3 PDF 解析：设置里给所选后端填了 Token 才显示按钮；点了直接发送，不弹确认（Simon 2026-10-30 18:06）----
-function setPdfStatus(task) {
-  const el = $('pdf-status');
-  el.dataset.state = (task && task.state) || '';
-  el.textContent = '';
-  const text = task && pdfStatusText(lang, task);
-  const failed = task && (task.state === 'failed' || task.state === 'fast_failed');
-  setFailure(failed ? task.errorCode || task.error : null, { route: task && task.state === 'fast_failed' ? 'pdf-fast' : 'pdf' });
-  if (text) requestAnimationFrame(() => { el.textContent = text; });
-}
-
-/** 快速解析保存后：和导出一样给「在文件夹中显示」（downloadId 由 pdf-fast.js 带回） */
-function setPdfOpen(downloadId) {
-  const b = $('pdf-open');
-  const can = downloadId != null && !!chrome.downloads && !!chrome.downloads.show;
-  b.onclick = can ? () => chrome.downloads.show(downloadId) : null;
-  b.hidden = !can;
-}
-
-async function setupPdf() {
-  pdfSettings = await loadPdfSettings();
-  const pdf = pageInfo && pageInfo.pdf;
-  // 快速解析（文字层）不需要 Key：本页有 PDF 就显示
-  if (pdf && pdf.url) {
-    $('pdf-fast').hidden = false;
-    show('pdf-row', true);
-  }
-  if (!pdfReady(pdfSettings)) { $('pdf').hidden = true; return; }
-  const name = providerLabel(pdfSettings.provider);
-  $('pdf').textContent = t(lang, 'pdfButton', { provider: name });
-  $('pdf').title = t(lang, 'pdfButtonTitle', { provider: name });
-  // 本页没有 PDF 时不显示按钮；解析别处免费版本的 PDF 时只显示状态行
-  $('pdf').hidden = !(pdf && pdf.url);
-  // 弹窗重新打开时显示这一页上次任务的状态
-  const got = await chrome.storage.local.get(PDF_TASK_KEY);
-  const task = got && got[PDF_TASK_KEY];
-  show('pdf-row', !$('pdf').hidden || !$('pdf-fast').hidden || !!(task && task.pageUrl === tab.url));
-  if (task && task.pageUrl === tab.url) setPdfStatus(task);
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[PDF_TASK_KEY] && changes[PDF_TASK_KEY].newValue && changes[PDF_TASK_KEY].newValue.pageUrl === tab.url) setPdfStatus(changes[PDF_TASK_KEY].newValue);
-  });
-}
-
-/** 快速解析：把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层、保存 Markdown（不经过第三方） */
-async function startFastPdf() {
-  if ($('pdf-fast').getAttribute('aria-disabled') === 'true') return;
-  $('pdf-fast').setAttribute('aria-disabled', 'true');
-  setPdfOpen(null);
-  startedAt = Date.now();
-  setPdfStatus({ state: 'fast' });
-  let r;
-  try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf-fast.js'] });
-    r = await chrome.tabs.sendMessage(tab.id, { type: MSG.PDF_FAST, pdfUrl: pageInfo.pdf.url, meta: pageInfo.meta });
-  } catch (_) {
-    r = { ok: false, error: 'content_unreachable' };
-  }
-  $('pdf-fast').removeAttribute('aria-disabled');
-  setPdfStatus(r && r.ok ? { state: 'fast_done', ...r } : { state: 'fast_failed', error: (r && r.error) || 'pdf_parse', folder: r && r.folder });
-  setPdfOpen(r && r.ok ? r.downloadId : null);
-}
-
-/** pdfUrl：别处免费版本的 PDF（默认解析本页的 PDF） */
-async function startPdf(pdfUrl) {
-  const pdf = typeof pdfUrl === 'string' ? { url: pdfUrl, license: '' } : pageInfo.pdf;
-  show('pdf-row', true);
-  $('pdf').setAttribute('aria-disabled', 'true');
-  setPdfOpen(null);
-  startedAt = Date.now();
-  setPdfStatus({ state: 'checking', provider: pdfSettings.provider });
-  let r;
-  try {
-    r = await chrome.runtime.sendMessage({
-      type: MSG.PDF_START,
-      request: { pdfUrl: pdf.url, pageUrl: tab.url, license: pdf.license, meta: pageInfo.meta },
-    });
-  } catch (_) {
-    r = { ok: false, code: 'NETWORK' };
-  }
-  $('pdf').removeAttribute('aria-disabled');
-  if (r && r.ok) return;
-  // 任务过程中的状态由 storage 变化推送；最后再读一次，没开始就失败（另一个任务在跑、地址不对……）时用返回的错误码
-  const got = await chrome.storage.local.get(PDF_TASK_KEY);
-  const task = got && got[PDF_TASK_KEY];
-  if (task && task.pageUrl === tab.url && task.state === 'failed') setPdfStatus(task);
-  else setPdfStatus({ state: 'failed', errorCode: (r && r.code) || 'PROVIDER_FAILED', provider: pdfSettings.provider });
-}
-
-function onPdfClick() {
-  if ($('pdf').getAttribute('aria-disabled') === 'true') return;
-  startPdf();
-}
+const pdfPanel = createPopupPdfPanel({
+  $,
+  show,
+  getLang: () => lang,
+  getTab: () => tab,
+  getPageInfo: () => pageInfo,
+  setFailure,
+  setStartedAt: (ts) => { startedAt = ts; },
+});
 
 /** 只有摘要：下一步按钮替换掉元数据和导出按钮，不用滚动就能看到（popup.css 的 .is-paywall） */
 function setPaywall(on) {
@@ -269,12 +184,12 @@ function setPaywall(on) {
 function showPaywall(result, exportAgain) {
   const steps = paywallSteps(lang, result, {
     pdfUrl: pageInfo && pageInfo.pdf && pageInfo.pdf.url,
-    provider: pdfSettings && pdfReady(pdfSettings) ? pdfSettings.provider : '',
+    provider: pdfPanel.getReadyProvider(),
   });
   const run1 = {
-    parse: (step) => startPdf(step.pdfUrl),
+    parse: (step) => pdfPanel.startPdf(step.pdfUrl),
     key: () => openOptions('elsevierKey'),
-    'pdf-fast': startFastPdf,
+    'pdf-fast': pdfPanel.startFastPdf,
     abstract: () => exportAgain(true),
   };
   $('paywall-paper').textContent = pageInfo ? pageInfo.title : '';
@@ -551,8 +466,8 @@ async function main() {
   onClick('vault', () => save());
   onClick('copy', () => copyTo('clipboard'));
   $('paywall-back').addEventListener('click', () => { setPaywall(false); primaryButton().focus(); });
-  $('pdf').addEventListener('click', onPdfClick);
-  $('pdf-fast').addEventListener('click', startFastPdf);
+  $('pdf').addEventListener('click', pdfPanel.onPdfClick);
+  $('pdf-fast').addEventListener('click', pdfPanel.startFastPdf);
   $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;
   const targetReady = loadTarget();
   recentList.render().catch(() => {});

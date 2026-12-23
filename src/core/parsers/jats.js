@@ -1,13 +1,13 @@
 // JATS（Europe PMC fullTextXML）→ ArticleIR。转换规则参考 litdown 的 JATS 处理思路（PRD §2.4），代码为新写。
-import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain } from '../article-ir.js';
+import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToPlain, sectionHasContent } from '../article-ir.js';
 import { mathmlToLatex } from '../math/mathml-to-latex.js';
 import { stripTexDocument } from '../math/clean-latex.js';
-import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids.js';
-import { normalizeLicense } from '../license.js';
+import { normalizeDoi } from '../ids.js';
 import { classifyBackSection } from './back-matter.js';
 import { pmcAssetUrl } from '../assets.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 import { completeDanglingSentence } from './dangling.js';
+import { extractMeta, extractBack, extractRefList, extractFloatsGroup, dedupeBack, pruneSection, flattenSectionIr } from './jats-front-back.js';
 
 /**
  * 图 / 表自己的图片：先找直接子元素 <graphic>，再找不在图注、公式里的 <graphic>。
@@ -26,8 +26,6 @@ export function floatGraphic(node) {
   }) || null;
 }
 
-const CITATION_TAGS = ['element-citation', 'mixed-citation', 'citation', 'nlm-citation'];
-const SKIP_ABSTRACT_TYPES = new Set(['graphical', 'teaser', 'author-highlights', 'precis', 'editor-summary', 'web-summary', 'toc']);
 const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
 const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table']);
 
@@ -41,10 +39,6 @@ export function parseJatsXml(xmlText, DOMParserImpl = globalThis.DOMParser) {
     throw e;
   }
   return article;
-}
-
-function sectionHasContent(s) {
-  return !!(s && ((s.blocks && s.blocks.length) || (s.children || []).some(sectionHasContent)));
 }
 
 class JatsParser {
@@ -305,7 +299,7 @@ class JatsParser {
       return [];
     case 'ref-list':
       // 有的文章把参考文献放在 back 的 <sec> 里；当成文本会挤成一段、正文引用也对不上（QA JM-03）
-      this.refList(node);
+      extractRefList(this, node);
       return [];
     case 'graphic': {
       const src = this.asset(attr(node, 'href'), 'image');
@@ -324,15 +318,7 @@ class JatsParser {
 
   /** 块级容器里出现 sec 时（如 boxed-text）把小节压平成加粗标题段 */
   flattenSection(sec) {
-    const s = this.section(sec);
-    const out = [];
-    const walk = (x) => {
-      if (x.title && x.title.length) out.push({ type: 'paragraph', inlines: [{ t: 'strong', c: x.title }] });
-      out.push(...x.blocks);
-      x.children.forEach(walk);
-    };
-    walk(s);
-    return out;
+    return flattenSectionIr(this.section(sec));
   }
 
   list(node) {
@@ -496,156 +482,6 @@ class JatsParser {
     this.ir.supp.push({ id, label: label.replace(/[.:]\s*$/, '') || href.split('/').pop() || 'Supplementary file', caption, href: this.asset(href, 'file') });
   }
 
-  // ---------- metadata ----------
-  meta() {
-    const front = child(this.article, 'front') || this.article;
-    const am = find(front, 'article-meta');
-    const jm = find(front, 'journal-meta');
-    const meta = this.ir.meta;
-    if (!am) return;
-
-    for (const id of kids(am, 'article-id')) {
-      const type = attr(id, 'pub-id-type');
-      const v = textOf(id);
-      if (type === 'doi') meta.doi = normalizeDoi(v);
-      else if (type === 'pmid') meta.pmid = normalizePmid(v);
-      else if ((type === 'pmcid' || type === 'pmc') && !meta.pmcid) meta.pmcid = normalizePmcid(v);
-    }
-    // 不再用请求时的 PMCID 回填：身份校验只能看 XML 自己带的 ID（审查 N-B），回填由导出流程在校验通过后做
-
-    const titleGroup = child(am, 'title-group');
-    const title = titleGroup && child(titleGroup, 'article-title');
-    meta.title = title ? inlinesToPlain(this.inlines(title)).replace(/\s+/g, ' ').trim() : '';
-    const subtitle = titleGroup && child(titleGroup, 'subtitle');
-    if (subtitle && textOf(subtitle)) meta.title = `${meta.title}: ${textOf(subtitle)}`;
-
-    const affs = new Map(findAll(front, 'aff').map((a) => [attr(a, 'id'), this.affText(a)]));
-    for (const group of kids(am, 'contrib-group')) {
-      for (const c of kids(group, 'contrib')) {
-        if (attr(c, 'contrib-type') && attr(c, 'contrib-type') !== 'author') continue;
-        const name = child(c, 'name') || find(c, 'name');
-        const collab = child(c, 'collab');
-        let display = '';
-        if (name) display = [textOf(child(name, 'given-names')), textOf(child(name, 'surname')), textOf(child(name, 'suffix'))].filter(Boolean).join(' ');
-        else if (collab) display = textOf(collab);
-        else display = textOf(find(c, 'string-name'));
-        if (!display) continue;
-        const affiliations = kids(c, 'xref').filter((x) => attr(x, 'ref-type') === 'aff')
-          .flatMap((x) => attr(x, 'rid').split(/\s+/)).map((rid) => affs.get(rid)).filter(Boolean);
-        kids(c, 'aff').forEach((a) => affiliations.push(this.affText(a)));
-        meta.authors.push({ name: display, affiliations });
-      }
-    }
-
-    if (jm) {
-      const jt = find(jm, 'journal-title') || find(jm, 'abbrev-journal-title');
-      meta.journal = textOf(jt);
-    }
-
-    const dates = kids(am, 'pub-date');
-    const rank = (d) => {
-      const t = attr(d, 'pub-type') || attr(d, 'date-type');
-      return ({ epub: 0, pub: 0, ppub: 1, 'epub-ppub': 1, collection: 2 }[t] ?? 3);
-    };
-    const best = dates.filter((d) => child(d, 'year')).sort((a, b) => rank(a) - rank(b))[0];
-    meta.year = best ? extractYear(textOf(child(best, 'year'))) : null;
-
-    const perms = child(am, 'permissions');
-    if (perms) {
-      const lic = find(perms, 'license');
-      const ref = find(perms, 'license_ref');
-      meta.license = normalizeLicense((ref && textOf(ref)) || (lic && attr(lic, 'href')) || (lic && textOf(lic)) || '');
-    }
-
-    for (const g of kids(am, 'kwd-group')) {
-      if (/abbrev/i.test(attr(g, 'kwd-group-type'))) continue;
-      for (const k of kids(g, 'kwd')) {
-        const v = textOf(k);
-        if (v && !meta.keywords.includes(v)) meta.keywords.push(v);
-      }
-    }
-
-    this.abstract(am);
-    this.frontBack(am);
-  }
-
-  affText(aff) {
-    let raw = '';
-    for (let n = aff.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 1) {
-        if (ln(n) === 'label') continue;
-        raw += n.textContent || '';
-      } else if (n.nodeType === 3 || n.nodeType === 4) {
-        raw += n.nodeValue || '';
-      }
-    }
-    return raw.replace(/\s+/g, ' ').trim().replace(/^[,;\s]+/, '');
-  }
-
-  abstract(am) {
-    const abs = kids(am, 'abstract');
-    const main = abs.find((a) => !attr(a, 'abstract-type')) || abs.find((a) => !SKIP_ABSTRACT_TYPES.has(attr(a, 'abstract-type'))) || null;
-    if (!main) return;
-    const secs = kids(main, 'sec');
-    if (secs.length) {
-      for (const s of secs) {
-        const sec = this.section(s);
-        this.ir.abstract.push({ title: sec.title, blocks: [...sec.blocks, ...sec.children.flatMap((c) => this.flattenSection(c))], children: [] });
-      }
-    }
-    const loose = this.blocks(kids(main).filter((k) => !['sec', 'title'].includes(ln(k))));
-    if (loose.length) this.ir.abstract.unshift({ title: null, blocks: loose, children: [] });
-  }
-
-  /** article-meta 里的基金、利益冲突、数据可用性 */
-  frontBack(am) {
-    const back = this.ir.back;
-    for (const fg of kids(am, 'funding-group')) {
-      const stmt = findAll(fg, 'funding-statement');
-      if (stmt.length) stmt.forEach((s) => back.funding.push(...this.paragraphBlocks(s)));
-      else {
-        const awards = kids(fg, 'award-group').map((a) => textOf(a)).filter(Boolean);
-        if (awards.length) back.funding.push({ type: 'list', ordered: false, items: awards.map((a) => [{ type: 'paragraph', inlines: [{ t: 'text', v: a }] }]) });
-      }
-    }
-    const notes = child(am, 'author-notes');
-    if (notes) {
-      for (const fn of findAll(notes, 'fn')) {
-        const key = classifyBackSection(textOf(child(fn, 'title')) || textOf(find(fn, 'bold')), attr(fn, 'fn-type'));
-        if (key) back[key].push(...this.blocks(kids(fn).filter((k) => !['label', 'title'].includes(ln(k)))));
-      }
-    }
-    for (const cm of findAll(am, 'custom-meta')) {
-      const name = textOf(child(cm, 'meta-name'));
-      const value = child(cm, 'meta-value');
-      const key = classifyBackSection(name, '');
-      if (key && value && textOf(value)) back[key].push(...this.paragraphBlocks(value));
-    }
-  }
-
-  // ---------- body / back ----------
-  /** 把正文（含子节）里的数据可用性 / 基金 / 利益冲突 / 致谢节移到文末，并去掉空节（QA JM-06） */
-  pruneSection(s) {
-    const children = [];
-    for (const c of s.children) {
-      const key = classifyBackSection(inlinesToPlain(c.title || []), c.type);
-      if (key) this.ir.back[key].push(...c.blocks, ...c.children.flatMap((x) => this.flattenSectionIr(x)));
-      else {
-        const pruned = this.pruneSection(c);
-        if (sectionHasContent(pruned)) children.push(pruned);
-      }
-    }
-    return { ...s, children };
-  }
-
-  flattenSectionIr(x) {
-    const out = [];
-    if (x.title && x.title.length) out.push({ type: 'paragraph', inlines: [{ t: 'strong', c: x.title }] });
-    out.push(...x.blocks);
-    x.children.forEach((c) => out.push(...this.flattenSectionIr(c)));
-    return out;
-  }
-
   body() {
     const body = child(this.article, 'body');
     if (!body) return;
@@ -654,9 +490,9 @@ class JatsParser {
       if (ln(k) === 'sec') {
         const s = this.section(k);
         const key = classifyBackSection(inlinesToPlain(s.title || []), s.type);
-        if (key) this.ir.back[key].push(...s.blocks, ...s.children.flatMap((x) => this.flattenSectionIr(x)));
+        if (key) this.ir.back[key].push(...s.blocks, ...s.children.flatMap((x) => flattenSectionIr(x)));
         else {
-          const pruned = this.pruneSection(s);
+          const pruned = pruneSection(this.ir, s);
           if (sectionHasContent(pruned)) this.ir.sections.push(pruned);
         }
       } else {
@@ -666,168 +502,16 @@ class JatsParser {
     if (loose.length) this.ir.sections.unshift({ title: null, blocks: loose, children: [] });
   }
 
-  back() {
-    const back = child(this.article, 'back');
-    if (!back) return;
-    for (const k of kids(back)) {
-      const tag = ln(k);
-      if (tag === 'ref-list') this.refList(k);
-      else if (tag === 'ack') {
-        const s = this.section(k);
-        this.ir.back.acknowledgements.push(...s.blocks, ...s.children.flatMap((c) => this.flattenSection(c)));
-      }
-      else if (tag === 'fn-group') this.fnGroup(k);
-      else if (tag === 'sec' || tag === 'notes' || tag === 'app' || tag === 'glossary') this.backSec(k);
-      else if (tag === 'app-group') kids(k, 'app').forEach((a) => this.backSec(a));
-      else if (tag === 'supplementary-material') this.supp(k);
-    }
-  }
-
-  backSec(node) {
-    let s = this.section(node);
-    const key = classifyBackSection(inlinesToPlain(s.title || []), attr(node, 'sec-type') || attr(node, 'notes-type'));
-    if (key) {
-      this.ir.back[key].push(...s.blocks, ...s.children.flatMap((c) => this.flattenSectionIr(c)));
-      return;
-    }
-    const pruned = this.pruneSection(s);
-    if (sectionHasContent(pruned)) {
-      s = pruned;
-      if (!s.title) s.title = [{ t: 'text', v: 'Notes' }];
-      this.ir.back.other.push(s);
-    }
-  }
-
-  fnGroup(group) {
-    const misc = [];
-    for (const fn of kids(group, 'fn')) {
-      const key = classifyBackSection(textOf(child(fn, 'title')) || textOf(find(fn, 'bold')), attr(fn, 'fn-type'));
-      const blocks = this.blocks(kids(fn).filter((k) => !['label', 'title'].includes(ln(k))));
-      if (key) this.ir.back[key].push(...blocks);
-      else misc.push(...blocks);
-    }
-    if (misc.length) this.ir.back.other.push({ title: [{ t: 'text', v: 'Notes' }], blocks: misc, children: [] });
-  }
-
-  refList(list) {
-    for (const k of kids(list)) {
-      if (ln(k) === 'ref-list') this.refList(k);
-      if (ln(k) !== 'ref') continue;
-      const cit = find(k, ...CITATION_TAGS);
-      const ref = { id: attr(k, 'id'), label: textOf(child(k, 'label')), text: [], doi: '', pmid: '', url: '' };
-      if (cit) {
-        for (const pid of findAll(cit, 'pub-id')) {
-          const type = attr(pid, 'pub-id-type');
-          if (type === 'doi' && !ref.doi) ref.doi = normalizeDoi(textOf(pid));
-          if (type === 'pmid' && !ref.pmid) ref.pmid = normalizePmid(textOf(pid));
-        }
-        for (const link of findAll(cit, 'ext-link', 'uri')) {
-          const href = attr(link, 'href') || textOf(link);
-          if (!ref.doi && (/doi\.org\//i.test(href) || attr(link, 'ext-link-type') === 'doi')) ref.doi = normalizeDoi(href);
-          else if (!ref.url && /^https?:\/\//i.test(href)) ref.url = href;
-        }
-        ref.text = ln(cit) === 'element-citation' ? this.elementCitation(cit) : this.mixedCitation(cit);
-      } else {
-        ref.text = trimInlines(this.inlines(k).filter((n) => n.t !== 'text' || n.v.trim() !== ref.label));
-      }
-      this.ir.refs.push(ref);
-    }
-  }
-
-  mixedCitation(cit) {
-    // 有的出版商（如 Springer Nature）在 mixed-citation 里只放结构化元素、没有标点；按 element-citation 拼（QA JM-03）
-    const looseText = Array.from(cit.childNodes).some((n) => n.nodeType === 3 && /[^\s]/.test(n.nodeValue));
-    if (!looseText && kids(cit, 'person-group', 'article-title', 'source', 'year').length >= 2) return this.elementCitation(cit);
-    const prevSkip = this.skipCitationMeta;
-    this.skipCitationMeta = true;
-    let inl;
-    try {
-      inl = trimInlines(this.inlines(cit));
-    } finally {
-      this.skipCitationMeta = prevSkip;
-    }
-    const last = inl[inl.length - 1];
-    // 去掉 pub-id 删除后留下的「doi: .」之类尾巴，但保留引文自己的句号
-    if (last && last.t === 'text') last.v = last.v.replace(/[\s;,]*\b(doi:?|pmid:?|\[pubmed\]|pubmed)[\s.;,:]*$/i, '').replace(/[\s;,]+$/, '');
-    return trimInlines(inl);
-  }
-
-  elementCitation(cit) {
-    const names = findAll(cit, 'name', 'collab', 'string-name').filter((n) => ln(n.parentNode) !== 'name');
-    const people = names.map((n) => {
-      if (ln(n) === 'name') {
-        const given = textOf(child(n, 'given-names'));
-        const initials = given.split(/[\s.-]+/).filter(Boolean).map((g) => g[0]).join('');
-        return [textOf(child(n, 'surname')), initials].filter(Boolean).join(' ');
-      }
-      return textOf(n);
-    }).filter(Boolean);
-    const etal = find(cit, 'etal') || people.length > 6;
-    const authors = people.slice(0, 6).join(', ') + (etal ? ', et al' : '');
-    const title = child(cit, 'article-title') || child(cit, 'chapter-title');
-    const source = child(cit, 'source');
-    const year = textOf(child(cit, 'year'));
-    const volume = textOf(child(cit, 'volume'));
-    const issue = textOf(child(cit, 'issue'));
-    const fpage = textOf(child(cit, 'fpage'));
-    const lpage = textOf(child(cit, 'lpage'));
-    const elocation = textOf(child(cit, 'elocation-id'));
-    const out = [];
-    const add = (inl, sep = ' ') => { if (inl.length) { if (out.length) out.push({ t: 'text', v: sep }); out.push(...inl); } };
-    if (authors) add([{ t: 'text', v: `${authors}.` }]);
-    // 已经以句号结尾的（如 N. Engl. J. Med.）不再补句号
-    const withStop = (inl) => (/[.?!]$/.test(inlinesToPlain(inl).trim()) ? inl : [...inl, { t: 'text', v: '.' }]);
-    if (title) add(withStop(trimInlines(this.inlines(title))));
-    if (source) add(withStop(trimInlines(this.inlines(source))));
-    let tail = year;
-    if (volume) tail += `${tail ? ';' : ''}${volume}${issue ? `(${issue})` : ''}`;
-    if (fpage) tail += `:${fpage}${lpage ? `-${lpage}` : ''}`;
-    else if (elocation) tail += `:${elocation}`;
-    if (tail) add([{ t: 'text', v: `${tail}.` }]);
-    return normalizeInlines(out.map((n) => (n.t === 'text' ? { ...n, v: n.v.replace(/\.\.$/, '.') } : n)));
-  }
-
-  floatsGroup() {
-    const fg = child(this.article, 'floats-group');
-    if (!fg) return;
-    for (const k of kids(fg)) {
-      if (ln(k) === 'fig') this.figure(k);
-      else if (ln(k) === 'table-wrap') this.table(k);
-      else if (ln(k) === 'fig-group') kids(k, 'fig').forEach((f) => this.figure(f));
-      else if (ln(k) === 'supplementary-material') this.supp(k);
-    }
-    // 没被正文引用到的 box：作为独立小节放在正文末尾
-    for (const [rid, box] of this.floatBoxes) {
-      if (this.placedBoxes.has(rid)) continue;
-      this.placedBoxes.add(rid);
-      const label = textOf(child(box, 'label')).replace(/[.:]\s*$/, '') || 'Box';
-      this.ir.sections.push({ title: [{ t: 'text', v: label }], blocks: this.blockNode(box), children: [] });
-    }
-  }
-
-  dedupeBack() {
-    for (const key of ['acknowledgements', 'dataAvailability', 'funding', 'competingInterests']) {
-      const seen = new Set();
-      this.ir.back[key] = this.ir.back[key].filter((b) => {
-        const k = blocksToPlain([b]).replace(/\s+/g, ' ').trim().toLowerCase();
-        if (!k) return true;
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      });
-    }
-  }
-
   parse() {
     const fg = child(this.article, 'floats-group');
     if (fg) for (const b of findAll(fg, 'boxed-text')) this.floatBoxes.set(attr(b, 'id') || this.uid('box'), b);
-    this.meta();
+    extractMeta(this);
     this.body();
-    this.back();
-    this.floatsGroup();
+    extractBack(this);
+    extractFloatsGroup(this);
     // body 里没被放进块的附件（例如 sec 内的 supplementary-material 已注册）在这里补全
     findAll(this.article, 'supplementary-material').forEach((s) => this.supp(s));
-    this.dedupeBack();
+    dedupeBack(this.ir);
     this.ir.notices = [...new Set(this.ir.notices)];
     return this.ir;
   }

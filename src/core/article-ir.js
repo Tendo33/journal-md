@@ -131,7 +131,7 @@ export function blocksToPlain(blocks) {
   }).filter(Boolean).join(' ');
 }
 
-function sectionHasContent(s) {
+export function sectionHasContent(s) {
   return !!(s && ((s.blocks && s.blocks.length) || (s.children || []).some(sectionHasContent)));
 }
 
