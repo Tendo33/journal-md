@@ -317,7 +317,7 @@ async function main() {
     pp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`popup: ${m.text()}`); });
     await pp.addInitScript(({ tid, turl }) => {
       const orig = chrome.tabs.query.bind(chrome.tabs);
-      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl }] : orig(q));
+      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl, index: 0 }] : orig(q));
       // fix2c：使用时不应申请任何权限。万一有调用就记下来（并按「拒绝」返回），检查里要求一次都没有
       window.__permCalls = [];
       chrome.permissions.request = (q) => { window.__permCalls.push(q); return Promise.resolve(false); };
