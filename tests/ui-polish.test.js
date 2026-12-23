@@ -12,7 +12,7 @@ const optionsCss = read('src/ui/options/options.css');
 const optionsHtml = read('src/ui/options/options.html');
 const popupCss = read('src/ui/popup/popup.css');
 const popupHtml = read('src/ui/popup/popup.html');
-const popupJs = read('src/ui/popup/popup.js');
+const pdfPanelJs = read('src/ui/popup/pdf-panel.js');
 const pdfFast = read('src/content/pdf-fast.js');
 const fab = read('src/content/fab.js');
 const toast = read('src/content/toast.js');
@@ -51,8 +51,8 @@ describe('popup: Quick PDF status and Show in folder', () => {
   test('pdf-fast.js returns the downloadId and the popup wires the Show in folder button', () => {
     expect(pdfFast).toMatch(/downloadId:\s*saved\.downloadId/);
     expect(popupHtml).toContain('id="pdf-open"');
-    expect(popupJs).toContain('chrome.downloads.show(downloadId)');
-    expect(popupJs).toContain('setPdfOpen(r && r.ok ? r.downloadId : null)');
+    expect(pdfPanelJs).toContain('chrome.downloads.show(downloadId)');
+    expect(pdfPanelJs).toContain('setOpen(r && r.ok ? r.downloadId : null)');
   });
 
   test('the PDF row is separated from the primary actions and labelled', () => {
