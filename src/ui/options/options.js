@@ -284,6 +284,13 @@ const resetCard = createResetCard({
 });
 
 async function main() {
+  // 先绑标签再读设置：页面一出来就能点，不用等存储
+  createSettingsTabs({
+    onShow: (name) => {
+      if (name === 'advanced') mcpPanel.refresh();
+      if (syncSegmentedAll) requestAnimationFrame(syncSegmentedAll);
+    },
+  });
   settings = await loadSettings();
   pdfSettings = await loadPdfSettings();
   fillFields();
@@ -359,13 +366,8 @@ async function main() {
     render();
     syncSegmentedAll();
   }));
-  // 文字填好之后再定位标签页，窄屏横向滚动的位置才对
-  createSettingsTabs({
-    onShow: (name) => {
-      if (name === 'advanced') mcpPanel.refresh();
-      if (syncSegmentedAll) requestAnimationFrame(syncSegmentedAll);
-    },
-  });
+  // 文字填好之后按地址里的 # 再定位一次，窄屏横向滚动的位置才对（点过标签的话，# 已经是那个标签）
+  if (window.location.hash) window.dispatchEvent(new Event('hashchange'));
 }
 
 main();
