@@ -43,7 +43,8 @@
   "overrides": {
     "archiver-utils": {
       "glob": "14.0.6"
-    }
+    },
+    "katex": "^0.19.1"
   },
   "keywords": [
     "pubmed",
