@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Settings tabs respond as soon as the page appears. A click in the first moments used to be ignored.
+
 ## [1.7.0] - 2026-12-24
 
 ### Added
