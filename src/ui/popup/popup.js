@@ -13,6 +13,7 @@ import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywal
 import { createPopupPdfPanel } from './pdf-panel';
 import { renderBibtex } from '../../core/render/bibtex';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
+import { openPreview, previewText } from '../../utils/preview-page';
 import { createRecentList } from '../../utils/recent-exports';
 import { bindDiagnostics } from '../../utils/diagnostics';
 
@@ -228,7 +229,7 @@ function showPaywall(result, exportAgain) {
   $('paywall-title').focus();
 }
 
-const ACTION_BUTTONS = ['vault', 'export', 'copy'];
+const ACTION_BUTTONS = ['vault', 'export', 'copy', 'preview'];
 const primaryButton = () => $(target.kind ? 'vault' : 'export');
 
 function setBusy(on) {
@@ -495,6 +496,13 @@ async function main() {
   onClick('export', () => requestExport('download'));
   onClick('vault', () => save());
   onClick('copy', () => copyTo('clipboard'));
+  $('preview-label').textContent = previewText(lang)('open');
+  $('preview').title = previewText(lang)('openTitle');
+  onClick('preview', async () => {
+    if (busy) return;
+    await openPreview('preview.html', tab);
+    window.close();
+  });
   $('paywall-back').addEventListener('click', () => { setPaywall(false); primaryButton().focus(); });
   $('pdf').addEventListener('click', pdfPanel.onPdfClick);
   $('pdf-fast').addEventListener('click', pdfPanel.startFastPdf);

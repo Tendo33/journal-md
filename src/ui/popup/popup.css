@@ -355,17 +355,14 @@ html, body {
   min-height: 38px;
 }
 
-.acts .btn-vault {
+.acts .btn-vault,
+.acts.vault-first .btn-preview {
   grid-column: 1 / -1;
 }
 
 /* 有保存去处时：保存独占一行，「导出」和「复制」并排 */
 .acts.vault-first .btn-vault {
   min-height: 38px;
-}
-
-.acts:not(.vault-first) #copy {
-  grid-column: 1 / -1;
 }
 
 .acts .btn-vault[hidden] {

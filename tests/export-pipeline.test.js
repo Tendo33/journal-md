@@ -288,3 +288,24 @@ describe('only an abstract on the page → legal free version elsewhere', () => 
     expect(findOpenVersion).not.toHaveBeenCalled();
   });
 });
+
+describe('waiting for Europe PMC', () => {
+  const never = () => new Promise(() => {});
+
+  test('a complete page stops waiting once the budget is spent', async () => {
+    const doc = html('pmc-article.html');
+    doc.getElementById('Equ2').remove(); // 公式只有图片：不算完整
+    const r = await exportArticle({ doc, url: PMC_URL, fetchJats: never, budgetMs: 10, now: NOW });
+    expect(r).toMatchObject({ ok: true, route: 'dom-pmc', abstractOnly: false });
+    expect(r.notices).toContainEqual({ code: 'jats_fallback', reason: 'slow' });
+  });
+
+  test('a table without its cells on the page is worth the wait', async () => {
+    const doc = html('pmc-article.html');
+    doc.getElementById('Equ2').remove();
+    doc.querySelectorAll('table').forEach((x) => x.remove());
+    const late = () => new Promise((resolve) => { setTimeout(() => resolve({ ok: true, xml: JATS }), 60); });
+    const r = await exportArticle({ doc, url: PMC_URL, fetchJats: late, budgetMs: 10, now: NOW });
+    expect(r.route).toBe('jats-europepmc');
+  });
+});

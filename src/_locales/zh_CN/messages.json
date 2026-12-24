@@ -134,6 +134,9 @@
   "noticeJats_timeout": {
     "message": "Europe PMC 响应超时。"
   },
+  "noticeJats_slow": {
+    "message": "Europe PMC 响应较慢，没有继续等；稍后再导出一次，可以拿到它的完整版。"
+  },
   "noticeJats_not_available": {
     "message": "Europe PMC 上没有这篇文章的开放获取全文。"
   },

@@ -20,6 +20,7 @@ module.exports = (env, argv) => {
       popup: './src/ui/popup/popup.js',
       options: './src/ui/options/options.js',
       welcome: './src/ui/welcome/welcome.js',
+      preview: './src/ui/preview/preview.js',
       ...(target === 'chrome' ? { offscreen: './src/offscreen/offscreen.js' } : {}),
     },
     output: {
@@ -73,6 +74,8 @@ module.exports = (env, argv) => {
           { from: 'src/ui/popup/popup.html', to: 'popup.html' },
           { from: 'src/ui/popup/popup.css', to: 'popup.css' },
           { from: 'src/ui/welcome/welcome.html', to: 'welcome.html' },
+          { from: 'src/ui/preview/preview.html', to: 'preview.html' },
+          { from: 'src/ui/shared/preview.css', to: 'preview.css' },
           { from: 'src/ui/options/options.html', to: 'options.html' },
           { from: 'src/ui/options/options.css', to: 'options.css' },
           ...(target === 'chrome' ? [{ from: 'src/offscreen/offscreen.html', to: 'offscreen.html' }] : []),

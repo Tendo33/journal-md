@@ -230,6 +230,33 @@ async function callService(fn, ...args) {
   }
 }
 
+/** 本页正文已经完整时，最多等 Europe PMC 这么久，再等就先用本页 */
+export const STRUCTURED_BUDGET_MS = 3000;
+
+/** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式不是图片 */
+export function pageIsComplete(ir) {
+  return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0) && !ir.notices.includes(NOTICE.EQUATION_IMAGE);
+}
+
+/**
+ * 本页不完整时一直等结构化来源；完整时只等 budgetMs，超过就返回 null（原因 slow）。
+ * 后台那次请求不取消，成功后会进缓存，下次导出或复制直接用。
+ */
+async function withinBudget(load, dom, budgetMs, notices) {
+  if (!pageIsComplete(dom)) return load(notices);
+  const own = [];
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), budgetMs); });
+  const got = await Promise.race([load(own), late]);
+  clearTimeout(timer);
+  if (got === 'late') {
+    notices.push({ code: NOTICE.JATS_FALLBACK, reason: 'slow' });
+    return null;
+  }
+  notices.push(...own);
+  return got;
+}
+
 async function tryJats(pmcid, url, fetchJats, notices, verify) {
   let res;
   try {
@@ -349,9 +376,9 @@ async function openVersion(dom, url, services, notices) {
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date,
  *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>,
  *     findOpenVersion?:(doi:string)=>Promise<object>, fetchElsevier?:(ids:{doi:string,pii:string})=>Promise<object> },
- *   format?:'md'|'zip', allowAbstract?:boolean }} args
+ *   format?:'md'|'zip', allowAbstract?:boolean, budgetMs?:number }} args
  */
-export async function exportArticle({ doc, url, settings: rawSettings, fetchJats, services = {}, now, format = 'md', allowAbstract = false }) {
+export async function exportArticle({ doc, url, settings: rawSettings, fetchJats, services = {}, now, format = 'md', allowAbstract = false, budgetMs = STRUCTURED_BUDGET_MS }) {
   const settings = normalizeExportSettings(rawSettings);
   const det = detectSite(url);
   if (!det.site) return fail(ERR.UNSUPPORTED_PAGE);
@@ -391,7 +418,7 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   }
 
   if (det.site.publisher && settings.preferJats) {
-    const ir = await publisherJats({ det, dom, doc, url, fetchJats, services, notices });
+    const ir = await withinBudget((own) => publisherJats({ det, dom, doc, url, fetchJats, services, notices: own }), dom, budgetMs, notices);
     if (ir) {
       ir.meta.url = url;
       preferPageImages(ir, dom);
@@ -400,7 +427,7 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       return finish(ir, settings, notices, now, format);
     }
   } else if (pmcid && settings.preferJats) {
-    const ir = await tryJats(pmcid, url, fetchJats, notices, verify);
+    const ir = await withinBudget((own) => tryJats(pmcid, url, fetchJats, own, verify), dom, budgetMs, notices);
     if (ir) {
       ir.meta.url = url;
       if (!ir.meta.pmid) ir.meta.pmid = dom.meta.pmid;

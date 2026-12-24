@@ -234,8 +234,10 @@ async function main() {
   const mutedColor = await popup.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text-2').trim());
   const toRgb = (hex) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
   check('design: "Structured full text: checked on export" is muted', deferredColor === toRgb(mutedColor), `${deferredColor} vs ${mutedColor}`);
-  const btnBoxes = await Promise.all(['#export', '#copy'].map((id) => popup.locator(id).boundingBox()));
-  check('popup: no save target → export first, copy below, both full width', btnBoxes.every(Boolean) && !(await popup.isVisible('#vault')) && btnBoxes[0].y < btnBoxes[1].y && Math.abs(btnBoxes[0].width - btnBoxes[1].width) < 1, JSON.stringify(btnBoxes));
+  const btnBoxes = await Promise.all(['#export', '#copy', '#preview'].map((id) => popup.locator(id).boundingBox()));
+  check('popup: no save target → export first and full width, copy and preview side by side below', btnBoxes.every(Boolean) && !(await popup.isVisible('#vault'))
+    && btnBoxes[0].y < btnBoxes[1].y && Math.abs(btnBoxes[1].y - btnBoxes[2].y) < 1 && btnBoxes[1].x < btnBoxes[2].x
+    && Math.abs(btnBoxes[0].x + btnBoxes[0].width - btnBoxes[2].x - btnBoxes[2].width) < 1, JSON.stringify(btnBoxes));
   // 系列一致性审计 §4.3 验收清单（ui-v2 迁移）
   const geo = await popup.evaluate(() => {
     const r = (sel) => document.querySelector(sel).getBoundingClientRect();
@@ -315,7 +317,7 @@ async function main() {
     pp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`popup: ${m.text()}`); });
     await pp.addInitScript(({ tid, turl }) => {
       const orig = chrome.tabs.query.bind(chrome.tabs);
-      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl }] : orig(q));
+      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl, index: 0 }] : orig(q));
       // fix2c：使用时不应申请任何权限。万一有调用就记下来（并按「拒绝」返回），检查里要求一次都没有
       window.__permCalls = [];
       chrome.permissions.request = (q) => { window.__permCalls.push(q); return Promise.resolve(false); };
@@ -340,6 +342,34 @@ async function main() {
   const zmd = zname ? zfiles[zname].toString('utf8') : '';
   check('fix2c: eLife ZIP — nothing called permissions.request', (await ep.evaluate(() => window.__permCalls.length)) === 0);
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
+
+  // 预览：从弹窗打开，只留一节，带图保存 → ZIP 里只有这一节和它的图；手机宽度不横向滚动
+  const [pv] = await Promise.all([ctx.waitForEvent('page'), ep.click('#preview')]);
+  pv.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(`preview: ${m.text()}`); });
+  await pv.waitForSelector('.pv-item', { timeout: 15000 });
+  await pv.setViewportSize({ width: 390, height: 844 });
+  await pv.waitForTimeout(500);
+  const pvWidth = await pv.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  check('preview: no horizontal scroll at 390px', pvWidth[0] <= pvWidth[1], pvWidth.join(' > '));
+  await pv.setViewportSize({ width: 1280, height: 860 });
+  await pv.waitForTimeout(300);
+  await pv.locator('.pv-outline .pv-row .btn').last().click(); // 全不选
+  check('preview: nothing picked → nothing to save', await pv.locator('.pv-acts .btn').first().isDisabled());
+  const figureAt = await pv.evaluate(() => [...document.querySelectorAll('.pv-note > .pv-part:not(.pv-head)')].findIndex((s) => s.querySelector('img')));
+  const heading = (await pv.locator('.pv-item .pv-go').nth(figureAt).textContent()).trim();
+  await pv.locator('.pv-item input').nth(figureAt).check();
+  await pv.locator('.pv-acts .btn', { hasText: /Export Markdown|导出 Markdown/ }).click();
+  await pv.waitForSelector('.pv-status.ok, .pv-status.err', { timeout: 15000 }).catch(() => {});
+  await pv.waitForTimeout(500);
+  const pvStatus = await pv.textContent('.pv-status');
+  const pvItem = (await sw.evaluate(() => chrome.downloads.search({}))).filter((d) => d.state === 'complete' && /application\/zip/.test(d.mime || d.url || '')).sort((a, b) => a.id - b.id).pop();
+  const pvFiles = pvItem && pvItem.id !== zipItem?.id ? unzip(fs.readFileSync(pvItem.filename)) : {};
+  const pvMd = Object.entries(pvFiles).find(([name]) => name.endsWith('.md'))?.[1].toString('utf8') || '';
+  const linked = [...pvMd.matchAll(/\]\((images\/[^)]+)\)/g)].map((m) => m[1]);
+  const packed = Object.keys(pvFiles).filter((name) => name.startsWith('images/'));
+  check('preview: the ZIP holds only the picked section and its images', pvMd.includes(heading) && pvMd.length < zmd.length / 2 && linked.length > 0 && packed.length < Object.keys(zfiles).length - 1
+    && linked.every((name) => pvFiles[name]) && packed.every((name) => linked.includes(name)), `${pvStatus} | ${heading} | ${pvMd.length}/${zmd.length} | ${linked} | ${packed}`);
+  await pv.close();
 
   // Nature 的图在 media.springernature.com（安装时授予，导出时不申请）；上面的路由让这些图片全都取不到：
   // 没有图片可打包，就存成 .md，图片保留原网址，并说明有几张没下载到
