@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-24
+
 ### Added
 - **Look before you save**: "Preview & pick" in the popup opens the whole article on one page, with formulas, tables and images. Untick the sections you don't need, or select "Main text only" to leave out references and appendices; the token count updates as you go. Copy, download or save just that selection. Citations whose entry was left out become plain `[12]` instead of broken footnotes.
 
