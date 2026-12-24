@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - A Methods subsection called "Metrics" is no longer dropped when the article is read from the page.
 - **No more long waits on Europe PMC**: When the page already shows the article's text and its tables, an export waits at most 3 seconds for Europe PMC and then uses the page. Before, a slow or failing Europe PMC could hold an export for up to 16 seconds. Pages that only link to their tables still wait for the full version.
 
+### Security
+- The formula renderer behind the preview (`katex`) moves to 0.19, clear of a low-severity advisory. Formulas look the same.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added
