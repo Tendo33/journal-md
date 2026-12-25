@@ -84,5 +84,6 @@ describe('clean-latex', () => {
     expect(cleanLatexFormula('\\color{red}x + \\small y \\label{eq1}')).toBe('x + y');
     expect(cleanLatexFormula('\\text{3$\\times$3}')).toBe('\\text{3}\\times\\text{3}');
     expect(cleanLatexFormula('a\n+\nb')).toBe('a + b');
+    expect(cleanLatexFormula('\\beta\\color{red}x+\\cdot\\textcolor{red}{y}+\\beta\\small z')).toBe('\\beta x+\\cdot y+\\beta z');
   });
 });
