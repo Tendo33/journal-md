@@ -72,7 +72,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
         ])),
       })
       : await downloadMarkdown({ markdown, filename: name });
-    if (!dl || !dl.ok) throw new ExportError('download_failed');
+    if (!dl || !dl.ok) throw new ExportError((dl && dl.code) || 'download_failed');
     return { target: 'download', filename: name, downloadId: dl.id ?? null };
   }
 

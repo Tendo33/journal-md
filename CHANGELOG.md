@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- “Saved” appears only once the file is really on disk. With “Ask where to save each file” on, it used to appear while the save dialog was still open, and also when you canceled or the disk was full. Each of these now has its own message.
 - PLOS pages: the text under a figure title is exported again. Only the title was kept when the page itself was the source.
 - Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
 - Settings keep what you typed when you close the tab straight away. A text field (API key, vault name, tags, file name…) used to be saved only after you clicked somewhere else, or after a short pause. Pasted values are saved at once.

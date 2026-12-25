@@ -74,4 +74,6 @@ test('知识库和下载失败都不算保存成功', async () => {
   expect(await make().exportPage({ tabId: 1, url: URL_, target: 'mcp' })).toMatchObject({ ok: false, error: 'mcp_failed' });
   deps.downloadZip.mockResolvedValueOnce({ ok: false });
   expect(await make().exportPage({ tabId: 1, url: URL_ })).toMatchObject({ ok: false, error: 'download_failed' });
+  deps.downloadZip.mockResolvedValueOnce({ ok: false, error: 'Download interrupted: USER_CANCELED', code: 'download_canceled' });
+  expect(await make().exportPage({ tabId: 1, url: URL_ })).toMatchObject({ ok: false, error: 'download_canceled' });
 });
