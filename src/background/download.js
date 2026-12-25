@@ -54,13 +54,17 @@ function save(downloads, runtime, setTimeoutFn, { url, revoke, kind }, filename)
   });
 }
 
-async function saveWithBlob(downloadBlob, blob, filename, fallback) {
+async function saveWithBlob(downloadBlob, blob, filename, viaApi) {
+  const fallback = async () => {
+    const started = await viaApi();
+    if (!started.ok) throw new Error(started.error);
+    return started.id;
+  };
   try {
     const id = await downloadBlob(blob, filename, fallback);
-    if (id && typeof id === 'object' && 'ok' in id) return id;
     return { ok: true, id };
   } catch (e) {
-    return { ok: false, error: (e && e.message) || 'download_failed' };
+    return { ok: false, error: (e && e.message) || 'download_failed', code: e && e.code };
   }
 }
 
@@ -78,7 +82,7 @@ export function downloadZip({ base64, filename }, { downloads = (typeof chrome !
 /**
  * @param {{markdown:string, filename:string}} payload
  * @param {{ downloads?:object, env?:object, runtime?:object, setTimeout?:Function, downloadBlob?:Function }} deps
- * @returns {Promise<{ok:boolean, id?:number, error?:string}>}
+ * @returns {Promise<{ok:boolean, id?:number, error?:string, code?:string}>}
  */
 export function downloadMarkdown({ markdown, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null } = {}) {
   if (typeof markdown !== 'string' || !markdown) return Promise.resolve({ ok: false, error: 'empty' });

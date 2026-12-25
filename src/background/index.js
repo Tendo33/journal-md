@@ -28,8 +28,10 @@ import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
 const blobDownloader = createBlobDownloader({ logger: { warn: log } });
-const offscreenDownloadBlob = blobDownloader.canUseOffscreen()
-  ? (blob, filename, fallback) => blobDownloader.downloadBlob(blob, filename, fallback)
+const { downloadBlob } = blobDownloader;
+// 取消保存不能算 PDF 解析失败：重试会再花一次解析额度
+const downloadParsed = blobDownloader.canUseOffscreen()
+  ? (blob, filename, fallback) => downloadBlob(blob, filename, fallback, { waitForSave: false })
   : null;
 
 const jats = createJatsService({ fetchImpl: (...args) => fetch(...args) });
@@ -63,8 +65,8 @@ const exporter = createExporter({
   sendToTab: runner.send,
   loadSettings,
   saveToVault: (note) => mcpBridge.saveToVault(note),
-  downloadMarkdown: (file) => downloadMarkdown(file, { downloadBlob: offscreenDownloadBlob }),
-  downloadZip: (file) => downloadZip(file, { downloadBlob: offscreenDownloadBlob }),
+  downloadMarkdown: (file) => downloadMarkdown(file, { downloadBlob }),
+  downloadZip: (file) => downloadZip(file, { downloadBlob }),
   recordRecent: remember,
 });
 
@@ -99,7 +101,7 @@ const pdf = createPdfRunner({
   saveDeliverable: async (result, base) => rememberSaved(await savePdfToFolder(base, async () => ({
     markdown: result.markdown,
     images: [...new Map((result.images || []).filter((i) => i.data).map((i) => [i.to, { name: i.to, data: i.data }])).values()],
-  }), { warn: log }) || saveDeliverable(result, base, { download: (opts) => downloadPromise(opts), downloadBlob: offscreenDownloadBlob })),
+  }), { warn: log }) || saveDeliverable(result, base, { download: (opts) => downloadPromise(opts), downloadBlob: downloadParsed })),
   // PaddleOCR 网关拒绝带扩展 Origin 的请求：提交前确认 DNR 规则已装上（arxiv-md R5-01）。
   // Chromium 同一会话刚授予 DNR 权限时规则可能装不上（arxiv-md QA L-01）：等扩展页面都关掉、没有任务时重载扩展，下次就能用
   ensureRule: async (providerId) => {
