@@ -54,9 +54,22 @@ export function safeUrl(href) {
  * @param {{ citeNumber:(rid:string)=>number|null, includeImages?:boolean }} ctx
  */
 export function renderInlines(inlines, ctx) {
-  let out = '';
-  for (const n of inlines || []) out += renderInline(n, ctx);
-  return out;
+  const parts = (inlines || []).map((n) => ({ marker: MARKERS[n.t], md: renderInline(n, ctx) })).filter((p) => p.md);
+  return parts.reduce((out, p, i) => out + (p.marker ? spaceEmphasis(p.md, p.marker, out, parts[i + 1]?.md || '') : p.md), '');
+}
+
+const MARKERS = { em: '*', strong: '**' };
+const PUNCT_START = /^[\p{P}\p{S}]/u;
+const PUNCT_END = /[\p{P}\p{S}]$/u;
+const WORD_START = /^[^\s\p{P}\p{S}]/u;
+const WORD_END = /[^\s\p{P}\p{S}]$/u;
+
+/** CommonMark 里「标点 + ** + 文字」不能结束粗体（**Methods:**We 会露出星号），这时在外侧补一个空格 */
+function spaceEmphasis(md, marker, before, after) {
+  if (!md.startsWith(marker) && !md.endsWith(marker)) return md;
+  const open = md.startsWith(marker) && PUNCT_START.test(md.slice(marker.length)) && WORD_END.test(before);
+  const close = md.endsWith(marker) && PUNCT_END.test(md.slice(0, -marker.length)) && WORD_START.test(after);
+  return `${open ? ' ' : ''}${md}${close ? ' ' : ''}`;
 }
 
 function renderInline(n, ctx) {

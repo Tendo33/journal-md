@@ -23,6 +23,7 @@ const DEFAULTS = {
   formula: '.disp-formula, .display-formula, .formula',
   label: '.obj_head, .label, .fig-label, .caption-label',
   caption: 'figcaption, .caption',
+  captionText: '', // 图注正文不在 caption 元素里、而是跟在它后面的同级元素时（PLOS）
   tableFoot: '.tw-foot, .table-foot, .table-wrap-foot',
   equationImage: 'img.formula, img.equation, img[alt*="equation" i], img[alt*="formula" i], .inline-formula img, .disp-formula img',
 };
@@ -307,6 +308,9 @@ export class HtmlConverter {
         Array.from(clone.querySelectorAll(this.sel.label)).forEach((l) => l.remove());
       }
       caption = this.hasBlockChild(clone) ? this.mixed(clone) : this.paragraphFromInline(Array.from(clone.childNodes));
+      for (let next = capEl.nextElementSibling; next; next = next.nextElementSibling) {
+        if (this.matches(next, this.sel.captionText)) caption.push(...this.block(next));
+      }
     }
     // 标签元素里还带着图题（Nature：「Fig. 1: AlphaFold produces…」）：拆成标签 + 加粗图题
     const lm = label.match(FLOAT_LABEL);
