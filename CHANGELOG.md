@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-25
+
 ### Fixed
 - Settings tabs respond as soon as the page appears. A click in the first moments used to be ignored.
 
