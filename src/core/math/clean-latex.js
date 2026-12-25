@@ -53,18 +53,31 @@ function splitDollarsInTextGroups(latex) {
   return out + latex.slice(last);
 }
 
+/**
+ * 去掉一个命令，只留 inner 返回的内容。前面是 \cdot 这类命令、后面是字母时留一个空格，
+ * 否则 \cdot\textcolor{red}{x} 会粘成 \cdotx。
+ */
+function dropCommand(latex, re, inner = () => '') {
+  return latex.replace(re, (match, ...rest) => {
+    const [offset, whole] = rest.slice(-2);
+    const kept = inner(...rest);
+    const next = kept || whole.slice(offset + match.length);
+    return /\\[a-zA-Z]+$/.test(whole.slice(0, offset)) && /^[a-zA-Z]/.test(next) ? ` ${kept}` : kept;
+  });
+}
+
 /** 清理 KaTeX/MathJax 不支持的命令（颜色、字号、交叉引用等） */
 export function cleanLatexFormula(latex) {
   let result = String(latex || '');
 
   result = result.replace(/\\definecolor\s*(?:\[[^\]]*\])?\s*\{[^}]*\}\s*\{[^}]*\}(?:\s*\{[^}]*\})?/g, '');
-  result = result.replace(/\\color\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g, '');
-  result = result.replace(/\\textcolor\s*\{[^}]*\}\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, '$1');
+  result = dropCommand(result, /\\color\s*(?:\[[^\]]*\])?\s*\{[^}]*\}/g);
+  result = dropCommand(result, /\\textcolor\s*\{[^}]*\}\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, (content) => content);
 
   const fontSizeCommands = ['\\footnotesize', '\\scriptsize', '\\tiny', '\\small', '\\normalsize',
     '\\large', '\\Large', '\\LARGE', '\\huge', '\\Huge', '\\bigskip', '\\medskip', '\\smallskip'];
   fontSizeCommands.forEach((cmd) => {
-    result = result.replace(new RegExp(cmd.replace(/\\/g, '\\\\') + '(?:\\s+|(?=\\\\)|(?=[^a-zA-Z])|$)', 'g'), '');
+    result = dropCommand(result, new RegExp(cmd.replace(/\\/g, '\\\\') + '(?:\\s+|(?=\\\\)|(?=[^a-zA-Z])|$)', 'g'));
   });
 
   result = result.replace(/\\mbox\s*\{([^}]*)\}/g, '\\text{$1}');

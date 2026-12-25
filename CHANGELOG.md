@@ -8,9 +8,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - PLOS pages: the text under a figure title is exported again. Only the title was kept when the page itself was the source.
 - Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
 - Settings keep what you typed when you close the tab straight away. A text field (API key, vault name, tags, file name…) used to be saved only after you clicked somewhere else, or after a short pause. Pasted values are saved at once.
+- Pasting text that ends in a space into a settings field (`My `, then typing `Vault`) no longer drops the space.
+- Removing a colour or size command from a formula no longer glues its neighbours together (`\beta\color{red}x` became `\betax`).
 - A PDF parsing key pasted just before switching to the other provider is no longer lost.
 - Terminal commands and code that PLOS prints one line per paragraph are exported as one code block.
 - References from Springer Nature journals have a space between the journal name and the volume (`Science 181`, not `Science181`).
+- Firefox: the extension can connect to the local MCP server. Firefox's default policy turned the `ws://127.0.0.1` address into `wss://`, so it never connected, and an idle background page was closed after 30 seconds.
+- File names no longer keep invisible characters from a title (zero-width spaces, soft hyphens). Firefox refuses such names, so nothing was saved. Joined emoji and Persian joiners are only dropped for Firefox downloads.
 
 ## [1.7.1] - 2026-12-25
 
