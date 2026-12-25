@@ -171,6 +171,11 @@ describe('PLOS (Ioannidis 2005)', () => {
     expect(r.markdown).not.toContain('## Correction');
   });
 
+  test('the text under a figure title is part of the caption', () => {
+    expect(r.markdown.match(/^> .*Panels correspond to power of 0\.20, 0\.50, and 0\.80\.$/gm)).toHaveLength(2);
+    expect(r.markdown).not.toContain('https://doi.org/10.1371/journal.pmed.0020124.g001');
+  });
+
   test('citation ranges expand ([1–3] links only to ref 1 on the page)', () => {
     expect(r.markdown).toContain('studies [^1][^2][^3] to the most modern');
     expect(r.markdown.match(/^\[\^\d+\]: /gm)).toHaveLength(37);

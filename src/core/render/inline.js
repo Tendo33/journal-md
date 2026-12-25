@@ -54,9 +54,30 @@ export function safeUrl(href) {
  * @param {{ citeNumber:(rid:string)=>number|null, includeImages?:boolean }} ctx
  */
 export function renderInlines(inlines, ctx) {
-  let out = '';
-  for (const n of inlines || []) out += renderInline(n, ctx);
-  return out;
+  const parts = (inlines || []).map((n) => ({ marker: MARKERS[n.t], md: renderInline(n, ctx) })).filter((p) => p.md);
+  return parts.reduce((out, p, i) => {
+    if (!p.marker) return out + p.md;
+    // 相邻的 * 和 ** 会连成一串，要看里面的文字
+    const before = parts[i - 1]?.marker ? out.replace(STARS_END, '') : out;
+    const after = parts[i + 1]?.marker ? parts[i + 1].md.replace(STARS_START, '') : parts[i + 1]?.md || '';
+    return out + spaceEmphasis(p.md, p.marker, before, after);
+  }, '');
+}
+
+const MARKERS = { em: '*', strong: '**' };
+const STARS_START = /^\*+/;
+const STARS_END = /(?<!\\)\*+$/;
+const PUNCT_START = /^[\p{P}\p{S}]/u;
+const PUNCT_END = /[\p{P}\p{S}]$/u;
+const WORD_START = /^[^\s\p{P}\p{S}]/u;
+const WORD_END = /[^\s\p{P}\p{S}]$/u;
+
+/** CommonMark 里「标点 + ** + 文字」不能结束粗体（**Methods:**We 会露出星号），这时在外侧补一个空格 */
+function spaceEmphasis(md, marker, before, after) {
+  if (!md.startsWith(marker) && !md.endsWith(marker)) return md;
+  const open = md.startsWith(marker) && PUNCT_START.test(md.replace(STARS_START, '')) && WORD_END.test(before);
+  const close = md.endsWith(marker) && PUNCT_END.test(md.replace(STARS_END, '')) && WORD_START.test(after);
+  return `${open ? ' ' : ''}${md}${close ? ' ' : ''}`;
 }
 
 function renderInline(n, ctx) {

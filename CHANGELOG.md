@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- PLOS pages: the text under a figure title is exported again. Only the title was kept when the page itself was the source.
+- Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
+
 ## [1.7.1] - 2026-12-25
 
 ### Fixed

@@ -171,6 +171,7 @@ export const PLOS_CONFIG = {
     table: '.table-wrap, .figure[data-doi*=".t0"]',
     label: '.figcaption > span:first-child',
     caption: '.figcaption',
+    captionText: 'p:not(.caption_object)',
     equationImage: 'img.inline-graphic, .inline-formula img, .equation img',
     formula: '.equation',
   },
