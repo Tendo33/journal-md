@@ -11,7 +11,7 @@ import {
 } from '../../core/export-options';
 import { createMcpSettingsController } from '../../utils/mcp-panel';
 import { createSavePanel } from '../../utils/save-panel';
-import { createResetCard, createSettingsTabs, initSegmentedIndicators } from '../../utils/settings-page';
+import { createResetCard, createSettingsTabs, initSegmentedIndicators, saveFieldsOnLeave } from '../../utils/settings-page';
 import { loadPdfSettings, savePdfSettings } from '../../pdf/settings';
 import { createPdfRegistry } from '../../pdf/providers';
 import { pdfErrorText, providerLabel } from '../shared/pdf-text';
@@ -283,6 +283,19 @@ const resetCard = createResetCard({
   onDone: announceSaved,
 });
 
+/** 停止输入 0.4 秒后保存；离开输入框或关掉页面时（change）立刻保存 */
+function saveWhileTyping(input, save) {
+  let timer = null;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(save, 400);
+  });
+  input.addEventListener('change', () => {
+    clearTimeout(timer);
+    save();
+  });
+}
+
 async function main() {
   // 先绑标签再读设置：页面一出来就能点，不用等存储
   createSettingsTabs({
@@ -297,12 +310,8 @@ async function main() {
   render();
   await mcpPanel.load();
 
-  let typing = null;
-  $('filename').addEventListener('input', () => {
-    renderPreview();
-    clearTimeout(typing);
-    typing = setTimeout(saveFilenameField, 400);
-  });
+  $('filename').addEventListener('input', renderPreview);
+  saveWhileTyping($('filename'), saveFilenameField);
   document.querySelectorAll('.preset-chip').forEach((btn) => {
     btn.addEventListener('click', () => {
       $('filename').value = btn.dataset.tpl || '{title} ({year})';
@@ -317,12 +326,8 @@ async function main() {
       update({ frontMatterStyle: getSelectedFrontMatterStyle() });
     });
   });
-  let tagsTimer = null;
-  $('customTags').addEventListener('input', () => {
-    renderPreview();
-    clearTimeout(tagsTimer);
-    tagsTimer = setTimeout(() => update({ customTags: $('customTags').value.trim() }), 400);
-  });
+  $('customTags').addEventListener('input', renderPreview);
+  saveWhileTyping($('customTags'), () => update({ customTags: $('customTags').value.trim() }));
 
   $('preferJats').addEventListener('change', (e) => update({ preferJats: e.target.checked }));
   $('findOpenVersions').addEventListener('change', (e) => update({ findOpenVersions: e.target.checked }));
@@ -333,27 +338,19 @@ async function main() {
     await update({ themePreference: r.value });
   }));
   document.querySelectorAll('input[name="pdfProvider"]').forEach((r) => r.addEventListener('change', onPdfProvider));
-  let tokenTimer = null;
-  $('pdfToken').addEventListener('input', () => {
-    clearTimeout(tokenTimer);
-    const id = pdfSettings.provider;
-    tokenTimer = setTimeout(async () => {
-      pdfSettings = await savePdfSettings({ tokens: { [id]: $('pdfToken').value } });
-      announceSaved();
-    }, 400);
+  saveWhileTyping($('pdfToken'), async () => {
+    pdfSettings = await savePdfSettings({ tokens: { [pdfSettings.provider]: $('pdfToken').value } });
+    announceSaved();
   });
   $('pdfTest').addEventListener('click', onPdfTest);
   // Elsevier 全文接口的 Key：只存本浏览器，只发给 api.elsevier.com
   loadPublisherKeys().then((keys) => { $('elsevierKey').value = keys.elsevier; });
-  let elsevierTimer = null;
-  $('elsevierKey').addEventListener('input', () => {
-    clearTimeout(elsevierTimer);
-    elsevierTimer = setTimeout(async () => { await savePublisherKeys({ elsevier: $('elsevierKey').value }); announceSaved(); }, 400);
-  });
+  saveWhileTyping($('elsevierKey'), async () => { await savePublisherKeys({ elsevier: $('elsevierKey').value }); announceSaved(); });
   $('elsevierTest').addEventListener('click', onElsevierTest);
   document.querySelectorAll('[data-secret-for]').forEach((b) => b.addEventListener('click', onSecretToggle));
 
   mcpPanel.bind();
+  saveFieldsOnLeave();
   $('open-guide').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }));
 
   // 页面上点了「隐藏此按钮」时，设置页同步开关状态
