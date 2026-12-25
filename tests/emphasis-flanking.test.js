@@ -12,12 +12,15 @@ test.each([
   ['both sides', [text('专栏'), strong(text('《书名》')), text('的')], '专栏 **《书名》** 的'],
   ['italic', [em(text('(a)')), text('First')], '*(a)* First'],
   ['nested markers get one space, outside', [strong(em(text('《书》'))), text('的')], '***《书》*** 的'],
+  ['italic follows bold', [strong(text('Note:')), em(text('we'))], '**Note:** *we*'],
+  ['italic before punctuation follows bold', [strong(text('See')), em(text('(a)'))], '**See** *(a)*'],
 ])('%s', (_name, nodes, expected) => {
   expect(md(...nodes)).toBe(expected);
 });
 
 test.each([
   ['letters on both sides', [text('un'), strong(text('believ')), text('able')], 'un**believ**able'],
+  ['nested markers around letters', [text('un'), strong(em(text('believ'))), text('able')], 'un***believ***able'],
   ['punctuation follows', [strong(text('Methods:')), text(', then')], '**Methods:**, then'],
   ['space already there', [strong(text('Methods:')), text(' We')], '**Methods:** We'],
   ['paragraph edges', [strong(text('“A”'))], '**“A”**'],
