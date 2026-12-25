@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createBlobDownloader, OFFSCREEN_PATH } from '@/utils/blob-download';
+import { createBlobDownloader, downloadViaApi, OFFSCREEN_PATH } from '@/utils/blob-download';
 import { downloadMarkdown, downloadZip } from '@/background/download';
 import { saveDeliverable } from '@pdf-core/output/save.js';
 
@@ -180,5 +180,26 @@ describe('offscreen blob downloader', () => {
     expect(downloads.download).toHaveBeenCalledTimes(1);
     await new Promise((r) => setTimeout(r, 40));
     dl.dispose();
+  });
+});
+
+describe('Firefox 会拒绝带 U+200C/U+200D 的下载文件名', () => {
+  const name = '\u{1F468}\u200d\u{1F4BB} می\u200cروم.md';
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const setUa = (userAgent) => Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+  afterEach(() => { if (original) Object.defineProperty(globalThis, 'navigator', original); else delete globalThis.navigator; });
+
+  test.each([
+    ['Firefox', 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0', '\u{1F468}\u{1F4BB} میروم.md'],
+    ['Chrome', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36', name],
+  ])('%s', async (_browser, ua, expected) => {
+    setUa(ua);
+    const names = [];
+    const downloads = { download: (opts, cb) => { names.push(opts.filename); cb(1); } };
+    const url = { createObjectURL: () => 'blob:x', revokeObjectURL() {} };
+    await downloadViaApi(new Blob(['x']), name, { downloads, URL: url });
+    await downloadZip({ base64: 'AAAA', filename: name.replace('.md', '.zip') }, { downloads, runtime: {}, setTimeoutFn: () => {} });
+    names[1] = names[1].replace('.zip', '.md');
+    expect(names).toEqual([expected, expected]);
   });
 });
