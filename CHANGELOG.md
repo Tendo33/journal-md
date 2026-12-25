@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
 - Settings keep what you typed when you close the tab straight away. A text field (API key, vault name, tags, file name…) used to be saved only after you clicked somewhere else, or after a short pause. Pasted values are saved at once.
 - A PDF parsing key pasted just before switching to the other provider is no longer lost.
+- Terminal commands and code that PLOS prints one line per paragraph are exported as one code block.
+- References from Springer Nature journals have a space between the journal name and the volume (`Science 181`, not `Science181`).
 
 ## [1.7.1] - 2026-12-25
 
