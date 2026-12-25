@@ -1,6 +1,7 @@
 import { createArticle, text, paragraph } from '@core/article-ir';
 import { renderMarkdown, ABSTRACT_ONLY_MARKER } from '@core/render/markdown';
 import { escapeMarkdown } from '@core/render/inline';
+import { parseJats } from '@core/parsers/jats';
 
 const EXPORTED = '2026-10-28T21:40+08:00';
 
@@ -165,4 +166,13 @@ describe('escapeMarkdown', () => {
   test('escapes markdown syntax but keeps intraword underscores', () => {
     expect(escapeMarkdown('a*b [c] $5 snake_case _x_ <div>')).toBe('a\\*b \\[c\\] \\$5 snake_case \\_x\\_ \\<div>');
   });
+});
+
+// 结构取自 PLOS 10.1371/journal.pcbi.1004668：命令和输出一行一个 <p>，里面只有 <monospace>
+test('consecutive paragraphs that are only code become one code block', () => {
+  const line = (text) => `<p>\n<monospace>${text}</monospace>\n</p>`;
+  const out = renderMarkdown(parseJats(`<article><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front>
+    <body><p>Run <monospace>git</monospace>:</p>${line('$ git status')}${line('Untracked files:')}${line('    clean.py')}<p>Then commit.</p>${line('$ git log')}<p>Done.</p></body></article>`), {});
+  expect(out).toContain('Run `git`:\n\n```\n$ git status\nUntracked files:\n    clean.py\n```\n\nThen commit.');
+  expect(out).toContain('Then commit.\n\n`$ git log`\n\nDone.');
 });

@@ -207,7 +207,8 @@ function mixedCitation(parser, cit) {
   const last = inl[inl.length - 1];
   // 去掉 pub-id 删除后留下的「doi: .」之类尾巴，但保留引文自己的句号
   if (last && last.t === 'text') last.v = last.v.replace(/[\s;,]*\b(doi:?|pmid:?|\[pubmed\]|pubmed)[\s.;,:]*$/i, '').replace(/[\s;,]+$/, '');
-  return trimInlines(inl);
+  // Springer Nature 的刊名和卷号之间没有空格：<italic>Science</italic><bold>181</bold>
+  return trimInlines(inl).flatMap((n, i, all) => (n.t === 'strong' && all[i - 1]?.t === 'em' ? [{ t: 'text', v: ' ' }, n] : [n]));
 }
 
 export function extractRefList(parser, list) {

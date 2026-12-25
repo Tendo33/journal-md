@@ -43,6 +43,24 @@ function shortCaption(label, caption) {
   return alt.length > 120 ? `${alt.slice(0, 117)}…` : alt;
 }
 
+/** PLOS 把终端命令和代码排成一行一段、每段只有等宽字：连续两段以上合成一个代码块 */
+function mergeCodeLines(blocks) {
+  const codeLine = (b) => {
+    if (b.type !== 'paragraph') return null;
+    const inlines = b.inlines.filter((n) => n.t !== 'text' || n.v.trim());
+    return inlines.length === 1 && inlines[0].t === 'code' ? inlines[0].v : null;
+  };
+  const out = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const lines = [];
+    while (i + lines.length < blocks.length && codeLine(blocks[i + lines.length]) !== null) lines.push(codeLine(blocks[i + lines.length]));
+    if (lines.length < 2) { out.push(blocks[i]); continue; }
+    out.push({ type: 'code', text: lines.join('\n') });
+    i += lines.length - 1;
+  }
+  return out;
+}
+
 class Renderer {
   constructor(ir, opts) {
     this.ir = ir;
@@ -77,7 +95,7 @@ class Renderer {
   }
 
   blocks(blocks) {
-    return (blocks || []).map((b) => this.block(b)).filter((s) => s && s.trim()).join('\n\n');
+    return mergeCodeLines(blocks || []).map((b) => this.block(b)).filter((s) => s && s.trim()).join('\n\n');
   }
 
   block(b) {

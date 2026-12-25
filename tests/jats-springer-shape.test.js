@@ -41,3 +41,11 @@ describe('Springer Nature-shaped JATS (QA JM-03/05/06)', () => {
     expect(md).toContain('Extended data is available for this paper at');
   });
 });
+
+// 结构取自 AlphaFold（10.1038/s41586-021-03819-2，PMC8371605）第 9 条：刊名和卷号之间没有空格
+test('a journal name and its volume are kept apart in references', () => {
+  const out = renderMarkdown(parseJats(`<article><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front>
+    <body><p>Text<xref ref-type="bibr" rid="CR9">9</xref>.</p></body>
+    <back><ref-list><ref id="CR9"><label>9.</label><mixed-citation><named-content content-type="citation-string">Anfinsen, C. B. Protein chains. <italic>Science</italic><bold>181</bold>, 223–230 (1973).</named-content></mixed-citation></ref></ref-list></back></article>`), {});
+  expect(out).toContain('*Science* **181**, 223–230 (1973).');
+});
