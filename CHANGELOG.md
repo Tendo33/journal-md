@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - PLOS pages: the text under a figure title is exported again. Only the title was kept when the page itself was the source.
 - Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
 - Settings keep what you typed when you close the tab straight away. A text field (API key, vault name, tags, file name…) used to be saved only after you clicked somewhere else, or after a short pause. Pasted values are saved at once.
+- Pasting text that ends in a space into a settings field (`My `, then typing `Vault`) no longer drops the space.
+- Removing a colour or size command from a formula no longer glues its neighbours together (`\beta\color{red}x` became `\betax`).
 - A PDF parsing key pasted just before switching to the other provider is no longer lost.
 
 ## [1.7.1] - 2026-12-25

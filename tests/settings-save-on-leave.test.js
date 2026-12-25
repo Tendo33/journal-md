@@ -61,3 +61,12 @@ test('a pasted key is stored at once, under the provider it was pasted for', asy
   await settle(450);
   expect(stored.local.pdfSettings).toEqual({ provider: other.value, tokens: { [current]: 'test-key' } });
 });
+
+test('pasting text that ends in a space leaves the field alone while you type on', async () => {
+  type('obsidianVault', 'My ', 'insertFromPaste');
+  await settle();
+  expect(document.getElementById('obsidianVault').value).toBe('My ');
+  type('obsidianVault', 'My Vault');
+  await closeTab();
+  expect(stored.sync.settings.obsidianVault).toBe('My Vault');
+});
