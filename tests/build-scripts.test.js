@@ -154,3 +154,11 @@ test('review N5: the vendored pdf-parse-core carries the upstream MIT licence', 
   expect(lic).toMatch(/^MIT License/);
   expect(lic).toContain('Copyright (c) 2025 SimonSun');
 });
+
+// Firefox 的默认策略带 upgrade-insecure-requests，会把 ws://127.0.0.1 改成 wss://，本地 MCP 桥接连不上
+test('Firefox 产物允许 ws:// 连本地 MCP；Chrome 产物不带这一项', () => {
+  const { extension_pages: policy } = manifestForTarget(manifest, 'firefox').content_security_policy;
+  expect(policy).toContain("script-src 'self'");
+  expect(policy).not.toContain('upgrade-insecure-requests');
+  expect(manifestForTarget(manifest, 'chrome')).not.toHaveProperty('content_security_policy');
+});

@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Bold or italic text that ends in punctuation and runs straight into the next word (`**Methods:**We`) no longer shows its asterisks; a space is added so it renders.
 - Settings keep what you typed when you close the tab straight away. A text field (API key, vault name, tags, file name…) used to be saved only after you clicked somewhere else, or after a short pause. Pasted values are saved at once.
 - A PDF parsing key pasted just before switching to the other provider is no longer lost.
+- Firefox: the extension can connect to the local MCP server. Firefox's default policy turned the `ws://127.0.0.1` address into `wss://`, so it never connected, and an idle background page was closed after 30 seconds.
+- File names no longer keep invisible characters from a title (zero-width spaces, soft hyphens, emoji joiners). Firefox refuses such names, so nothing was saved.
 
 ## [1.7.1] - 2026-12-25
 

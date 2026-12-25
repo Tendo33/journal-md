@@ -6,7 +6,9 @@ export const DEFAULT_FILENAME_TEMPLATE = '{title} ({year})';
 export const FILENAME_TOKENS = ['title', 'year', 'journal', 'firstAuthor', 'author', 'citekey', 'doi', 'pmid', 'pmcid', 'date'];
 
 export function sanitizeFilename(name, maxLength = 150) {
-  const cleaned = Array.from(String(name || ''), (ch) => (ch.charCodeAt(0) < 32 ? ' ' : ch)).join('')
+  // 零宽字符、软连字符、emoji 连接符和残缺的代理项看不见，但 Firefox 会因此拒绝整个下载
+  const visible = String(name || '').replace(/[\p{Cf}\p{Cs}\u007f-\u009f]/gu, '');
+  const cleaned = Array.from(visible, (ch) => (ch.charCodeAt(0) < 32 ? ' ' : ch)).join('')
     .replace(/[<>:"/\\|?*]/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+|[\s.]+$/g, '');
