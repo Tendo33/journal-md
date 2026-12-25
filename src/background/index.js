@@ -9,7 +9,7 @@ import { resolveLanguage } from '../config/i18n';
 import { errorText } from '../utils/result-text';
 import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
-import { createBlobDownloader } from '../utils/blob-download';
+import { createBlobDownloader, downloadFilename } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
@@ -70,7 +70,7 @@ const exporter = createExporter({
 
 function downloadPromise(opts) {
   return new Promise((resolve, reject) => {
-    chrome.downloads.download({ saveAs: false, conflictAction: 'uniquify', ...opts }, (id) => {
+    chrome.downloads.download({ saveAs: false, conflictAction: 'uniquify', ...opts, filename: downloadFilename(opts.filename) }, (id) => {
       const err = chrome.runtime.lastError;
       if (err || id === undefined) reject(new Error((err && err.message) || 'download_failed'));
       else resolve(id);

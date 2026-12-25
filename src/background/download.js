@@ -1,6 +1,7 @@
 // 下载适配层（思路移植自 arxiv-md pdf-parse-core/src/output/save.js，见 cross-browser-plan §1）：
 // Chrome MV3 service worker 没有 URL.createObjectURL → data URL；Firefox 后台（event page）有 → blob URL。
 // 文件名保留 Unicode，只在 filename.js 里去掉非法字符。
+import { downloadFilename } from '../utils/blob-download';
 
 export function canUseBlobUrl(env = globalThis) {
   return !!(env.URL && typeof env.URL.createObjectURL === 'function' && typeof env.Blob === 'function');
@@ -41,7 +42,7 @@ export function binaryDownloadUrl(base64, mime, env = globalThis) {
 function save(downloads, runtime, setTimeoutFn, { url, revoke, kind }, filename) {
   return new Promise((resolve) => {
     try {
-      downloads.download({ url, filename, saveAs: false, conflictAction: 'uniquify' }, (id) => {
+      downloads.download({ url, filename: downloadFilename(filename), saveAs: false, conflictAction: 'uniquify' }, (id) => {
         const err = runtime && runtime.lastError;
         if (kind === 'blob') setTimeoutFn(revoke, 60000);
         if (err || id === undefined) resolve({ ok: false, error: (err && err.message) || 'download_failed' });
