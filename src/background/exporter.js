@@ -7,7 +7,7 @@
 import { createZip } from '@pdf-core/output/zip.js';
 import { MSG, ACTIONS } from '../utils/messages';
 import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
-import { wantsImages } from '../utils/save-panel';
+import { isSavePending, wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
 import { jobResult } from '../utils/job-result';
 import { titleFromFilename } from '../utils/recent-exports';
@@ -36,7 +36,7 @@ export async function defaultTarget() {
  * @param {(tabId:number, message:object)=>Promise<object>} deps.sendToTab
  * @param {()=>Promise<object>} deps.loadSettings
  * @param {(note:object)=>Promise<object>} deps.saveToVault
- * @param {(file:{markdown:string, filename:string})=>Promise<object>} deps.downloadMarkdown
+ * @param {(file:{markdown:string, filename:string})=>Promise<object>} deps.downloadMarkdown 第二个参数 onWaiting：开始等用户选保存位置时调用
  * @param {(file:{base64:string, filename:string})=>Promise<object>} deps.downloadZip
  * @param {(entry:object)=>Promise<unknown>} [deps.recordRecent]
  */
@@ -47,7 +47,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
    * @param {{markdown:string, filename:string, images?:{filename:string, base64:string}[]}} note
    * @returns {Promise<{target:string, filename:string, downloadId:number|null}>} filename：给用户看的位置
    */
-  async function deliver({ markdown, filename, images = [] }, target) {
+  async function deliver({ markdown, filename, images = [] }, target, onWaiting) {
     const to = target || await defaultTarget();
     if (to === 'folder') {
       const { folder, paths } = await saveToFolder([{
@@ -70,8 +70,8 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
           { name: `${stem}.md`, data: markdown },
           ...images.map((image) => ({ name: `${IMAGE_DIR}/${image.filename}`, data: bytesFromBase64(image.base64) })),
         ])),
-      })
-      : await downloadMarkdown({ markdown, filename: name });
+      }, onWaiting)
+      : await downloadMarkdown({ markdown, filename: name }, onWaiting);
     if (!dl || !dl.ok) throw new ExportError((dl && dl.code) || 'download_failed');
     return { target: 'download', filename: name, downloadId: dl.id ?? null };
   }
@@ -91,7 +91,11 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     }
     const { markdown, images = [], ok, error, ...rest } = got || {};
     if (!ok) throw new ExportError(error, rest);
-    const saved = await deliver({ markdown, filename: rest.filename, images }, to);
+    const saved = await deliver({ markdown, filename: rest.filename, images }, to, () => {
+      progress({ stage: 'saving' });
+      // 弹窗看登记的进度，页面上的提示只能靠消息知道在等用户选位置
+      Promise.resolve(sendToTab(tabId, { type: MSG.EXPORT_SAVING })).catch(() => {});
+    });
     return {
       ...saved, saved: true,
       route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, meta: { pmcid: rest.meta && rest.meta.pmcid },
@@ -107,8 +111,8 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     const { url, title = '' } = request;
     const job = await jobs.run(url, { action: 'export', title }, (update) => run(request, (progress) => update({ progress })));
     const result = jobResult(job);
-    // 只有摘要是文章本身的情况，弹窗会给下一步，不算导出失败
-    if (result.ok || result.error !== 'abstract_only') recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
+    // 只有摘要是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完。都不算导出失败
+    if (result.ok || (result.error !== 'abstract_only' && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
     return result;
   }
 

@@ -3,7 +3,7 @@ import { writeClipboard } from '../../utils/clipboard';
 import { unlockFolder } from '../../utils/folder-store';
 import { watchJob } from '../../utils/export-jobs';
 import { buildObsidianNewUri } from '../../utils/obsidian-uri';
-import { needsSettings, saveButtonText, saveTarget, saveText, wantsImages } from '../../utils/save-panel';
+import { canRetry, isSavePending, needsSettings, saveButtonText, saveTarget, saveText, wantsImages } from '../../utils/save-panel';
 import { jobResult } from '../../utils/job-result';
 import { loadSettings, normalizeSettings, saveSettings, applyThemePreference } from '../../config/settings';
 import { applyI18n, resolveLanguage, t } from '../../config/i18n';
@@ -261,7 +261,7 @@ function startWork() {
 /** 图片有总数就写「正在下载图片 3/9」；只改文字，不重建那一行，读屏不会每张都从头念 */
 function showProgress(progress) {
   const line = $('status').querySelector('.run');
-  if (line) line.textContent = progress && progress.stage === 'images' ? shared('images_progress', progress) : t(lang, 'statusWorking');
+  if (line) line.textContent = progress && ['images', 'saving'].includes(progress.stage) ? shared(`${progress.stage}_progress`, progress) : t(lang, 'statusWorking');
 }
 
 const settingsButton = () => ({ cls: 'note', button: { label: shared('openSettings'), onClick: () => openOptions('save') } });
@@ -274,8 +274,8 @@ function showResult(result, action, retry, facts) {
   const text = describeResult(result, lang, action);
   setFailure(result.ok ? null : result.error || 'unknown', { route: action === ACTIONS.COPY ? 'copy' : 'export', ...facts });
   if (!result.ok) {
-    setRetry(needsSettings(result.error) ? null : retry);
-    const lines = [{ text: text.status, cls: 'alert err' }];
+    setRetry(canRetry(result.error) ? retry : null);
+    const lines = [{ text: text.status, cls: `alert ${isSavePending(result.error) ? 'warn' : 'err'}` }];
     // 权限要在能弹询问框的页面里恢复；弹窗弹不出来时，设置页是退路
     if (needsSettings(result.error) || result.error === 'folder_locked') lines.push(settingsButton());
     setStatus(lines);
