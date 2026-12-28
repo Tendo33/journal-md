@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-28
+
 ### Fixed
 - While the browser’s save dialog is open, the page and the popup say so instead of “Converting…”. If the dialog is left open for four minutes, that is no longer shown or recorded as a failed export, and there is no Retry, which would have saved a second copy.
 - “Saved” appears only once the file is really on disk. With “Ask where to save each file” on, it used to appear while the save dialog was still open, and also when you canceled or the disk was full. Each of these now has its own message.
