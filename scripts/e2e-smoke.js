@@ -240,6 +240,7 @@ async function main() {
   }
   await page.bringToFront();
   await ball.focus();
+  await page.waitForTimeout(200); // the actions fade in once the button has focus
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   check('page button: the keyboard reaches Copy', await page.evaluate(() => document.getElementById('journal-md-page-button').shadowRoot.activeElement?.dataset.act === 'copy'));
