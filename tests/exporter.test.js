@@ -77,3 +77,18 @@ test('知识库和下载失败都不算保存成功', async () => {
   deps.downloadZip.mockResolvedValueOnce({ ok: false, error: 'Download interrupted: USER_CANCELED', code: 'download_canceled' });
   expect(await make().exportPage({ tabId: 1, url: URL_ })).toMatchObject({ ok: false, error: 'download_canceled' });
 });
+
+test('保存窗口开着：登记进度并告诉页面；一直没选位置不记成失败', async () => {
+  let progress;
+  deps.downloadMarkdown.mockImplementationOnce(async (file, onWaiting) => {
+    onWaiting();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    progress = Object.values(stored[JOBS_KEY])[0].progress;
+    return { ok: false, code: 'download_pending' };
+  });
+  deps.sendToTab.mockResolvedValue({ ...page, images: [] });
+  expect(await make().exportPage({ tabId: 1, url: URL_ })).toMatchObject({ ok: false, error: 'download_pending' });
+  expect(progress).toEqual({ stage: 'saving' });
+  expect(deps.sendToTab).toHaveBeenLastCalledWith(1, { type: 'JMD_EXPORT_SAVING' });
+  expect(deps.recordRecent).not.toHaveBeenCalled();
+});

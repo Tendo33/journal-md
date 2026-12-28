@@ -54,14 +54,14 @@ function save(downloads, runtime, setTimeoutFn, { url, revoke, kind }, filename)
   });
 }
 
-async function saveWithBlob(downloadBlob, blob, filename, viaApi) {
+async function saveWithBlob(downloadBlob, blob, filename, viaApi, onWaiting) {
   const fallback = async () => {
     const started = await viaApi();
     if (!started.ok) throw new Error(started.error);
     return started.id;
   };
   try {
-    const id = await downloadBlob(blob, filename, fallback);
+    const id = await downloadBlob(blob, filename, fallback, { onWaiting });
     return { ok: true, id };
   } catch (e) {
     return { ok: false, error: (e && e.message) || 'download_failed', code: e && e.code };
@@ -69,12 +69,12 @@ async function saveWithBlob(downloadBlob, blob, filename, viaApi) {
 }
 
 /** ZIP 下载（article.md + images/） */
-export function downloadZip({ base64, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null } = {}) {
+export function downloadZip({ base64, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null, onWaiting } = {}) {
   if (typeof base64 !== 'string' || !base64 || !/^[A-Za-z0-9+/]+=*$/.test(base64)) return Promise.resolve({ ok: false, error: 'empty' });
   const name = typeof filename === 'string' && /\.zip$/i.test(filename.trim()) ? filename.trim() : 'article.zip';
   const fallback = () => save(downloads, runtime, setTimeoutFn, binaryDownloadUrl(base64, 'application/zip', env), name);
   if (typeof downloadBlob === 'function' && typeof env.Blob === 'function') {
-    return saveWithBlob(downloadBlob, base64ToBlob(base64, 'application/zip', env), name, fallback);
+    return saveWithBlob(downloadBlob, base64ToBlob(base64, 'application/zip', env), name, fallback, onWaiting);
   }
   return fallback();
 }
@@ -84,12 +84,12 @@ export function downloadZip({ base64, filename }, { downloads = (typeof chrome !
  * @param {{ downloads?:object, env?:object, runtime?:object, setTimeout?:Function, downloadBlob?:Function }} deps
  * @returns {Promise<{ok:boolean, id?:number, error?:string, code?:string}>}
  */
-export function downloadMarkdown({ markdown, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null } = {}) {
+export function downloadMarkdown({ markdown, filename }, { downloads = (typeof chrome !== 'undefined' ? chrome.downloads : null), env = globalThis, runtime = (typeof chrome !== 'undefined' ? chrome.runtime : null), setTimeoutFn = setTimeout, downloadBlob = null, onWaiting } = {}) {
   if (typeof markdown !== 'string' || !markdown) return Promise.resolve({ ok: false, error: 'empty' });
   const name = typeof filename === 'string' && filename.trim() ? filename : 'article.md';
   const fallback = () => save(downloads, runtime, setTimeoutFn, markdownDownloadUrl(markdown, env), name);
   if (typeof downloadBlob === 'function' && typeof env.Blob === 'function') {
-    return saveWithBlob(downloadBlob, new env.Blob([markdown], { type: 'text/markdown;charset=utf-8' }), name, fallback);
+    return saveWithBlob(downloadBlob, new env.Blob([markdown], { type: 'text/markdown;charset=utf-8' }), name, fallback, onWaiting);
   }
   return fallback();
 }

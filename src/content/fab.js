@@ -3,6 +3,7 @@
 // 放在 Shadow DOM 里，不受页面样式影响；键盘：Enter/空格/↓ 打开菜单，↑↓ Home End 移动，Esc 关闭并回到按钮。
 // 结果文字由页内 toast（role=status）播报，按钮本身只更新 aria-label 和 aria-busy，避免读屏念两遍。
 
+import { isSavePending } from '../utils/save-panel';
 import { t } from '../config/i18n';
 
 const HOST_TAG = 'journal-md-fab';
@@ -227,7 +228,7 @@ export function mountFab(doc, { labels: initialLabels, onAction, onHide }) {
     } catch (_) {
       result = { ok: false };
     }
-    setState(result && result.ok ? 'ok' : 'err', result && result.message);
+    setState(isSavePending(result && result.error) ? 'idle' : result && result.ok ? 'ok' : 'err', result && result.message);
   }
 
   btn.addEventListener('click', () => (isOpen() ? close() : open()));

@@ -65,8 +65,8 @@ const exporter = createExporter({
   sendToTab: runner.send,
   loadSettings,
   saveToVault: (note) => mcpBridge.saveToVault(note),
-  downloadMarkdown: (file) => downloadMarkdown(file, { downloadBlob }),
-  downloadZip: (file) => downloadZip(file, { downloadBlob }),
+  downloadMarkdown: (file, onWaiting) => downloadMarkdown(file, { downloadBlob, onWaiting }),
+  downloadZip: (file, onWaiting) => downloadZip(file, { downloadBlob, onWaiting }),
   recordRecent: remember,
 });
 

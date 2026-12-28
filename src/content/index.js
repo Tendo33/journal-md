@@ -6,6 +6,7 @@ import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
 import { describeResult } from '../utils/result-text';
+import { isSavePending, saveText } from '../utils/save-panel';
 import { showToast } from './toast';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -117,6 +118,9 @@ async function convertPage(settings, allowAbstract, wantImages, planOnly = false
   return result;
 }
 
+/** 正在页面上显示「正在转换」的导出；弹窗发起的不在页面上提示 */
+let showSaving = null;
+
 async function runExport(action, withToast, allowAbstract = false, { downloadImages = false, planOnly = false, options = null } = {}) {
   let lang = 'en';
   let result;
@@ -128,6 +132,7 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
     if (withToast) showToast(t(lang, 'statusWorking'), 'working', { lang, beside: fabBottom(document) });
     if (action === ACTIONS.DOWNLOAD) {
       // 悬浮按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
+      if (withToast) showSaving = () => showToast(saveText(lang)('saving_progress'), 'working', { lang, beside: fabBottom(document) });
       result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, allowAbstract }) || { ok: false, error: 'unknown' };
     } else {
       result = await convertPage(settings, allowAbstract, downloadImages, planOnly);
@@ -138,11 +143,13 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
   } catch (e) {
     console.error('[journal-md] export failed', e);
     result = { ok: false, error: 'unknown' };
+  } finally {
+    showSaving = null;
   }
   if (withToast) {
     const text = describeResult(result, lang, action, { onPage: true });
     if (result.error === 'abstract_only') text.notes.push(t(lang, 'abstractOnlyToastHint'));
-    showToast([text.status, ...text.notes].filter(Boolean).join(' '), result.ok ? 'success' : 'error', { lang, beside: fabBottom(document) });
+    showToast([text.status, ...text.notes].filter(Boolean).join(' '), result.ok ? 'success' : isSavePending(result.error) ? 'info' : 'error', { lang, beside: fabBottom(document) });
   }
   return result;
 }
@@ -150,6 +157,11 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
 function onMessage(message, _sender, sendResponse) {
   if (!message || typeof message.type !== 'string') return false;
   if (message.type === MSG.PING) {
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (message.type === MSG.EXPORT_SAVING) {
+    if (showSaving) showSaving();
     sendResponse({ ok: true });
     return false;
   }

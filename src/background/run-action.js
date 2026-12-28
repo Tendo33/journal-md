@@ -1,6 +1,7 @@
 // 右键菜单和快捷键：让当前标签页的 content script 执行导出 / 复制。
 // 标签页在安装前就打开、还没有 content script 时，用 scripting 注入一次再重试（activeTab + 已授权 host）。
 import { MSG } from '../utils/messages';
+import { isSavePending } from '../utils/save-panel';
 import { detectSite } from '../core/sites/registry';
 
 const BADGE_CLEAR_MS = 4000;
@@ -73,7 +74,7 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
       result = { ok: false, error: 'content_unreachable' };
     }
     const ok = result && result.ok;
-    badge(tab.id, ok ? '✓' : '!', ok ? '#1a7f37' : '#b42318');
+    badge(tab.id, ok ? '✓' : isSavePending(result && result.error) ? '' : '!', ok ? '#1a7f37' : '#b42318');
     // content script 没回话：它自己的提示也没出来，由后台补一条（QA JM-M2-02：失败不能没有任何提示）
     if (!result || result.error === 'content_unreachable') await notice(tab.id, (result && result.error) || 'unknown');
     return result || { ok: false, error: 'unknown' };
