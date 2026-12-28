@@ -17,29 +17,14 @@ export function emptyText(lang, check) {
   return errorText(lang, check.error, check);
 }
 
-/**
- * 「JATS：导出时检查 · 页面 ✓」。打开弹窗时不请求 Europe PMC，所以 JATS 只显示「导出时检查」。
- */
-export function routeItems(lang, routes) {
-  const items = [];
-  if (routes.jats) {
-    items.push({ text: t(lang, 'routeJatsDeferred'), state: 'deferred', desc: t(lang, 'routeJatsDeferred') });
-  }
-  items.push({ text: `${t(lang, 'routeDom')} ${routes.dom ? '✓' : '✗'}`, state: routes.dom ? 'yes' : 'no', desc: `${t(lang, 'routeDom')}: ${t(lang, routes.dom ? 'routeYes' : 'routeNo')}` });
-  if (!routes.dom) {
-    items.push({ text: `${t(lang, 'routeAbstract')} ${routes.abstract ? '✓' : '✗'}`, state: routes.abstract ? 'yes' : 'no', desc: `${t(lang, 'routeAbstract')}: ${t(lang, routes.abstract ? 'routeYes' : 'routeNo')}` });
-  }
-  return items;
-}
-
-/** 页脚 <kbd> 只放导出快捷键（同 arxiv-md / zhihu-md）；完整说明放 title */
-export function exportShortcut(lang, commands) {
-  return ((commands || []).find((c) => c.name === 'export-markdown') || {}).shortcut || t(lang, 'popupNoShortcut');
-}
-
-export function shortcutText(lang, commands) {
-  const find = (name) => ((commands || []).find((c) => c.name === name) || {}).shortcut || t(lang, 'popupNoShortcut');
-  return t(lang, 'popupShortcuts', { export: find('export-markdown'), copy: find('copy-markdown') });
+/** 文章的编号，和全文从哪来。打开弹窗时不联网，所以开放获取全文只写「先试」 */
+export function articleFacts(lang, { ids, routes }) {
+  const here = routes.dom ? 'routeHere' : routes.abstract ? 'routeAbstractHere' : 'routeNothingHere';
+  return [
+    [ids.doi && { code: ids.doi }],
+    [ids.pmcid, ids.pmid && `PMID ${ids.pmid}`],
+    [t(lang, here), routes.jats && t(lang, 'routeJatsDeferred')],
+  ].map((line) => line.filter(Boolean)).filter((line) => line.length);
 }
 
 /**

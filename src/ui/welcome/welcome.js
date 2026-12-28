@@ -9,10 +9,9 @@ async function main() {
   applyThemePreference(settings.themePreference);
   applyI18n(document, lang);
   await renderWelcome({
-    root: document.getElementById('guide'),
     lang,
     name: 'Journal to Markdown',
-    icon: 'assets/icon.svg',
+    icon: 'assets/icon-128.png',
     example: { url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4302049/', desc: t(lang, 'guideExample') },
     shortcut: (commands.find((c) => c.name === 'export-markdown') || {}).shortcut || '',
     folderExample: 'Papers/Journals',

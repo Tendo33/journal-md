@@ -1,4 +1,4 @@
-import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
+import { articleFacts, quickCheck, emptyText, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
 import { describeResult, errorText } from '@/utils/result-text';
 import { t, resolveLanguage, MESSAGES } from '@config/i18n';
 import { normalizeSettings, saveSettings, loadSettings, DEFAULT_SETTINGS } from '@config/settings';
@@ -23,7 +23,7 @@ describe('i18n', () => {
     expect(resolveLanguage('zh', 'en-US')).toBe('zh');
   });
   test('t() substitutes only given placeholders', () => {
-    expect(t('en', 'optFilenameHelp')).toContain('{title}');
+    expect(t('en', 'statusSaved')).toContain('{filename}');
     expect(t('zh', 'statusSaved', { filename: 'a.md' })).toBe('已保存 a.md');
     expect(t('en', 'missingKey')).toBe('missingKey');
   });
@@ -60,17 +60,10 @@ describe('popup view logic', () => {
     expect(emptyText('zh', { error: 'site_planned', siteName: 'MDPI' })).toBe('暂不支持 MDPI，计划在后续版本加入。');
     expect(errorText('en', 'nonsense')).toBe(t('en', 'err_unknown'));
   });
-  test('routes: JATS is only checked on export (no request when the popup opens)', () => {
-    expect(routeItems('en', { jats: true, dom: true, abstract: true }).map((i) => i.text)).toEqual(['Open-access version first', 'This page ✓']);
-    expect(routeItems('zh', { jats: true, dom: true }).map((i) => i.text)).toEqual(['先试开放获取全文', '本页 ✓']);
-    expect(routeItems('zh', { jats: false, dom: false, abstract: true }).map((i) => i.text)).toEqual(['本页 ✗', '摘要 ✓']);
-  });
-  test('shortcut hint', () => {
-    expect(shortcutText('en', [{ name: 'export-markdown', shortcut: 'Alt+Shift+J' }, { name: 'copy-markdown', shortcut: '' }])).toBe('Shortcuts: export Alt+Shift+J · copy not set');
-    expect(shortcutText('zh', [{ name: 'export-markdown', shortcut: 'Alt+Shift+J' }])).toBe('快捷键：导出 Alt+Shift+J · 复制 未设置');
-    // 系列页脚：<kbd> 只放导出快捷键，没设置时写「未设置」
-    expect(exportShortcut('zh', [{ name: 'export-markdown', shortcut: 'Alt+Shift+J' }])).toBe('Alt+Shift+J');
-    expect(exportShortcut('zh', [])).toBe('未设置');
+  test('facts: where the full text comes from; open access is only "tried first" (no request when the popup opens)', () => {
+    const facts = (routes) => articleFacts('zh', { ids: { doi: '10.1/x', pmid: '4' }, routes });
+    expect(facts({ dom: true, jats: true })).toEqual([[{ code: '10.1/x' }], ['PMID 4'], [t('zh', 'routeHere'), t('zh', 'routeJatsDeferred')]]);
+    expect(facts({ abstract: true }).at(-1)).toEqual([t('zh', 'routeAbstractHere')]);
   });
 });
 
@@ -114,14 +107,4 @@ describe('paywall: next steps, most workable first', () => {
     expect(paywallReason('zh', el('not_entitled'))).toBe(t('zh', 'noticeElsevier_not_entitled'));
     expect(kinds({ meta: { doi: '10.1038/x' } })).toEqual(['abstract']);
   });
-});
-
-test('fix2b-2: options CSS gives #pdfKeyLink and #elsevierKeyLink a 24px minimum target (WCAG 2.5.8)', () => {
-  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/options/options.css'), 'utf8');
-  // 两个「获取 Key」链接共用一条规则：选择器列表里必须同时有两个 id
-  const rule = css.match(/#pdfKeyLink\s*,\s*#elsevierKeyLink\s*\{([^}]*)\}/);
-  expect(rule).not.toBeNull();
-  expect(rule[1]).toMatch(/min-height:24px/);
-  expect(rule[1]).toMatch(/min-width:24px/);
-  expect(rule[1]).toMatch(/display:inline-flex/);
 });

@@ -44,7 +44,7 @@
 - **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
 - **直接存进笔记库** — 在设置里选一次笔记文件夹，之后点「保存到 …」就把 `.md` 和图片写进去，图片放在 `images/`。浏览器收回权限时，弹窗里点一下即可恢复。Firefox 等不支持直接写文件夹的浏览器可以填 Obsidian 库名，用「存入 Obsidian」新建笔记，图片改用 ZIP 下载。
 - **图片存到本地** — 图片和正文一起保存，直接下载时打成 ZIP（正文用论文标题命名）；Springer / BMC / Nature、Oxford Academic 与 PLOS 的跨站图片由后台抓取。下载后弹窗提供「在文件夹中显示」。
-- **v3 精炼工具界面、四入口与跨浏览器** — 双栏侧边栏设置工作台与弹窗 MCP 状态胶囊，配合右下角 **M↓ 悬浮按钮**、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面，浅色与深色模式均通过 WCAG AA 对比度校验。
+- **四个入口与跨浏览器** — 弹窗只有一个主按钮，点完就在原位变成进度和结果；配合点一下就保存的右下角 **M↓ 悬浮按钮**、右键菜单与 `Alt+Shift+J` 快捷键；支持 Chrome 121+ 与 Firefox 140+，内置中英文界面，浅色与深色模式均通过 WCAG AA 对比度校验。
 
 ### 支持的网站
 
@@ -80,12 +80,12 @@
 ### 使用方式
 
 1. 打开支持网站上的一篇文章，例如 <https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/>。
-2. 点击页面右下角的 **M↓** 按钮选择「导出」，或点击工具栏图标后选择「导出 Markdown」。
+2. 点击页面右下角的 **M↓** 按钮直接保存，或点击工具栏图标后选择「导出 Markdown」。
 3. 想把图片一并保存，打开「图片存到本地」；想直接粘贴进 Obsidian、Zotero 或 AI 对话，选择「复制 Markdown」。
 
 | 入口 | 说明 |
 | --- | --- |
-| **页面按钮** | 文章页右下角 **M↓**：导出、复制；可在按钮菜单或设置里隐藏 |
+| **页面按钮** | 文章页右下角 **M↓**：点一下保存，右键复制，可拖动；悬停时出现复制和隐藏，也可在设置里关闭 |
 | **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、快速解析 PDF；填好 Key 后显示云端「解析 PDF」 |
 | **快捷键** | 导出 `Alt+Shift+J`（macOS 为 `Option+Shift+J`）；复制默认不设，可在 `chrome://extensions/shortcuts` 指定 |
 | **右键菜单** | 「导出本页为 Markdown」「复制本页为 Markdown」 |
@@ -99,9 +99,9 @@
 
 <div align="center">
 
-<img src="docs/screenshots/page-entry.png" alt="文章页右下角的 M↓ 按钮和菜单" width="820" />
+<img src="docs/screenshots/page-entry.png" alt="文章页右下角的 M↓ 按钮" width="820" />
 
-<sub><strong>M↓ 页面按钮与菜单</strong> — 在文章页右下角直接导出或复制 Markdown</sub>
+<sub><strong>M↓ 页面按钮</strong> — 在文章页右下角直接导出或复制 Markdown</sub>
 
 <br />
 <br />

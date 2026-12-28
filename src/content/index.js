@@ -7,10 +7,10 @@ import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
 import { describeResult } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
-import { showToast } from './toast';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
-import { mountFab, fabBottom, fabLabels } from './fab';
+import { mountPageButton, pageText } from '../utils/page-ui';
+import { sentence } from '../utils/ui-dom';
 import { detectSite } from '../core/sites/registry';
 import { saveSettings, SETTINGS_KEY } from '../config/settings';
 
@@ -118,21 +118,43 @@ async function convertPage(settings, allowAbstract, wantImages, planOnly = false
   return result;
 }
 
-/** 正在页面上显示「正在转换」的导出；弹窗发起的不在页面上提示 */
+/** 正在页面上显示进度的导出；弹窗发起的不在页面上提示 */
 let showSaving = null;
 
-async function runExport(action, withToast, allowAbstract = false, { downloadImages = false, planOnly = false, options = null } = {}) {
+/** 页面上的结果卡片：发生了什么是标题，怎么办、存成什么名字写在下面 */
+function tellResult(ui, result, lang, action) {
+  const { status, notes } = describeResult(result, lang, action, { onPage: true });
+  if (result.ok) {
+    const saved = result.filename && action === ACTIONS.DOWNLOAD;
+    ui.show({ tone: 'good', title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' ') });
+    return;
+  }
+  const { title, hint } = sentence(status);
+  const waiting = isSavePending(result.error);
+  const abstract = result.error === 'abstract_only';
+  ui.show({
+    tone: waiting ? 'info' : abstract ? 'warn' : 'bad', title, text: [hint, ...notes, abstract && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    actions: abstract ? [{ label: t(lang, 'pageAbstract'), run: () => { runExport(action, true, true); } }]
+      : waiting ? [] : [{ label: pageText(lang).retry, run: () => { runExport(action, true); } }],
+  });
+}
+
+async function runExport(action, onPage, allowAbstract = false, { downloadImages = false, planOnly = false, options = null } = {}) {
   let lang = 'en';
+  let ui;
   let result;
-  // 任何一步出错都要落到最后的提示上，不能静默失败（QA JM-M2-02）
+  // 任何一步出错都要落到最后的提示上，不能静默失败
   try {
     const stored = await loadSettings();
     const settings = options && typeof options === 'object' ? { ...stored, ...options } : stored;
     lang = resolveLanguage(settings.language);
-    if (withToast) showToast(t(lang, 'statusWorking'), 'working', { lang, beside: fabBottom(document) });
+    if (onPage) {
+      ui = pageUi(stored);
+      ui.show({ tone: 'working', title: t(lang, 'statusWorking') });
+    }
     if (action === ACTIONS.DOWNLOAD) {
-      // 悬浮按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
-      if (withToast) showSaving = () => showToast(saveText(lang)('saving_progress'), 'working', { lang, beside: fabBottom(document) });
+      // 页面按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
+      if (onPage) showSaving = () => ui.show({ tone: 'working', title: saveText(lang)('saving_progress') });
       result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, allowAbstract }) || { ok: false, error: 'unknown' };
     } else {
       result = await convertPage(settings, allowAbstract, downloadImages, planOnly);
@@ -146,11 +168,7 @@ async function runExport(action, withToast, allowAbstract = false, { downloadIma
   } finally {
     showSaving = null;
   }
-  if (withToast) {
-    const text = describeResult(result, lang, action, { onPage: true });
-    if (result.error === 'abstract_only') text.notes.push(t(lang, 'abstractOnlyToastHint'));
-    showToast([text.status, ...text.notes].filter(Boolean).join(' '), result.ok ? 'success' : isSavePending(result.error) ? 'info' : 'error', { lang, beside: fabBottom(document) });
-  }
+  if (ui) tellResult(ui, result, lang, action);
   return result;
 }
 
@@ -186,53 +204,59 @@ function onMessage(message, _sender, sendResponse) {
   return false;
 }
 
-// ---- 页内悬浮按钮 ----
-let fab = null;
-let fabLang = 'en';
+// ---- 页面右下角的按钮 ----
+let button = null;
+const PLACE_KEY = 'pageButtonPlace';
 
-function fabWanted(settings) {
+function buttonWanted(settings) {
   const det = detectSite(location.href);
   return !!(settings.showFab && det.supported && det.isArticle && settings.sites[det.site.id] !== false);
 }
 
-async function syncFab() {
-  const settings = await loadSettings();
-  if (!fabWanted(settings)) {
-    if (fab) { fab.remove(); fab = null; }
-    return;
-  }
+/** 关掉按钮以后只剩结果卡片：快捷键和右键菜单仍然有反馈 */
+function pageUi(settings) {
   const lang = resolveLanguage(settings.language);
-  // 已经显示：只在语言变了时原地换文案（设置页切换语言立即生效，按钮状态和打开的菜单不受影响）
-  if (fab) {
-    if (lang !== fabLang) { fabLang = lang; fab.setLabels(fabLabels(lang)); }
-    return;
+  if (!button) {
+    button = mountPageButton({
+      id: 'journal-md-page-button',
+      brand: 'journal',
+      lang,
+      onSave: () => runExport(ACTIONS.DOWNLOAD, true),
+      onCopy: () => runExport(ACTIONS.COPY, true),
+      onHide: () => saveSettings({ showFab: false }),
+      onShow: () => saveSettings({ showFab: true }),
+      place: {
+        load: async () => (await chrome.storage.local.get(PLACE_KEY))[PLACE_KEY],
+        save: (at) => chrome.storage.local.set({ [PLACE_KEY]: at }),
+      },
+    });
   }
-  fabLang = lang;
-  fab = mountFab(document, {
-    labels: fabLabels(lang),
-    onAction: (action) => runExport(action, true),
-    onHide: async () => {
-      await saveSettings({ showFab: false });
-      showToast(t(fabLang, 'fabHidden'), 'info', { lang: fabLang });
-    },
-  });
+  button.setLang(lang);
+  button.setHidden(!buttonWanted(settings));
+  return button;
+}
+
+async function syncButton() {
+  const settings = await loadSettings();
+  if (button || buttonWanted(settings)) pageUi(settings);
 }
 
 // popup 可能用 scripting 再注入一次：只挂一个监听器
 if (!globalThis.__journalMdContentLoaded) {
   globalThis.__journalMdContentLoaded = true;
   chrome.runtime.onMessage.addListener(onMessage);
-  syncFab();
+  syncButton();
   // 设置页里开关按钮、切换语言、关闭站点时立即生效
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync' || !changes[SETTINGS_KEY]) return;
-    syncFab();
+    syncButton();
   });
   // 单页应用（Europe PMC、Frontiers）换文章时地址变了但不重新加载：按地址决定按钮是否显示
   let lastUrl = location.href;
   setInterval(() => {
     if (location.href === lastUrl) return;
     lastUrl = location.href;
-    syncFab();
+    if (button) button.leavePage();
+    syncButton();
   }, 1500);
 }

@@ -25,12 +25,15 @@ test('saving a picked section with images uses the note on screen', async () => 
     storage: { sync: { get }, local: { get }, onChanged: { addListener: () => {} } },
     i18n: { getMessage: () => '', getUILanguage: () => 'en' },
   };
+  window.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+  global.IntersectionObserver = class { observe() {} disconnect() {} };
   await import('@/ui/preview/preview.js');
   await settle();
-  expect([...document.querySelectorAll('.pv-go')].map((x) => x.textContent)).toEqual(['Results', 'Methods']);
+  const picks = [...document.querySelectorAll('li input[type="checkbox"]')];
+  expect(picks.map((x) => x.closest('li').textContent.trim())).toEqual([expect.stringMatching(/^Results/), expect.stringMatching(/^Methods/)]);
 
-  document.querySelectorAll('.pv-item input')[0].click();
-  [...document.querySelectorAll('.pv-acts .btn')].find((x) => /Export Markdown/.test(x.textContent)).click();
+  picks[0].click();
+  document.getElementById('download').click();
   await settle();
   expect(asked).toEqual([MSG.EXPORT, MSG.COLLECT_IMAGES]);
   expect(saved[0].markdown).toBe('# Paper\n\n## Methods\n\nm ![b](images/b.png)\n');

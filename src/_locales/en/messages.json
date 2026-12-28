@@ -20,50 +20,17 @@
   "menuCopy": {
     "message": "Copy this page as Markdown"
   },
-  "popupHeading": {
-    "message": "Journal to Markdown"
-  },
-  "popupRoutes": {
-    "message": "Full text"
-  },
   "routeJatsDeferred": {
     "message": "Open-access version first"
   },
-  "routeDom": {
-    "message": "This page"
-  },
   "routeAbstract": {
     "message": "Abstract"
-  },
-  "routeYes": {
-    "message": "available"
   },
   "routeNo": {
     "message": "not available"
   },
   "btnExport": {
     "message": "Export Markdown"
-  },
-  "btnExportTitle": {
-    "message": "Download this article to your browser’s download folder"
-  },
-  "btnCopy": {
-    "message": "Copy Markdown"
-  },
-  "btnCopyTitle": {
-    "message": "Copy the full-text Markdown to the clipboard"
-  },
-  "linkSettings": {
-    "message": "Settings"
-  },
-  "popupShortcuts": {
-    "message": "Shortcuts: export {export} · copy {copy}"
-  },
-  "popupNoShortcut": {
-    "message": "not set"
-  },
-  "popupLoading": {
-    "message": "Reading this page…"
   },
   "statusWorking": {
     "message": "Converting…"
@@ -186,7 +153,7 @@
     "message": "Export the abstract only"
   },
   "abstractOnlyToastHint": {
-    "message": "Open the extension from the toolbar for free versions and other options, or to export only the abstract."
+    "message": "Open the extension from the toolbar to look for a free version or parse the PDF."
   },
   "err_content_unreachable": {
     "message": "Cannot read this tab. Reload the page and try again."
@@ -200,21 +167,6 @@
   "err_unknown": {
     "message": "Something went wrong. Reload the page and try again."
   },
-  "optTitle": {
-    "message": "Journal to Markdown settings"
-  },
-  "optSectionOutput": {
-    "message": "Output"
-  },
-  "optFilename": {
-    "message": "Filename template"
-  },
-  "optFilenameHelp": {
-    "message": "You can use {title} {year} {journal} {author} {firstAuthor} {citekey} {doi} {pmid} {pmcid} {date}. The default is title and year."
-  },
-  "optFilenamePreview": {
-    "message": "Preview: {name}"
-  },
   "optPreferJats": {
     "message": "Prefer structured full text"
   },
@@ -227,18 +179,6 @@
   "optFindOpenVersionsHelp": {
     "message": "When a page only shows the abstract, ask Unpaywall and bioRxiv / medRxiv by DOI for a legal free full text (author manuscripts in PMC, preprints). Only the DOI is sent."
   },
-  "optSectionLanguage": {
-    "message": "General"
-  },
-  "optLangAuto": {
-    "message": "Browser"
-  },
-  "optLangEn": {
-    "message": "English"
-  },
-  "optLangZh": {
-    "message": "中文"
-  },
   "optSectionSites": {
     "message": "Sites"
   },
@@ -248,17 +188,8 @@
   "optSaved": {
     "message": "Saved"
   },
-  "optVersion": {
-    "message": "Version {version}"
-  },
   "optPrivacy": {
-    "message": "Articles are converted in your browser; the project runs no server. Only when you export, copy or parse can the extension contact: Europe PMC (EMBL-EBI) for open-access full text, sending only the PMCID or DOI; Unpaywall and bioRxiv / medRxiv when a page shows just the abstract, sending only the DOI (plus the contact address Unpaywall requires); and, if you added an Elsevier API key, api.elsevier.com for Elsevier articles, sending the DOI or PII and your key. Requests carry no cookies and no page address. Opening the popup sends nothing. Quick PDF parse stays on the page. Parse PDF sends the PDF (or its link) and your key only to the service you chose, only when you click it; see PDF parsing above."
-  },
-  "btnClose": {
-    "message": "Close"
-  },
-  "btnOpenFile": {
-    "message": "Show in folder"
+    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Parse PDF; the PDF (or its link) and your key are sent.\nQuick PDF parse stays on the page."
   },
   "err_page_changed": {
     "message": "The page is still switching to another article. Wait until it finishes loading, then try again."
@@ -269,35 +200,11 @@
   "noticeJats_not_found": {
     "message": "Europe PMC has no full text for this DOI."
   },
-  "fabButton": {
-    "message": "Export as Markdown (menu)"
-  },
-  "fabMenu": {
-    "message": "Journal to Markdown"
-  },
-  "fabDownload": {
-    "message": "Export Markdown"
-  },
-  "fabCopy": {
-    "message": "Copy Markdown"
-  },
-  "fabHide": {
-    "message": "Hide this button"
-  },
-  "fabDone": {
-    "message": "Done"
-  },
-  "fabFailed": {
-    "message": "Failed"
-  },
-  "fabHidden": {
-    "message": "The button is hidden. Turn it back on in Settings › Page & appearance."
-  },
   "optShowFab": {
-    "message": "Show the Markdown button on article pages"
+    "message": "Button on article pages"
   },
   "optShowFabHelp": {
-    "message": "A small M↓ button at the bottom right of supported article pages: export or copy."
+    "message": "At the bottom right of supported articles: one click saves, with copy and hide next to it."
   },
   "pdfButton": {
     "message": "Parse PDF with {provider}"
@@ -455,18 +362,6 @@
   "optPdfProvider": {
     "message": "PDF parsing service"
   },
-  "optPdfPaddle": {
-    "message": "PaddleOCR (default)"
-  },
-  "optPdfMineru": {
-    "message": "MinerU"
-  },
-  "optPdfNote_paddleocr": {
-    "message": "PaddleOCR (Baidu AI Studio) receives the PDF file and your key: your browser downloads the PDF first (so subscription articles work), and sends the link instead if that fails. Text and images come back from *.bj.bcebos.com. Free daily quota."
-  },
-  "optPdfNote_mineru": {
-    "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn."
-  },
   "optPdfToken": {
     "message": "{provider} API key"
   },
@@ -488,38 +383,11 @@
   "optPdfNeedToken": {
     "message": "Enter a key first."
   },
-  "optSubtitle": {
-    "message": "Settings"
-  },
-  "optLinks": {
-    "message": "Links"
-  },
-  "optLinkIssues": {
-    "message": "Report an issue"
-  },
-  "optLinkPrivacy": {
-    "message": "Privacy"
-  },
-  "optLinkChangelog": {
-    "message": "Changelog"
-  },
-  "optSeries": {
-    "message": "Also in the series"
-  },
-  "popupShortcutLabel": {
-    "message": "Shortcut"
-  },
-  "popupFooterMenu": {
-    "message": "Right-click menu"
-  },
   "popupUnsupportedTitle": {
     "message": "Can’t export this page"
   },
   "popupReadFailTitle": {
     "message": "Couldn’t read this article"
-  },
-  "optLanguage": {
-    "message": "Interface language"
   },
   "optSitesPlanned": {
     "message": "Coming in a later version: {sites}."
@@ -527,143 +395,14 @@
   "popupPdfSection": {
     "message": "PDF fallback"
   },
-  "optShowSecret": {
-    "message": "Show key"
-  },
-  "mcpPillTitle": {
-    "message": "Agent / MCP Bridge settings"
-  },
-  "optNavPdf": {
-    "message": "PDF & keys"
-  },
-  "optNavAbout": {
-    "message": "About"
-  },
-  "optAutosaveNote": {
-    "message": "Changes save automatically"
-  },
   "optSubPdf": {
     "message": "What to do when a page has no full text."
   },
-  "optSubMcp": {
-    "message": "Lets tools such as Claude Code, Cursor and Claude Desktop read journal articles through this extension, or save to a folder you chose. Leave it off if you don’t use such tools."
-  },
-  "optSubAbout": {
-    "message": "Privacy, links and the sibling “to Markdown” extensions."
-  },
-  "optFrontMatterStyle": {
-    "message": "Note properties"
-  },
-  "optFrontMatterStyleHelp": {
-    "message": "Written at the top of the file. Standard has the citation details; Obsidian properties adds tags, aliases and the source."
-  },
-  "optFmStandard": {
-    "message": "Standard"
-  },
-  "optFmObsidian": {
-    "message": "Obsidian properties"
-  },
-  "optCustomTags": {
-    "message": "Custom tags"
-  },
-  "optCustomTagsHelp": {
-    "message": "Optional, separated by commas, for example reading, AI."
-  },
-  "optFilenamePreviewTag": {
-    "message": "Preview"
-  },
-  "optTplErrSlash": {
-    "message": "Filename template cannot contain path separators"
-  },
-  "optTplErrTooLong": {
-    "message": "Filename template must be 120 characters or fewer"
-  },
-  "optMcpTitle": {
-    "message": "Connect local AI tools (MCP)"
-  },
-  "optMcpEnabled": {
-    "message": "Enable local MCP bridge"
-  },
-  "optMcpEnabledHelp": {
-    "message": "Connects to to-md-mcp (npx -y to-md-mcp) on ws://127.0.0.1 to serve agent read and save requests."
-  },
-  "optMcpPort": {
-    "message": "Local bridge port"
-  },
-  "optMcpPortHelp": {
-    "message": "Bound strictly to 127.0.0.1, range 1024–65535, default 17391."
-  },
-  "optMcpPortErr": {
-    "message": "Port must be between 1024 and 65535; reset to 17391"
-  },
-  "optMcpToken": {
-    "message": "Pairing key"
-  },
-  "optMcpTokenHelp": {
-    "message": "Stored on this computer only, never synced. Paste the key from npx to-md-mcp init into the first extension; for the others, just select Allow in the one already connected."
-  },
-  "optMcpTokenErr": {
-    "message": "The key must be 16–128 letters, digits, - or _. Kept the previous one."
-  },
-  "optMcpCopy": {
-    "message": "Copy"
-  },
-  "optMcpRegen": {
-    "message": "Regenerate"
-  },
-  "optMcpReconnect": {
-    "message": "Reconnect"
-  },
-  "optMcpConfigTitle": {
-    "message": "MCP client config (Claude Code / Cursor / Claude Desktop)"
-  },
-  "optMcpConfigSub": {
-    "message": "Paste into your Claude Code / Cursor / Claude Desktop MCP config. One entry serves the Zhihu, arXiv, and Journal extensions."
-  },
-  "optMcpCopyConfig": {
-    "message": "Copy config"
-  },
-  "optMcpCopied": {
-    "message": "Copied"
-  },
-  "optTheme": {
-    "message": "Appearance"
-  },
-  "optThemeHelp": {
-    "message": "Choose light or dark theme manually for popup and settings; follows system by default."
-  },
-  "optThemeAuto": {
-    "message": "System"
-  },
-  "optThemeLight": {
-    "message": "Light"
-  },
-  "optThemeDark": {
-    "message": "Dark"
-  },
-  "optAppendBibtex": {
-    "message": "Append BibTeX citation"
-  },
-  "optAppendBibtexHelp": {
-    "message": "Include a standard @article BibTeX block at the end of exported Markdown."
-  },
-  "popupQuickBar": {
-    "message": "Quick options"
-  },
   "popupQuickBibtex": {
-    "message": "BibTeX"
+    "message": "Copy BibTeX"
   },
   "popupQuickBibtexCopied": {
-    "message": "Copied"
-  },
-  "optMcpVaultSubdir": {
-    "message": "Vault subfolder"
-  },
-  "optMcpVaultSubdirHelp": {
-    "message": "Optional relative folder inside your Vault for Direct Vault Save (e.g. Papers/Journal)."
-  },
-  "optMcpVaultSubdirErr": {
-    "message": "Use a relative path without .. (max 120 chars)"
+    "message": "BibTeX copied"
   },
   "btnBack": {
     "message": "Back"
@@ -672,7 +411,7 @@
     "message": "Only the abstract is here. Nothing saved yet"
   },
   "paywallDesc": {
-    "message": "You probably don’t have access. Try one of these, or reload the page on your campus network or VPN."
+    "message": "Try one of these, or reload the page on your campus network or VPN."
   },
   "stepOpenArxiv": {
     "message": "Open the arXiv version"
@@ -705,17 +444,15 @@
     "message": "If you have access, export from there"
   },
   "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"},
-  "optNavSave": {"message": "Saving", "description": "Settings: tab"},
-  "optNavFormat": {"message": "Format", "description": "Settings: tab"},
-  "optNavPage": {"message": "Page & appearance", "description": "Settings: tab"},
-  "optNavAdvanced": {"message": "Advanced", "description": "Settings: tab"},
-  "optSubSave": {"message": "Choose where notes go once; after that one click saves the note with its images.", "description": "Settings: tab description"},
-  "optSubFormat": {"message": "What goes into a note.", "description": "Settings: tab description"},
-  "optSubPage": {"message": "Interface language, appearance, the button on article pages and the supported sites.", "description": "Settings: tab description"},
-  "optSubAdvanced": {"message": "Local AI tools, the full-text source and restoring defaults.", "description": "Settings: tab description"},
-  "optLanguageHelp": {"message": "Follows the browser by default.", "description": "Settings: language description"},
-  "optGuideLabel": {"message": "Getting started", "description": "Settings: opens the first-use guide"},
-  "optGuideDesc": {"message": "See again how to open an example, export it and choose where notes go.", "description": "Settings: first-use guide description"},
-  "optGuideOpen": {"message": "Open guide", "description": "Settings: button"},
-  "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"}
+  "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"},
+  "routeHere": { "message": "Full text on this page" },
+  "routeAbstractHere": { "message": "Only the abstract is on this page" },
+  "routeNothingHere": { "message": "No text on this page" },
+  "btnRetry": { "message": "Retry" },
+  "pdfFastPages": { "message": "{pages} pages from the PDF’s text layer; formulas, tables and figures may be incomplete" },
+  "optPdfDefault": { "message": "Default, with a free quota" },
+  "pageSaved": { "message": "Saved" },
+  "pageAbstract": { "message": "Save the abstract" },
+  "optPdfNote_paddleocr": { "message": "PaddleOCR (Baidu AI Studio) receives the PDF file and your key: your browser downloads the PDF first (so subscription articles work), and sends the link instead if that fails. Text and images come back from *.bj.bcebos.com. Free daily quota." },
+  "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." }
 }

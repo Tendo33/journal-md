@@ -47,6 +47,11 @@ describe('context menu', () => {
     }
   });
 
+  test('shortcuts are shown next to the item they run; nothing when unset', async () => {
+    expect(buildMenuItems('zh', { export: 'Alt+Shift+J' }).map((i) => i.title)).toEqual(['导出本页为 Markdown（Alt+Shift+J）', '复制本页为 Markdown']);
+    expect(buildMenuItems('en', { export: 'Alt+Shift+J' })[0].title).toBe('Export this page as Markdown (Alt+Shift+J)');
+  });
+
   test('menu ids map to actions', () => {
     expect(menuAction(MENU.EXPORT)).toBe('download');
     expect(menuAction(MENU.COPY)).toBe('copy');
@@ -88,7 +93,7 @@ describe('action runner (context menu / shortcuts)', () => {
     const runner = createActionRunner({ tabs, scripting: {}, action, timers });
     await expect(runner.run({ id: 3, url: 'https://www.biorxiv.org/content/10.1101/2024.01.01.000001v1' }, 'download')).resolves.toEqual({ ok: false, error: 'site_planned' });
     expect(tabs.sendMessage).not.toHaveBeenCalled();
-    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 3, text: '!' });
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 3, text: '×' });
   });
 });
 
@@ -153,13 +158,16 @@ describe('action runner: every failure is visible (QA JM-M2-02)', () => {
     jest.useFakeTimers();
     try {
       const { pageNotice } = require('@/background/run-action');
-      global.document = new (require('jsdom').JSDOM)('<body></body>').window.document;
+      const { window } = new (require('jsdom').JSDOM)('<body></body>');
+      global.document = window.document;
+      global.getComputedStyle = window.getComputedStyle.bind(window);
       pageNotice('Hello');
       const host = document.getElementById('journal-md-notice-host');
       expect(host.shadowRoot.querySelector('[role=alert]').textContent).toBe('Hello');
       jest.runOnlyPendingTimers();
     } finally {
       delete global.document;
+      delete global.getComputedStyle;
       jest.useRealTimers();
     }
   });
