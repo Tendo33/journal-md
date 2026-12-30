@@ -110,15 +110,15 @@ Open source (MIT): github.com/Tendo33/journal-md
 
 ## 图片素材（中文，可直接上传）
 
-全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗和设置页；导出的 Markdown 来自真实导出结果。
+全部由真实扩展界面截取后合成，三款插件同一版式。生成方式：在浏览器里加载发布版界面，填入演示数据后截取弹窗、网页按钮、预览页等界面；导出的 Markdown 来自真实导出结果。
 
 | 文件 | 尺寸 | 内容 |
 | --- | --- | --- |
-| `docs/store/screenshot-1.png` | 1280×800 | 一键把期刊论文存进笔记库（PMC 文章页 + 弹窗） |
-| `docs/store/screenshot-2.png` | 1280×800 | 公式、表格、参考文献原样保留（导出的 Markdown） |
-| `docs/store/screenshot-3.png` | 1280×800 | 文章页右下角的 M↓ 按钮（菜单） |
-| `docs/store/screenshot-4.png` | 1280×800 | 保存去处，选一次就好（设置页） |
-| `docs/store/screenshot-5.png` | 1280×800 | 浅色、深色都顺眼（深色模式） |
+| `docs/store/screenshot-1.png` | 1280×800 | 点一下，全文进笔记（弹窗） |
+| `docs/store/screenshot-2.png` | 1280×800 | 标题、作者、DOI 自动写好（网页和导出的 Markdown 对照） |
+| `docs/store/screenshot-3.png` | 1280×800 | 文章页上点一下就存好（页面按钮） |
+| `docs/store/screenshot-4.png` | 1280×800 | 只有摘要时帮你找免费全文（弹窗，示例论文） |
+| `docs/store/screenshot-5.png` | 1280×800 | 先看内容，只存要的章节（预览页，深色） |
 | `docs/store/promo-small-440x280.png` | 440×280 | 小型宣传图块（必填） |
 | `docs/store/promo-marquee-1400x560.png` | 1400×560 | 顶部宣传图块（可选） |
 | `docs/store/description.zh.txt` | — | 中文详细说明，粘贴到「说明」 |
