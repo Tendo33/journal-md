@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-30
+
+### Fixed
+- eLife: collapsed sections are no longer left out. eLife collapses Results, Discussion, Methods and others by itself in narrower windows, and when the text had to come from the page they were missing while the export still said “Saved”.
+
 ## [1.8.0] - 2026-12-30
 
 ### Changed
