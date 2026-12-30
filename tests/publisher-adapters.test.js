@@ -9,7 +9,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, 'fixtures', p), 'utf8')
 const html = (name) => new DOMParser().parseFromString(read(`html/${name}`), 'text/html');
 const noJats = jest.fn(async () => ({ ok: false, reason: 'not_available' }));
 const noLookup = jest.fn(async () => ({ ok: false, reason: 'not_found' }));
-const dom = (name, url, extra = {}) => exportArticle({ doc: html(name), url, fetchJats: noJats, services: { lookupDoi: noLookup }, now: NOW, ...extra });
+const dom = (name, url, extra = {}) => exportArticle({ doc: extra.doc || html(name), url, fetchJats: noJats, services: { lookupDoi: noLookup }, now: NOW, ...extra });
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -199,6 +199,19 @@ describe('eLife (Homo naledi)', () => {
     expect(r.markdown).toContain('![Figure 1 Dinaledi skeletal specimens.](https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-v1.tif/full/617,/0/default.jpg)');
     expect(r.markdown).toContain('**Table 1** Cranial and mandibular measurements for *H. naledi*, early hominins, and modern humans\n\n<table>');
     expect(r.markdown).not.toContain('Author details');
+  });
+
+  test('collapsed sections (narrow windows, or closed by the reader) export the same Markdown', async () => {
+    const doc = html('elife-09560.html');
+    // eLife 折叠一节时：外层加 --collapsed，正文加 visuallyhidden
+    const toggles = doc.querySelectorAll('.article-section--js');
+    expect(toggles.length).toBeGreaterThan(3);
+    toggles.forEach((s) => {
+      s.classList.add('article-section--collapsed');
+      s.querySelector(':scope > .article-section__body').classList.add('visuallyhidden');
+    });
+    const collapsed = await dom('', 'https://elifesciences.org/articles/09560', { doc });
+    expect(collapsed.markdown).toBe(r.markdown);
   });
 
   test('author-year citations keep their text; references are one line', () => {

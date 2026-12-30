@@ -202,7 +202,8 @@ export const ELIFE_CONFIG = {
   refLabel: '',
   supp: '',
   suppCaption: '',
-  remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden', '.authors-details__heading',
+  // 折叠起来的章节（窄窗口会自动折叠）正文也带 visuallyhidden，不能当成隐藏文字删掉
+  remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body)', '.authors-details__heading',
     '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
   pdfLink: 'a[href$=".pdf"], a[href*=".pdf?"]',
   hooks: {
