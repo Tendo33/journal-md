@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-30
+
 ### Changed
 - Every screen is new: popup, page button and its messages, settings, preview, welcome page, notifications and toolbar badge. Your settings, keys and export records carry over, and exported Markdown is unchanged.
 - The M↓ button saves with one click; it used to open a menu first. Right-click copies, hovering shows Copy and Hide, and it can be dragged. Hiding it offers an undo.
