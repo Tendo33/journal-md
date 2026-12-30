@@ -2,28 +2,30 @@
 // 标签页在安装前就打开、还没有 content script 时，用 scripting 注入一次再重试（activeTab + 已授权 host）。
 import { MSG } from '../utils/messages';
 import { isSavePending } from '../utils/save-panel';
+import { paintBadge } from '../utils/toolbar';
 import { detectSite } from '../core/sites/registry';
 
 const BADGE_CLEAR_MS = 4000;
 
 /**
  * content script 不在场（不支持的页面、页面还没加载完、扩展刚更新）时由后台在页面里显示一条提示：
- * 快捷键和右键菜单会带来 activeTab 授权，可以注入这个自包含的函数（不能引用外部变量）。
+ * 快捷键和右键菜单会带来 activeTab 授权，可以注入这个自包含的函数（不能引用外部变量）。样子和 utils/page-ui.js 的提示卡一致。
  */
 export function pageNotice(text) {
   const id = 'journal-md-notice-host';
-  const old = document.getElementById(id);
-  if (old) old.remove();
+  document.getElementById(id)?.remove();
+  const rgb = (getComputedStyle(document.body || document.documentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+  const dark = rgb.length >= 3 && (rgb[3] ?? 1) > 0.5 && rgb[0] + rgb[1] + rgb[2] < 240;
   const host = document.createElement('div');
   host.id = id;
   const root = host.attachShadow({ mode: 'open' });
   const box = document.createElement('div');
   box.setAttribute('role', 'alert');
   box.textContent = text;
-  box.style.cssText = 'position:fixed;right:16px;bottom:80px;z-index:2147483647;max-width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:12px 16px;border-radius:8px;border:1px solid #b42318;background:#fff;color:#1f2328;font:14px/20px system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.16)';
+  box.style.cssText = `position:fixed;right:16px;bottom:24px;z-index:2147483647;box-sizing:border-box;width:340px;max-width:calc(100vw - 24px);padding:14px 16px;border:1px solid ${dark ? '#3a3f45' : '#e2e4e6'};border-radius:14px;background:${dark ? '#1d2023' : '#fff'};color:${dark ? '#eceef0' : '#1c2024'};font:14px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 30px rgb(0 0 0 / .16)`;
   root.append(box);
   (document.body || document.documentElement).appendChild(host);
-  setTimeout(() => host.remove(), 8000);
+  setTimeout(() => host.remove(), 10000);
 }
 
 export function createActionRunner({ tabs, scripting, action, timers = globalThis, log = () => {}, describeError = null }) {
@@ -36,13 +38,9 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
     }
   }
 
-  function badge(tabId, text, color) {
-    if (!action || tabId == null) return;
-    try {
-      action.setBadgeBackgroundColor({ tabId, color });
-      action.setBadgeText({ tabId, text });
-      if (text) timers.setTimeout(() => action.setBadgeText({ tabId, text: '' }), BADGE_CLEAR_MS);
-    } catch (_) { /* 标签页已关闭 */ }
+  function badge(tabId, state) {
+    paintBadge(action, tabId, state);
+    if (state && state !== 'running') timers.setTimeout(() => paintBadge(action, tabId), BADGE_CLEAR_MS);
   }
 
   async function send(tabId, message) {
@@ -60,12 +58,12 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
     if (!tab || tab.id == null) return { ok: false, error: 'content_unreachable' };
     const det = detectSite(tab.url || '');
     if (!det.supported) {
-      badge(tab.id, '!', '#b42318');
+      badge(tab.id, 'error');
       const error = det.site ? 'site_planned' : 'unsupported_page';
       await notice(tab.id, error);
       return { ok: false, error };
     }
-    badge(tab.id, '…', '#0f766e');
+    badge(tab.id, 'running');
     let result;
     try {
       result = await send(tab.id, { type: MSG.EXPORT, action: actionName, toast: true });
@@ -74,7 +72,7 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
       result = { ok: false, error: 'content_unreachable' };
     }
     const ok = result && result.ok;
-    badge(tab.id, ok ? '✓' : isSavePending(result && result.error) ? '' : '!', ok ? '#1a7f37' : '#b42318');
+    badge(tab.id, ok ? 'success' : isSavePending(result && result.error) ? '' : 'error');
     // content script 没回话：它自己的提示也没出来，由后台补一条（QA JM-M2-02：失败不能没有任何提示）
     if (!result || result.error === 'content_unreachable') await notice(tab.id, (result && result.error) || 'unknown');
     return result || { ok: false, error: 'unknown' };

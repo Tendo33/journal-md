@@ -1,522 +1,170 @@
-import { mcpStatusText } from '../../utils/mcp-panel';
-import { writeClipboard } from '../../utils/clipboard';
-import { unlockFolder } from '../../utils/folder-store';
-import { watchJob } from '../../utils/export-jobs';
-import { buildObsidianNewUri } from '../../utils/obsidian-uri';
-import { canRetry, isSavePending, needsSettings, saveButtonText, saveTarget, saveText, wantsImages } from '../../utils/save-panel';
-import { jobResult } from '../../utils/job-result';
-import { loadSettings, normalizeSettings, saveSettings, applyThemePreference } from '../../config/settings';
-import { applyI18n, resolveLanguage, t } from '../../config/i18n';
-import { MSG, ACTIONS } from '../../utils/messages';
-import { describeResult, errorText } from '../../utils/result-text';
-import { quickCheck, emptyText, routeItems, shortcutText, exportShortcut, paywallSteps, paywallReason } from './popup-view';
-import { createPopupPdfPanel } from './pdf-panel';
-import { renderBibtex } from '../../core/render/bibtex';
+// 弹窗：期刊这边的事——认文章、向页面要正文、只有摘要时的几条路、PDF。界面和保存流程在共用的 popup-app.js
+import { applyThemePreference, loadSettings, saveSettings } from '../../config/settings';
+import { resolveLanguage, t } from '../../config/i18n';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
-import { openPreview, previewText } from '../../utils/preview-page';
-import { createRecentList } from '../../utils/recent-exports';
-import { bindDiagnostics } from '../../utils/diagnostics';
+import { renderBibtex } from '../../core/render/bibtex';
+import { loadPdfSettings, pdfReady } from '../../pdf/settings';
+import { writeClipboard } from '../../utils/clipboard';
+import { jobResult } from '../../utils/job-result';
+import { ACTIONS, MSG } from '../../utils/messages';
+import { startPopup } from '../../utils/popup-app';
+import { sentence } from '../../utils/ui-dom';
+import { describeResult, errorText } from '../../utils/result-text';
+import { saveErrorText, saveText } from '../../utils/save-panel';
+import { pdfStatusText, providerLabel } from '../shared/pdf-text';
+import { createPdfRow } from './pdf-row';
+import { articleFacts, emptyText, paywallReason, paywallSteps, quickCheck } from './popup-view';
 
-const $ = (id) => document.getElementById(id);
-let lang = 'en';
-let tab = null;
-let busy = false;
-let pageInfo = null;
-/** 保存按钮的去处：folder 笔记文件夹 / mcp 本地服务 / obsidian 链接；kind 为空时不显示 */
-let target = { kind: '', name: '' };
-let settings = null;
-/** 失败后主按钮变成「重试」，点它就重跑这个动作；开始新动作时清掉 */
-let retryAction = null;
-let ownRequest = false; // 正在等本弹窗发起的导出：结果由它自己显示，不看后台登记的
-const JOB_SHOWN_MS = 10 * 60 * 1000;
-/** 正在显示的失败，供「复制诊断信息」用；startedAt 是最近一次动作的开始时间 */
-let failure = null;
-let startedAt = 0;
-const recentList = createRecentList({ root: $('recent'), lang: () => lang, rows: () => (failure ? (/^(folder|obsidian)/.test(failure.code) ? 0 : 1) : 3) }); // 弹窗最高 600px
-const shared = (key, vars) => saveText(lang)(key, vars);
-
-/** 失败时露出「复制诊断信息」；传 null 收起 */
-function setFailure(code, { route = '', ms = Date.now() - startedAt } = {}) {
-  failure = code ? { code, route, ms } : null;
-  $('diag').hidden = !failure;
-  recentList.render().catch(() => {});
-}
-
-function show(id, visible) {
-  $(id).hidden = !visible;
-}
-
-/** 空状态和另外两款插件同一写法：图标 + 标题 + 去哪里 / 为什么 */
-function setEmpty(text, titleKey = 'popupReadFailTitle') {
-  show('ctx', false);
-  show('quick-bar', false);
-  // 同另外两款：按钮留在原位置灰，让人知道到了文章页能做什么
-  show('actions', true);
-  $('actions').querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  $('empty-title').textContent = t(lang, titleKey);
-  $('empty-desc').textContent = text;
-  show('empty', true);
-}
-
-function syncQuickBar(next) {
-  settings = next;
-  $('quick-images').setAttribute('aria-pressed', String(wantsImages(settings.saveImages, target)));
-  $('quick-obsidian').setAttribute('aria-pressed', String(settings.frontMatterStyle === 'obsidian'));
-}
-
-/**
- * 状态区：先清空、下一帧再写，同一句话也会被读屏重新播报（R15）。
- * 每次调用取消上一次还没执行的写入，并在回调里先清空，避免「正在转换…」残留（设计 MF3）。
- */
-let statusSeq = 0;
-let statusFrame = 0;
-function setStatus(lines) {
-  const el = $('status');
-  const seq = ++statusSeq;
-  cancelAnimationFrame(statusFrame);
-  el.textContent = '';
-  statusFrame = requestAnimationFrame(() => {
-    if (seq !== statusSeq) return;
-    el.textContent = '';
-    for (const { text, cls, href, linkText, button } of lines) {
-      if (!text && !button) continue;
-      const p = document.createElement('p');
-      p.className = cls;
-      p.textContent = text || '';
-      if (href) {
-        p.append(' ');
-        const a = document.createElement('a');
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = linkText || t(lang, 'noticeFullTextLink');
-        p.append(a);
-      }
-      if (button) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn btn-secondary';
-        b.textContent = button.label;
-        b.addEventListener('click', button.onClick);
-        if (text) p.append(document.createElement('br'));
-        p.append(b);
-      }
-      el.append(p);
-    }
-  });
-}
-
-function renderRoutes(routes, jatsState) {
-  const dd = $('routes');
-  dd.textContent = '';
-  for (const item of routeItems(lang, routes, jatsState)) {
-    const span = document.createElement('span');
-    span.className = 'route';
-    span.dataset.state = item.state;
-    span.textContent = item.text;
-    span.title = item.desc;
-    span.setAttribute('aria-label', item.desc);
-    dd.append(span);
-  }
-}
-
-function setRow(id, value) {
-  $(id).textContent = value || '';
-  show(`row-${id}`, !!value);
-}
-
-async function sendToTab(message) {
+async function sendToTab(tabId, message) {
   try {
-    return await chrome.tabs.sendMessage(tab.id, message);
+    return await chrome.tabs.sendMessage(tabId, message);
   } catch (_) {
     // 安装前已打开的标签页没有 content script：注入一次再试
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-    return chrome.tabs.sendMessage(tab.id, message);
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    return chrome.tabs.sendMessage(tabId, message);
   }
-}
-
-async function inspect(settings) {
-  const quick = quickCheck(tab && tab.url, settings);
-  if (!quick.ok) return setEmpty(emptyText(lang, quick), 'popupUnsupportedTitle');
-  let info;
-  startedAt = Date.now();
-  try {
-    info = await sendToTab({ type: MSG.INSPECT });
-  } catch (_) {
-    setFailure('content_unreachable', { route: 'inspect' });
-    return setEmpty(errorText(lang, 'content_unreachable'));
-  }
-  if (!info || !info.ok) {
-    setFailure((info && info.error) || 'no_content', { route: 'inspect' });
-    return setEmpty(errorText(lang, (info && info.error) || 'no_content', info || {}));
-  }
-  show('loading', false);
-  show('info', true);
-  show('quick-bar', true);
-  show('actions', true);
-  $('ctx-title').textContent = info.title;
-  $('ctx-title').title = info.title;
-  $('platform').textContent = info.siteName;
-  setRow('doi', info.ids.doi);
-  setRow('pmcid', info.ids.pmcid);
-  setRow('pmid', info.ids.pmid);
-  // 打开弹窗不联网（审查 M-1）：JATS 是否可用只在用户点导出 / 复制时才向 Europe PMC 请求
-  renderRoutes(info.routes);
-  pageInfo = info;
-  await pdfPanel.setup();
-}
-
-const pdfPanel = createPopupPdfPanel({
-  $,
-  show,
-  getLang: () => lang,
-  getTab: () => tab,
-  getPageInfo: () => pageInfo,
-  setFailure,
-  setStartedAt: (ts) => { startedAt = ts; },
-});
-
-/** 只有摘要：下一步按钮替换掉元数据和导出按钮，不用滚动就能看到（popup.css 的 .is-paywall） */
-function setPaywall(on) {
-  document.querySelector('.body').classList.toggle('is-paywall', on);
-  $('paywall').hidden = !on;
-}
-
-/** @param {(allowAbstract:boolean)=>void} exportAgain 点「只导出摘要」时重跑原来那个动作 */
-function showPaywall(result, exportAgain) {
-  const steps = paywallSteps(lang, result, {
-    pdfUrl: pageInfo && pageInfo.pdf && pageInfo.pdf.url,
-    provider: pdfPanel.getReadyProvider(),
-  });
-  const run1 = {
-    parse: (step) => pdfPanel.startPdf(step.pdfUrl),
-    key: () => openOptions('elsevierKey'),
-    'pdf-fast': pdfPanel.startFastPdf,
-    abstract: () => exportAgain(true),
-  };
-  $('paywall-paper').textContent = pageInfo ? pageInfo.title : '';
-  $('paywall-desc').textContent = paywallReason(lang, result);
-  const box = $('paywall-steps');
-  box.textContent = '';
-  steps.forEach((step, i) => {
-    const li = document.createElement('li');
-    const isLink = step.kind === 'open';
-    const btn = document.createElement(isLink ? 'a' : 'button');
-    btn.className = `btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`;
-    btn.textContent = step.label;
-    if (isLink) Object.assign(btn, { href: step.href, target: '_blank', rel: 'noopener noreferrer' });
-    else {
-      btn.type = 'button';
-      btn.addEventListener('click', () => run1[step.kind](step));
-    }
-    li.append(btn);
-    if (step.desc) {
-      const p = document.createElement('p');
-      p.id = `paywall-step-${i}`;
-      p.textContent = step.desc;
-      btn.setAttribute('aria-describedby', p.id);
-      if (!isLink && step.href) {
-        const a = document.createElement('a');
-        Object.assign(a, { href: step.href, target: '_blank', rel: 'noopener noreferrer', textContent: t(lang, 'openLinkOpen') });
-        p.append(' ', a);
-      }
-      li.append(p);
-    }
-    box.append(li);
-  });
-  setStatus([]);
-  setPaywall(true);
-  $('paywall-title').focus();
-}
-
-const ACTION_BUTTONS = ['vault', 'export', 'copy', 'preview'];
-const primaryButton = () => $(target.kind ? 'vault' : 'export');
-
-function setBusy(on) {
-  busy = on;
-  for (const id of ACTION_BUTTONS) {
-    if (on) $(id).setAttribute('aria-disabled', 'true');
-    else $(id).removeAttribute('aria-disabled');
-  }
-  if (on) $('actions').setAttribute('aria-busy', 'true');
-  else $('actions').removeAttribute('aria-busy');
-}
-
-function setRetry(action) {
-  retryAction = action || null;
-  $('export-label').textContent = t(lang, 'btnExport');
-  $('vault-label').textContent = saveButtonText(lang, target).label;
-  if (retryAction) $(`${primaryButton().id}-label`).textContent = shared('retry');
-}
-
-function startWork() {
-  startedAt = Date.now();
-  setFailure(null);
-  setPaywall(false);
-  setRetry(null);
-  setBusy(true);
-  setStatus([{ text: t(lang, 'statusWorking'), cls: 'alert info run' }]);
-}
-
-/** 图片有总数就写「正在下载图片 3/9」；只改文字，不重建那一行，读屏不会每张都从头念 */
-function showProgress(progress) {
-  const line = $('status').querySelector('.run');
-  if (line) line.textContent = progress && ['images', 'saving'].includes(progress.stage) ? shared(`${progress.stage}_progress`, progress) : t(lang, 'statusWorking');
-}
-
-const settingsButton = () => ({ cls: 'note', button: { label: shared('openSettings'), onClick: () => openOptions('save') } });
-
-function showResult(result, action, retry, facts) {
-  if (!result.ok && result.error === 'abstract_only') {
-    showPaywall(result, retry);
-    return;
-  }
-  const text = describeResult(result, lang, action);
-  setFailure(result.ok ? null : result.error || 'unknown', { route: action === ACTIONS.COPY ? 'copy' : 'export', ...facts });
-  if (!result.ok) {
-    setRetry(canRetry(result.error) ? retry : null);
-    const lines = [{ text: text.status, cls: `alert ${isSavePending(result.error) ? 'warn' : 'err'}` }];
-    // 权限要在能弹询问框的页面里恢复；弹窗弹不出来时，设置页是退路
-    if (needsSettings(result.error) || result.error === 'folder_locked') lines.push(settingsButton());
-    setStatus(lines);
-    return;
-  }
-  const tokens = result.tokens ? ` · ${formatTokenCount(result.tokens)}` : '';
-  const lines = [{ text: `${text.status}${tokens}`, cls: 'alert ok' }, { text: text.route, cls: 'note' }];
-  for (const note of text.notes) lines.push({ text: note, cls: 'note' });
-  const abs = (result.notices || []).find((n) => n.code === 'abstract_only');
-  if (abs && abs.fullTextUrl) lines[lines.length - 1].href = abs.fullTextUrl;
-  // 与 arxiv-md / zhihu-md 一致：保存后给出「打开文件」，不用自己去下载目录里翻
-  if (result.downloadId != null && chrome.downloads && chrome.downloads.show) {
-    lines.push({ cls: 'note', button: { label: t(lang, 'btnOpenFile'), onClick: () => chrome.downloads.show(result.downloadId) } });
-  }
-  setStatus(lines);
-}
-
-/** 让后台导出并保存；弹窗中途关掉不影响，结果由 renderJob 补上 */
-async function requestExport(to, allowAbstract = false) {
-  if (busy) return;
-  startWork();
-  ownRequest = true;
-  let result;
-  try {
-    result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: pageInfo.title, target: to, allowAbstract });
-  } catch (_) { /* 后台被停掉 */ }
-  ownRequest = false;
-  setBusy(false);
-  showResult(result || { ok: false, error: 'interrupted' }, ACTIONS.DOWNLOAD, (abstract) => requestExport(to, abstract || allowAbstract));
-}
-
-async function save(allowAbstract = false) {
-  if (busy) return;
-  if (target.kind === 'obsidian') { await copyTo('obsidian', allowAbstract); return; }
-  // 恢复文件夹权限必须在点击里直接发起
-  if (target.locked && !(await unlockFolder().catch(() => false))) {
-    showResult({ ok: false, error: 'folder_locked', folder: target.name }, ACTIONS.DOWNLOAD, () => save(allowAbstract));
-    return;
-  }
-  target.locked = false;
-  await requestExport(target.kind, allowAbstract);
-}
-
-async function openExternalUri(tabId, uri, doc = globalThis.document) {
-  try {
-    await chrome.tabs.update(tabId, { url: uri });
-    return;
-  } catch (tabErr) {
-    // Firefox WebExtensions rejects custom protocol schemes (obsidian://) in tabs.update
-    if (doc && typeof doc.createElement === 'function' && doc.body) {
-      const a = doc.createElement('a');
-      a.href = uri;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.style.display = 'none';
-      doc.body.appendChild(a);
-      try {
-        a.click();
-        return;
-      } finally {
-        a.remove();
-      }
-    }
-    throw tabErr;
-  }
-}
-
-/** 复制，或者复制后让 Obsidian 新建笔记；popup 有焦点和用户手势，在这里写剪贴板最稳 */
-async function copyTo(where, allowAbstract = false) {
-  if (busy) return;
-  startWork();
-  const retry = (abstract) => copyTo(where, abstract || allowAbstract);
-  let result;
-  try {
-    result = await sendToTab({ type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract });
-  } catch (_) {
-    result = { ok: false, error: 'content_unreachable' };
-  }
-  let sent = null;
-  if (result && result.ok) {
-    try {
-      const copied = await writeClipboard(result.markdown, globalThis.document);
-      if (!copied) throw new Error('clipboard_failed');
-      result = { ...result, copied: true, tokens: estimateMarkdownStats(result.markdown).estimatedTokens };
-      if (where === 'obsidian') {
-        sent = buildObsidianNewUri({ vault: settings.obsidianVault, folder: settings.obsidianFolder, filename: result.filename });
-        if (!sent) throw new Error('obsidian');
-        // 外部协议在当前标签页打开：浏览器只弹「打开 Obsidian？」，不会离开文章页
-        await openExternalUri(tab.id, sent.uri, globalThis.document);
-      }
-    } catch (_) {
-      result = { ok: false, error: where === 'obsidian' ? 'obsidian' : 'clipboard_failed' };
-    }
-  }
-  setBusy(false);
-  if (result && result.ok && sent) {
-    // 浏览器不告诉扩展 Obsidian 有没有接住链接，所以给出手动粘贴的退路
-    setStatus([
-      { text: `${shared('obsidianSent')} · ${settings.obsidianVault}/${sent.path}.md`, cls: 'alert ok' },
-      { text: shared('obsidianSentHint'), cls: 'note' },
-    ]);
-  } else showResult(result || { ok: false, error: 'unknown' }, ACTIONS.COPY, retry);
-}
-
-/** 后台登记的导出：本弹窗打开之前发起的，也能看到进度和结果 */
-function renderJob(job) {
-  if (!job) return;
-  if (job.state === 'running') {
-    if (!busy) startWork();
-    // startWork 的那一行下一帧才写进去，进度排在它后面
-    requestAnimationFrame(() => showProgress(job.progress));
-    return;
-  }
-  if (ownRequest) return;
-  if (busy) setBusy(false);
-  const finishedAt = job.finishedAt ?? job.updatedAt ?? 0;
-  if (Date.now() - finishedAt > JOB_SHOWN_MS) return;
-  showResult(jobResult(job), ACTIONS.DOWNLOAD, runPrimary, { ms: finishedAt - job.startedAt });
-}
-
-const runPrimary = (allowAbstract) => (target.kind ? save(allowAbstract) : requestExport('download', allowAbstract));
-
-/** 设了保存去处，它就是主操作，「导出 Markdown」退到第二 */
-function renderTarget() {
-  const exportBtn = $('export');
-  const saveBtn = $('vault');
-  const on = Boolean(target.kind);
-  const acts = $('actions');
-  saveBtn.hidden = !on;
-  saveBtn.title = saveButtonText(lang, target).title;
-  acts.classList.toggle('vault-first', on);
-  // 真移动 DOM 而不是 CSS order，让 Tab 与读屏顺序跟视觉一致；位置已对就不动
-  if (on && acts.firstElementChild !== saveBtn) acts.prepend(saveBtn);
-  else if (!on && acts.lastElementChild !== saveBtn) acts.append(saveBtn);
-  exportBtn.classList.toggle('btn-primary', !on);
-  exportBtn.classList.toggle('btn-secondary', on);
-  saveBtn.classList.toggle('btn-primary', on);
-  saveBtn.classList.toggle('btn-secondary', !on);
-  setRetry(retryAction);
-}
-
-/** 查清楚保存到哪里：笔记文件夹 → 本地服务 → Obsidian；都没有就只有「导出」 */
-async function loadTarget() {
-  let mcpStatus = null;
-  try {
-    mcpStatus = (await chrome.runtime.sendMessage({ action: 'mcpGetStatus' })).status;
-  } catch (_) { /* 后台还没起来 */ }
-  const pill = $('mcp-pill');
-  pill.dataset.state = (mcpStatus && mcpStatus.state) || 'disabled';
-  pill.hidden = pill.dataset.state === 'disabled'; // 没开 MCP 的人不需要看到它
-  const title = `MCP · ${mcpStatusText(mcpStatus, lang).title}`;
-  pill.title = title;
-  pill.setAttribute('aria-label', title);
-  target = await saveTarget({ mcpStatus, obsidianVault: settings.obsidianVault });
-  renderTarget();
-  syncQuickBar(settings);
-}
-
-/** 打开设置页并定位到某个分组或输入框 */
-function openOptions(hash) {
-  try {
-    const url = chrome.runtime.getURL(`options.html#${hash}`);
-    if (chrome.tabs && chrome.tabs.create) {
-      chrome.tabs.create({ url });
-      return;
-    }
-  } catch (_) { /* fallback below */ }
-  if (chrome.runtime && chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
 }
 
 async function main() {
-  settings = await loadSettings();
-  applyThemePreference(settings.themePreference);
-  lang = resolveLanguage(settings.language);
-  applyI18n(document, lang);
-  syncQuickBar(settings);
-  $('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
-  const mcpPill = $('mcp-pill');
-  if (mcpPill) mcpPill.addEventListener('click', () => openOptions('advanced'));
-  $('quick-images-label').textContent = shared('withImages');
-  $('quick-images').title = shared('withImagesTitle');
-  $('quick-images').addEventListener('click', async () => {
-    syncQuickBar(await saveSettings({ saveImages: !wantsImages(settings.saveImages, target) }));
-  });
-  $('quick-obsidian-label').textContent = shared('properties');
-  $('quick-obsidian').title = shared('propertiesTitle');
-  $('quick-obsidian').addEventListener('click', async () => {
-    syncQuickBar(await saveSettings({ frontMatterStyle: settings.frontMatterStyle === 'obsidian' ? 'standard' : 'obsidian' }));
-  });
-  const quickBibtex = $('quick-bibtex');
-  if (quickBibtex) {
-    quickBibtex.addEventListener('click', async () => {
-      if (!pageInfo || !pageInfo.meta) return;
-      try {
-        const copied = await writeClipboard(renderBibtex(pageInfo.meta), globalThis.document);
-        if (!copied) throw new Error('clipboard_failed');
-        const label = $('quick-bibtex-label');
-        const prev = label ? label.textContent : '';
-        quickBibtex.classList.add('is-done');
-        if (label) label.textContent = t(lang, 'popupQuickBibtexCopied');
-        setTimeout(() => {
-          quickBibtex.classList.remove('is-done');
-          if (label) label.textContent = prev || t(lang, 'popupQuickBibtex');
-        }, 1600);
-      } catch (_) { /* clipboard denied */ }
-    });
+  const { language, themePreference } = await loadSettings();
+  const lang = resolveLanguage(language);
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  applyThemePreference(themePreference);
+  const s = saveText(lang);
+  let app;
+  let pdf;
+  /** 填好 Key 的 PDF 服务；没有时为空 */
+  let provider = '';
+
+  /** 只有摘要：第一条路当主按钮，其余的列在下面 */
+  function paywall(result, { page, openPage }, again) {
+    const run = {
+      parse: (step) => () => { app.show({ problem: null }); pdf.start({ url: step.pdfUrl }, page.meta, provider); },
+      key: () => () => openPage('options.html#elsevierKey'),
+      'pdf-fast': () => parseFast,
+      abstract: () => () => again({ allowAbstract: true }),
+    };
+    const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider }).map((step) => (step.kind === 'open'
+      ? { label: step.label, desc: step.desc, href: step.href }
+      : { id: `way-${step.kind}`, label: step.label, desc: step.desc, run: run[step.kind](step), more: step.href && { label: t(lang, 'openLinkOpen'), href: step.href } }));
+    return {
+      ok: false, code: 'abstract_only', tone: 'warn', title: t(lang, 'paywallTitle'), hint: paywallReason(lang, result), replace, ways,
+      actions: [{ id: 'try-again', label: s('retry'), run: () => again() }, { id: 'back', label: t(lang, 'btnBack'), run: () => app.show({ problem: null }) }],
+    };
   }
-  if (chrome.storage && chrome.storage.onChanged) {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'sync' && changes.settings && changes.settings.newValue) {
-        applyThemePreference(changes.settings.newValue.themePreference);
-        syncQuickBar(normalizeSettings(changes.settings.newValue));
+
+  const onlyAbstract = (result) => (result.notices || []).find((n) => n.code === 'abstract_only');
+  const fullTextLink = (result) => {
+    const cut = onlyAbstract(result);
+    return cut && cut.fullTextUrl ? [{ label: t(lang, 'noticeFullTextLink'), href: cut.fullTextUrl }] : [];
+  };
+
+  function outcome(result, again) {
+    if (!result) return { ok: false, code: 'interrupted' };
+    if (!result.ok) {
+      const { error, folder } = result;
+      if (error === 'abstract_only') return paywall(result, app, again);
+      if (saveErrorText(lang, error)) return { ok: false, code: error, folder };
+      return { ok: false, code: error || 'unknown', ...sentence(errorText(lang, error, result)), refresh: error === 'content_unreachable' };
+    }
+    const text = describeResult(result, lang);
+    const cut = onlyAbstract(result);
+    return {
+      ok: true, filename: result.filename, downloadId: result.downloadId, tone: result.failedImages || cut ? 'warn' : 'good', notes: [...text.notes, text.route],
+      actions: fullTextLink(result),
+    };
+  }
+
+  /** 把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层、保存 Markdown（不经过第三方） */
+  const parseFast = () => app.run(async () => {
+    const { page, tab } = app;
+    let r;
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf-fast.js'] });
+      r = await chrome.tabs.sendMessage(tab.id, { type: MSG.PDF_FAST, pdfUrl: page.pdf.url, meta: page.meta });
+    } catch (_) {
+      r = { ok: false, error: 'content_unreachable' };
+    }
+    if (r && r.ok) return { ok: true, filename: r.filename, downloadId: r.downloadId, notes: [t(lang, 'pdfFastPages', { pages: r.pages || 0 })] };
+    const error = (r && r.error) || 'pdf_parse';
+    if (saveErrorText(lang, error)) return { ok: false, code: error, folder: r.folder };
+    return { ok: false, code: error, ...sentence(pdfStatusText(lang, { state: 'fast_failed', error })) };
+  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: parseFast });
+
+  async function copyBibtex(button) {
+    const done = await writeClipboard(renderBibtex(app.page.meta), document);
+    if (!done) return;
+    button.textContent = t(lang, 'popupQuickBibtexCopied');
+    setTimeout(() => { button.textContent = t(lang, 'popupQuickBibtex'); }, 2500);
+  }
+
+  app = await startPopup({
+    app: 'journal-md',
+    name: 'Journal to Markdown',
+    icon: 'assets/icon-48.png',
+    lang,
+    command: 'export-markdown',
+    pages: { settings: 'options.html', save: 'options.html#save', mcp: 'options.html#advanced', preview: 'preview.html' },
+    mcpMessage: { action: 'mcpGetStatus' },
+    async obsidian() {
+      const settings = await loadSettings();
+      return { vault: settings.obsidianVault, folder: settings.obsidianFolder };
+    },
+    size: (markdown) => formatTokenCount(estimateMarkdownStats(markdown).estimatedTokens),
+    images: {
+      get: async () => (await loadSettings()).saveImages,
+      set: (on) => saveSettings({ saveImages: on }),
+    },
+    toggles: [{
+      id: 'obsidian', label: s('properties'), title: s('propertiesTitle'),
+      get: async () => (await loadSettings()).frontMatterStyle === 'obsidian',
+      set: (on) => saveSettings({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
+    }],
+    async detect(tab, { openPage }) {
+      const check = quickCheck(tab && tab.url, await loadSettings());
+      if (!check.ok) {
+        return {
+          kind: 'none', title: t(lang, 'popupUnsupportedTitle'), text: emptyText(lang, check),
+          actions: check.error === 'site_disabled' ? [{ id: 'sites', label: s('openSettings'), run: () => openPage('options.html#page') }] : [],
+        };
       }
-    });
-  }
-  // 主按钮写着「重试」时，点它重跑失败的那个动作
-  const onClick = (id, action) => $(id).addEventListener('click', () => (retryAction && primaryButton().id === id ? retryAction() : action()));
-  onClick('export', () => requestExport('download'));
-  onClick('vault', () => save());
-  onClick('copy', () => copyTo('clipboard'));
-  $('preview-label').textContent = previewText(lang)('open');
-  $('preview').title = previewText(lang)('openTitle');
-  onClick('preview', async () => {
-    if (busy) return;
-    await openPreview('preview.html', tab);
-    window.close();
+      const info = await sendToTab(tab.id, { type: MSG.INSPECT }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+      if (!info || !info.ok) {
+        const code = (info && info.error) || 'no_content';
+        return { kind: 'none', type: check.siteId, title: t(lang, 'popupReadFailTitle'), text: errorText(lang, code, info || {}), code, refresh: true };
+      }
+      const pdfSettings = await loadPdfSettings();
+      provider = pdfReady(pdfSettings) ? pdfSettings.provider : '';
+      pdf.open().catch(() => {});
+      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
+    },
+    async save(target, { allowAbstract = false }, { tab, page }, again) {
+      const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
+      return outcome(result, again);
+    },
+    async read({ tab }, { allowAbstract = false }, again) {
+      const result = await sendToTab(tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+      if (!result || !result.ok) return outcome(result, again);
+      const { notes, route } = describeResult(result, lang);
+      const tone = notes.length ? 'warn' : 'info';
+      if (notes.length || /^(jats|xml)-/.test(result.route || '')) notes.push(route); // 正文就来自眼前这一页时不用多说
+      return { ok: true, markdown: result.markdown, filename: result.filename, tone, notes, actions: fullTextLink(result) };
+    },
+    fromJob: (job, _app, again) => outcome(jobResult(job), again),
+    quiet: ({ page }) => [
+      page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },
+      page.pdf && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), run: parseFast },
+      page.pdf && provider && {
+        id: 'pdf', label: t(lang, 'pdfButton', { provider: providerLabel(provider) }), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), always: true,
+        run: () => pdf.start(page.pdf, page.meta, provider),
+      },
+    ],
+    tasks(shared) {
+      app = shared;
+      pdf = createPdfRow({ lang, getTab: () => shared.tab, getPage: () => shared.page, onResize: () => shared.show() });
+      return pdf.root;
+    },
   });
-  $('paywall-back').addEventListener('click', () => { setPaywall(false); primaryButton().focus(); });
-  $('pdf').addEventListener('click', pdfPanel.onPdfClick);
-  $('pdf-fast').addEventListener('click', pdfPanel.startFastPdf);
-  $('footer-version').textContent = `v${chrome.runtime.getManifest().version}`;
-  const targetReady = loadTarget();
-  recentList.render().catch(() => {});
-  bindDiagnostics($('diag'), () => lang, () => ({ app: 'journal-md', page: pageInfo && pageInfo.siteId, ...failure }));
-  chrome.commands.getAll().then((cmds) => {
-    $('shortcut-kbd').textContent = exportShortcut(lang, cmds);
-    $('shortcuts').title = shortcutText(lang, cmds);
-  }, () => {});
-  [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  await Promise.all([inspect(settings), targetReady]);
-  if (pageInfo) watchJob(tab.url, renderJob); // 先知道主按钮是哪个，再显示正在跑的导出
 }
 
 main();

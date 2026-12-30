@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Every screen is new: popup, page button and its messages, settings, preview, welcome page, notifications and toolbar badge. Your settings, keys and export records carry over, and exported Markdown is unchanged.
+- The M↓ button saves with one click; it used to open a menu first. Right-click copies, hovering shows Copy and Hide, and it can be dragged. Hiding it offers an undo.
+- The popup has one large button. It turns into the progress, and then into the result, in the same place.
+- When a page only has an abstract, the most useful next step becomes the main button and the others are listed below it.
+- The preview page saves with Ctrl/⌘+S.
+
 ## [1.7.2] - 2026-12-28
 
 ### Fixed

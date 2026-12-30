@@ -136,9 +136,6 @@ test('icons: icon A (open journal, teal) PNGs at their declared sizes, same set 
   }
   const svg = fs.readFileSync(path.join(__dirname, '../assets/icon.svg'), 'utf8');
   expect(svg).toContain('fill="#0f766e"');
-  for (const page of ['src/ui/popup/popup.html', 'src/ui/options/options.html']) {
-    expect(fs.readFileSync(path.join(__dirname, '..', page), 'utf8')).toContain('src="assets/icon.svg"');
-  }
 });
 
 test('fix2c: Firefox data collection declares website content and the user\'s PDF service token (required, no runtime prompt)', () => {

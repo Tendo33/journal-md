@@ -23,7 +23,7 @@ async function main() {
   await renderPreview({
     root: document.getElementById('preview'),
     lang,
-    icon: 'assets/icon.svg',
+    icon: 'assets/icon-128.png',
     render: createNoteRenderer(),
     countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
     formatTokens: formatTokenCount,

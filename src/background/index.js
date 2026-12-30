@@ -11,6 +11,7 @@ import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
 import { createBlobDownloader, downloadFilename } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
+import { paintBadge } from '../utils/toolbar';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
 import { isTrustedSender, isExtensionPageSender } from './message-guards';
@@ -39,7 +40,7 @@ const doiLookup = createDoiLookupService({ fetchImpl: (...args) => fetch(...args
 // 页面上只有摘要时找合法的免费全文（Unpaywall、bioRxiv / medRxiv）；PMC 版本复用上面的 JATS 服务和缓存
 const openVersions = createOpenVersionService({ fetchImpl: (...args) => fetch(...args), fetchJats: (pmcid) => jats.get(pmcid) });
 const getLanguage = async () => resolveLanguage((await loadSettings()).language);
-const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.runtime, getLanguage, log });
+const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.runtime, commands: chrome.commands, getLanguage, log });
 const runner = createActionRunner({
   tabs: chrome.tabs, scripting: chrome.scripting, action: chrome.action, log,
   describeError: async (error) => errorText(await getLanguage(), error),
@@ -80,13 +81,10 @@ function downloadPromise(opts) {
   });
 }
 
+const PDF_BADGE = { run: 'running', ok: 'success', err: 'error' };
 function pdfBadge(state) {
-  try {
-    const text = state === 'run' ? '…' : state === 'ok' ? '✓' : '!';
-    chrome.action.setBadgeBackgroundColor({ color: state === 'ok' ? '#1a7f37' : state === 'err' ? '#b42318' : '#0f766e' });
-    chrome.action.setBadgeText({ text });
-    if (state !== 'run') setTimeout(() => chrome.action.setBadgeText({ text: '' }), 6000);
-  } catch (_) { /* 没有 action API（测试环境） */ }
+  paintBadge(chrome.action, null, PDF_BADGE[state]);
+  if (state !== 'run') setTimeout(() => paintBadge(chrome.action, null), 6000);
 }
 
 const pdf = createPdfRunner({

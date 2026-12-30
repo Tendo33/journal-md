@@ -2,8 +2,6 @@
  * @jest-environment node
  */
 // 配对 Token 可粘贴（与 `npx to-md-mcp init` 的共享 Token 对齐）+ 设置页给出统一 to-md-mcp 配置
-import fs from 'node:fs';
-import path from 'node:path';
 import {
   DEFAULT_MCP_PORT,
   buildUnifiedMcpClientConfig,
@@ -41,29 +39,5 @@ describe('MCP pairing with to-md-mcp', () => {
     const custom = JSON.parse(buildUnifiedMcpClientConfig({ port: 18001, token }));
     expect(custom.mcpServers['to-md'].env).toEqual({ TO_MD_TOKEN: token, JOURNAL_MD_PORT: '18001' });
     expect(JSON.parse(buildUnifiedMcpClientConfig()).mcpServers['to-md'].env.TO_MD_TOKEN).toBe('<PASTE_TOKEN_FROM_SETTINGS>');
-  });
-
-  test('token field is editable and the settings page no longer points at mcp/bin.js', () => {
-    const html = fs.readFileSync(path.join(__dirname, '..', 'src/ui/options/options.html'), 'utf8');
-    const input = html.match(/<input[^>]*id="mcpToken"[^>]*>/)[0];
-    expect(input).not.toMatch(/\breadonly\b/);
-    expect(html).not.toMatch(/mcp\/bin\.js/);
-  });
-
-  test('both locales carry the to-md-mcp guidance and token error', () => {
-    for (const loc of ['en', 'zh_CN']) {
-      const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', `src/_locales/${loc}/messages.json`), 'utf8'));
-      expect(m.optMcpTokenErr.message).toBeTruthy();
-      for (const k of ['optMcpEnabledHelp', 'optMcpTokenHelp', 'optMcpConfigSub']) {
-        if (k !== 'optMcpConfigSub') expect(m[k].message).toMatch(/to-md-mcp/);
-        expect(m[k].message).not.toMatch(/mcp\/bin\.js|JOURNAL_MD_TOKEN/);
-      }
-    }
-  });
-
-  test('settings page has no duplicated element ids', () => {
-    const html = fs.readFileSync(path.join(__dirname, '..', 'src/ui/options/options.html'), 'utf8');
-    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 });

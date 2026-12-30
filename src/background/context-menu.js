@@ -3,13 +3,14 @@
 import { t } from '../config/i18n';
 import { SUPPORTED_PAGE_PATTERNS } from '../core/sites/registry';
 import { ACTIONS } from '../utils/messages';
+import { shortcutOf, withShortcut } from '../utils/toolbar';
 
 export const MENU = Object.freeze({ EXPORT: 'jmd-export', COPY: 'jmd-copy' });
 
-export function buildMenuItems(lang) {
+export function buildMenuItems(lang, keys = {}) {
   return [
-    { id: MENU.EXPORT, title: t(lang, 'menuExport'), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
-    { id: MENU.COPY, title: t(lang, 'menuCopy'), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
+    { id: MENU.EXPORT, title: withShortcut(t(lang, 'menuExport'), keys.export), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
+    { id: MENU.COPY, title: withShortcut(t(lang, 'menuCopy'), keys.copy), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
   ];
 }
 
@@ -20,12 +21,13 @@ export function menuAction(menuItemId) {
 }
 
 /** 重建菜单；并发调用串行化，避免 duplicate id */
-export function createMenuBuilder({ menus, runtime, getLanguage, log = () => {} }) {
+export function createMenuBuilder({ menus, runtime, commands, getLanguage, log = () => {} }) {
   let chain = Promise.resolve();
   async function rebuild() {
     const lang = await getLanguage();
+    const keys = { export: await shortcutOf(commands, 'export-markdown'), copy: await shortcutOf(commands, 'copy-markdown') };
     await new Promise((r) => menus.removeAll(() => r()));
-    for (const item of buildMenuItems(lang)) {
+    for (const item of buildMenuItems(lang, keys)) {
       menus.create(item, () => { if (runtime.lastError) log(`menu ${item.id}: ${runtime.lastError.message}`); });
     }
   }
