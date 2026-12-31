@@ -7,6 +7,7 @@ import { loadPdfSettings, pdfReady } from '../../pdf/settings';
 import { askToRead, isCanceled } from '../../utils/cancel';
 import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
+import { noteIds } from '../../core/sites/registry';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { remedies } from '../../utils/remedy';
@@ -54,7 +55,7 @@ async function main() {
     };
     const actions = [
       lookupFailed(result) && { id: 'try-again', label: t(lang, 'lookAgain'), main: true, run: () => again() }, // 找过了没有的，再找也一样
-      { id: 'back', label: t(lang, 'btnBack'), run: () => app.show({ problem: null }) },
+      { id: 'back', label: t(lang, 'btnBack'), run: () => { app.dropQuestion(); app.show({ problem: null }); } },
     ].filter(Boolean);
     const told = { ok: false, code: result.error, tone: 'warn', title: noFullTextTitle(lang, result), actions };
     if (app.asking) {
@@ -191,7 +192,7 @@ async function main() {
       const pdfSettings = await loadPdfSettings();
       provider = pdfReady(pdfSettings) ? pdfSettings.provider : '';
       pdf.open().catch(() => {});
-      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
+      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info), ids: noteIds(info.ids), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
     },
     async save(target, { allowAbstract = false }, { tab, page }, again) {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉

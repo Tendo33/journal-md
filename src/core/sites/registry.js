@@ -261,3 +261,6 @@ export const SUPPORTED_PAGE_PATTERNS = [
   'https://www.tandfonline.com/doi/*',
   'https://www.sciencedirect.com/science/article/*',
 ];
+
+/** 同一篇在 PubMed 和出版商页面上地址不同，编号一样：在这边没问成的，到那边接着问 */
+export const noteIds = (ids = {}) => [ids.doi, ids.pmcid, ids.pmid].filter(Boolean).map((id) => String(id).toLowerCase());

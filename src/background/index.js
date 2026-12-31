@@ -28,6 +28,7 @@ import { createExporter } from './exporter';
 import { CANCEL_EXPORT } from '../utils/cancel';
 import { createJobRunner } from '../utils/export-jobs';
 import { recordRecent, titleFromFilename } from '../utils/recent-exports';
+import { shareWithPages } from '../utils/unasked';
 import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
@@ -213,6 +214,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   const action = menuAction(info.menuItemId);
   if (action) runner.run(tab, action);
 });
+
+shareWithPages();
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   const action = command === 'export-markdown' ? 'download' : command === 'copy-markdown' ? 'copy' : null;

@@ -20,6 +20,10 @@ Settings only: interface language, theme preference (light / dark / system), fil
 - **Optional local MCP bridge settings and pairing token** (`mcpEnabled`, `mcpPort`, `mcpVaultSubdir`, `mcpToken`): stored only in this browser profile and used only on `127.0.0.1` when enabled (see below).
 - **Recent exports and export job progress** (`recentExports`, `exportJobs`): up to 20 recent entries on this device (see below).
 
+### `chrome.storage.session` (memory only)
+
+- **A question that has not been asked yet** (`unasked`): its words, the article's identifiers and address, and which other open articles were to come along. It is kept in the browser's memory (`chrome.storage.session`) so you can go on after closing the popup, signing in or reloading the page. It is never written to disk by the extension, and is forgotten once asked, after 30 minutes, or when the browser closes.
+
 ### Notes folder and exports
 
 **Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.

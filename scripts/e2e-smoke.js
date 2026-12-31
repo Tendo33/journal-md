@@ -239,6 +239,19 @@ async function main() {
   await lack.waitForFunction(() => window.__opened.length, null, { timeout: 20000 }).catch(() => {});
   const abstractAsk = await lack.evaluate(() => window.__opened.join());
   check('asking with the abstract opens the AI site, and only that', /^https:\/\/[^,]+$/.test(abstractAsk) && !/pubmed|doi\.org/.test(abstractAsk), abstractAsk);
+  // 没取到全文就关了弹窗：回来时问题还在，点一下接着问；问出去以后不再提
+  await lack.reload();
+  await lack.waitForSelector('#save', { state: 'visible', timeout: 15000 });
+  check('once asked, the question is not brought up again', (await lack.locator('.is-asked').count()) === 0);
+  await lack.click('[data-ask="method"]');
+  await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
+  await lack.reload();
+  await lack.waitForSelector('.is-asked', { timeout: 15000 }).catch(() => {});
+  check('a question without full text is still there after closing the popup', /怎么做的|How it was done|method/i.test(await lack.evaluate(() => document.querySelector('.is-asked')?.dataset.ask || '')) && /接着问|ask again/i.test(await lack.textContent('.ask-hint')), await lack.textContent('.ask-hint'));
+  await lack.click('.is-asked');
+  await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 }).catch(() => {});
+  check('one click goes on with it', /还没问出去|has not been asked yet/.test(await lack.textContent('#problem')), await lack.textContent('#problem'));
+  await lack.click('#back');
   await lack.close();
 
   // options：语言切换即时生效，设置写入 storage

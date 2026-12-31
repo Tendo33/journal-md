@@ -14,7 +14,7 @@ import { createPageAsk } from '../utils/page-ask';
 import { mountPageButton, pageText } from '../utils/page-ui';
 import { remedies } from '../utils/remedy';
 import { sentence } from '../utils/ui-dom';
-import { detectSite } from '../core/sites/registry';
+import { detectSite, noteIds } from '../core/sites/registry';
 import { saveSettings, SETTINGS_KEY } from '../config/settings';
 
 const SITE_XML_TIMEOUT_MS = 8000;
@@ -272,10 +272,13 @@ function buttonWanted(settings) {
 }
 
 /** 按钮旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */
+const doiTag = () => document.querySelector('meta[name="citation_doi" i]')?.content.replace(/^(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/)/i, '').trim();
+
 function asker() {
   let lang = 'en';
   return createPageAsk({
     kind: () => 'article',
+    ids: () => noteIds({ ...detectSite(location.href).ids, ...(doiTag() && { doi: doiTag() }) }),
     busy: () => button.busy,
     async read({ allowAbstract = false, files, signal }) {
       const settings = await loadSettings();

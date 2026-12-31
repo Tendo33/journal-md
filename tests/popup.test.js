@@ -97,6 +97,54 @@ describe('问 AI', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
   });
 
+  describe('没问成的问题，回来还在', () => {
+    const ID = '10.1038/x';
+    const left = (what) => chrome.storage.session.set({ unasked: [{ ids: [ID], at: Date.now(), others: [], ...what }] });
+    const kept = async () => (await chrome.storage.session.get('unasked')).unasked || [];
+    /** 弹窗在同一个浏览器里再打开一次；带着另一次留下的问题 */
+    const back = async (what, options = {}) => {
+      const query = async () => { if (what) await left(what); return [{ id: 1, url: 'https://www.nature.com/articles/s41586-021-03819-2', title: 'T', status: 'complete' }]; };
+      const ui = await open({ read, ...options, chrome: { tabs: { query } } });
+      await wait(30);
+      return ui;
+    };
+
+    test('点过的问题：写在那一行，点一下接着问；问出去就不再提', async () => {
+      const ui = await back({ question: 'q', preset: 'method', why: 'unread' });
+      const row = document.querySelector('.is-asked');
+      expect(row.dataset.ask).toBe('method');
+      expect(row.textContent).toContain('上次没取到正文，点这里接着问');
+      await ask(ui, 'method');
+      expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+      expect(await kept()).toEqual([]);
+    });
+
+    test('自己写的：放回输入框，光标也在，按回车就问', async () => {
+      const ui = await back({ question: '样本量多少？', why: 'typed' });
+      expect(ui.$('question').value).toBe('样本量多少？');
+      expect(document.activeElement).toBe(ui.$('question'));
+      expect(ui.text('ask')).toContain('上次写到这里，按回车接着问');
+      expect(document.querySelector('.is-asked')).toBe(null);
+    });
+
+    test('边写边留；清空了就不留', async () => {
+      const ui = await back();
+      const type = async (text) => { ui.$('question').value = text; ui.$('question').dispatchEvent(new Event('input')); await wait(10); };
+      await type('为什么');
+      expect(await kept()).toEqual([expect.objectContaining({ question: '为什么', why: 'typed', ids: expect.arrayContaining([ID]) })]);
+      await type('');
+      expect(await kept()).toEqual([]);
+    });
+
+    test('没取到全文：留着，点「返回」才算不问了', async () => {
+      const ui = await back(null, { read: () => ({ ok: false, error: 'abstract_only', looked: 'yes' }) });
+      await ask(ui, 'method');
+      expect(await kept()).toEqual([expect.objectContaining({ preset: 'method', why: 'unread' })]);
+      await ui.click('back');
+      expect(await kept()).toEqual([]);
+    });
+  });
+
   test.each([
     ['PubMed 页，全文来自 Europe PMC', { route: 'jats-europepmc', notices: [{ code: 'pubmed_fulltext' }] }],
     ['本页只有摘要，全文是作者接收稿', { route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }],
