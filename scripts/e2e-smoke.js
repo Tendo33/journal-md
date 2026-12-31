@@ -347,6 +347,8 @@ async function main() {
   await ep.click('[data-ask="method"]');
   await ep.waitForFunction(() => /去 AI 里粘贴|Paste it into your AI chat/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
   check('popup: a question is copied for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await ep.textContent('.ask-hint')), await ep.textContent('.ask-hint'));
+  const row = await ep.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { said: document.querySelector('.asks .is-asked')?.textContent || '', asks: box('#ask').top, options: box('#options').bottom }; });
+  check('popup: the result is said on the question that was clicked, and the export options stay with the export', /去 AI 里粘贴|Paste it into your AI chat/.test(row.said) && row.options < row.asks, JSON.stringify(row));
   // 连同打开的另一篇一起问：只留 PMC 那一篇，合成一份、编好号
   await ep.evaluate(() => { for (const name of ['write', 'writeText']) { const real = window.navigator.clipboard[name].bind(window.navigator.clipboard); window.navigator.clipboard[name] = async (what) => { const text = typeof what === 'string' ? what : await (await what[0].getType('text/plain')).text(); window.__copied = text; return real(what); }; } });
   await ep.waitForSelector('#together', { state: 'visible', timeout: 5000 });
