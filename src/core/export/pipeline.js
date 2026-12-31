@@ -128,7 +128,7 @@ export function preferPageImages(ir, dom) {
   return ir;
 }
 
-function finish(ir, settings, notices, now, format = 'md') {
+function finish(ir, settings, notices, now, format = 'md', looked = {}) {
   // ZIP：图片链接先写成包内路径（images/…），由调用方下载图片并打包
   const plan = format === 'zip' && settings.includeImages ? planAssets(ir) : null;
   const alternates = plan ? assetAlternates(ir) : null;
@@ -149,7 +149,7 @@ function finish(ir, settings, notices, now, format = 'md') {
   if (pictures.length) notices.push({ code: NOTICE.TABLE_IMAGE, count: pictures.length, urls: pictures });
   if (ir.notices.includes(NOTICE.FIGURE_CUT)) notices.push({ code: NOTICE.FIGURE_CUT });
   if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
-  if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
+  if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl, ...looked });
   return {
     ok: true,
     markdown,
@@ -416,14 +416,15 @@ async function elsevierFullText(dom, url, ids, services, notices) {
  * 否则返回链接。PMC 版本的 JATS 必须是同一篇（DOI 一致）；预印本的对应关系来自 bioRxiv 自己，DOI 本来就不同。
  */
 async function openVersion(dom, url, services, notices) {
-  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [] };
+  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [], looked: '' };
   const res = await callService(services.findOpenVersion, dom.meta.doi);
   const links = Array.isArray(res.links) ? res.links : [];
-  if (!res.ok || !res.xml) return { ir: null, links };
+  const looked = !res.ok && ['network', 'timeout'].includes(res.reason) ? 'network' : 'yes';
+  if (!res.ok || !res.xml) return { ir: null, links, looked };
   try {
     const ir = parseJats(res.xml, { url, sourceRoute: res.route, assetUrl: res.route === SOURCE_ROUTES.JATS_PREPRINT ? () => '' : undefined });
-    if (!hasBody(ir)) return { ir: null, links };
-    if (res.route !== SOURCE_ROUTES.JATS_PREPRINT && !(ir.meta.doi && same(ir.meta.doi, dom.meta.doi))) return { ir: null, links };
+    if (!hasBody(ir)) return { ir: null, links, looked };
+    if (res.route !== SOURCE_ROUTES.JATS_PREPRINT && !(ir.meta.doi && same(ir.meta.doi, dom.meta.doi))) return { ir: null, links, looked };
     const page = dom.meta;
     // 题录以本页（正式发表版本）为准，正文来自免费版本
     ir.meta = { ...ir.meta, title: page.title || ir.meta.title, authors: page.authors.length ? page.authors : ir.meta.authors, journal: page.journal || ir.meta.journal, year: page.year || ir.meta.year, doi: page.doi, pmid: page.pmid || ir.meta.pmid, license: res.route === SOURCE_ROUTES.JATS_PREPRINT ? '' : ir.meta.license, url, keywords: ir.meta.keywords.length ? ir.meta.keywords : page.keywords, mesh: page.mesh || [], abstractOnly: false, fullTextSource: res.source };
@@ -431,7 +432,7 @@ async function openVersion(dom, url, services, notices) {
     notices.push({ code: NOTICE.OPEN_VERSION, ...res.source });
     return { ir, links };
   } catch (_) {
-    return { ir: null, links };
+    return { ir: null, links, looked };
   }
 }
 
@@ -439,7 +440,7 @@ async function openVersion(dom, url, services, notices) {
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date,
  *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>, fetchTablePage?:(url:string)=>Promise<object>,
  *     findOpenVersion?:(doi:string)=>Promise<object>, fetchElsevier?:(ids:{doi:string,pii:string})=>Promise<object> },
- *   format?:'md'|'zip', allowAbstract?:boolean, budgetMs?:number }} args
+ *   format?:'md'|'zip', allowAbstract?:boolean|'last', budgetMs?:number }} args  allowAbstract：true 不找全文，直接要摘要；'last' 先找全文，找不到才要摘要
  */
 export async function exportArticle({ doc, url, settings: rawSettings, fetchJats, services = {}, now, format = 'md', allowAbstract = false, budgetMs = STRUCTURED_BUDGET_MS }) {
   const settings = normalizeExportSettings(rawSettings);
@@ -457,6 +458,15 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   if (!hasContent(dom) && isVerificationPage(doc)) return fail(ERR.VERIFICATION);
   if (staleDom(det.ids, dom.meta)) return fail(ERR.PAGE_CHANGED);
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
+  /** 本页没有全文：找别处的免费版本；都取不到时，说好了可以只带摘要的就带摘要 */
+  const elsewhere = async () => {
+    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: '' };
+    if (open.ir) return finish(open.ir, settings, notices, now, format);
+    // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
+    if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
+    if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links });
+    return noFullText(dom, notices, open.links);
+  };
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);
 
   if (det.site.id === 'pubmed') {
@@ -473,12 +483,10 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       }
     }
     if (!dom.meta.title) return fail(ERR.NO_CONTENT);
-    if (allowAbstract && dom.abstract.length) return finish(dom, settings, notices, now, format);
+    if (allowAbstract === true && dom.abstract.length) return finish(dom, settings, notices, now, format);
     const els = await elsevierFullText(dom, url, det.ids, services, notices);
     if (els) return finish(els, settings, notices, now, format);
-    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
-    if (open.ir) return finish(open.ir, settings, notices, now, format);
-    return noFullText(dom, notices, open.links);
+    return elsewhere();
   }
 
   if (det.site.publisher && settings.preferJats) {
@@ -502,12 +510,10 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   if (!hasBody(dom)) {
     dom.meta.abstractOnly = true;
     dom.meta.fullTextUrl = dom.meta.doi ? `https://doi.org/${dom.meta.doi}` : '';
-    if (!allowAbstract || !(dom.abstract || []).length) {
+    if (allowAbstract !== true || !(dom.abstract || []).length) {
       const els = await elsevierFullText(dom, url, det.ids, services, notices);
       if (els) return finish(els, settings, notices, now, format);
-      const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
-      if (open.ir) return finish(open.ir, settings, notices, now, format);
-      return noFullText(dom, notices, open.links);
+      return elsewhere();
     }
   }
   await fillTables(dom, url, det.site.id, services);

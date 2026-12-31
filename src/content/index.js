@@ -126,7 +126,7 @@ async function withImages(result, signal) {
 /** 取本页的 Markdown（和图片）；保存由后台做 */
 async function convertPage(settings, allowAbstract, wantImages, planOnly = false, signal = undefined) {
   let result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
-  if (!result.ok && RETRY_ERRORS.includes(result.error)) {
+  if (result.ok ? result.abstractOnly && allowAbstract === 'last' : RETRY_ERRORS.includes(result.error)) {
     await waitForDomSettled(document);
     result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
   }
@@ -237,7 +237,7 @@ function onMessage(message, _sender, sendResponse) {
   }
   if (message.type === MSG.EXPORT) {
     const action = Object.values(ACTIONS).includes(message.action) ? message.action : ACTIONS.NONE;
-    reading(message.read, (signal) => runExport(action, !!message.toast, message.allowAbstract === true, {
+    reading(message.read, (signal) => runExport(action, !!message.toast, message.allowAbstract === 'last' ? 'last' : message.allowAbstract === true, {
       signal: message.read ? signal : undefined,
       downloadImages: !!message.downloadImages,
       planOnly: !!message.planOnly,

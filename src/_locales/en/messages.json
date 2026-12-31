@@ -93,7 +93,16 @@
     "message": "Open"
   },
   "noticeAbstractOnly": {
-    "message": "Abstract only: no open full text was found."
+    "message": "Abstract only. We looked and found no free full text."
+  },
+  "noticeAbstractFree": {
+    "message": "Abstract only. The free full text is at {where}."
+  },
+  "noticeAbstractOffline": {
+    "message": "Abstract only. The network failed while looking for a free full text."
+  },
+  "noticeAbstractAsked": {
+    "message": "Abstract only, without the article text."
   },
   "noticeFullTextLink": {
     "message": "Full text"
@@ -446,6 +455,9 @@
   "stepOpenArxivDesc": {
     "message": "Free. Export the full text with arXiv to Markdown"
   },
+  "stepOpenPmcDesc": {
+    "message": "Free. Export the full text from there"
+  },
   "stepOpenFree": {
     "message": "Open the free version"
   },
@@ -499,5 +511,6 @@
   "lackFound": { "message": "Full text found. Saving and asking will use it" },
   "cardOpenFree": { "message": "Open the free version" },
   "paywallTitleFree": { "message": "A free version exists elsewhere" },
+  "paywallDescPmc": { "message": "PubMed Central has it as a free web page. You can export the full text from there." },
   "paywallDescFree": { "message": "It can’t be converted from here, but you can open it." }
 }

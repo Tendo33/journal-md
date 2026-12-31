@@ -26,6 +26,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- When you ask about several open articles, the ones that show only an abstract now have their full text looked for first. If a free copy exists but can’t be converted from here, one button opens it beside the AI site. The preview and AI tools that use `allow_abstract` do the same.
+- “No open full text was found” is said only after a search. A free page in PubMed Central is no longer reported as “no full text”.
 - Articles without an abstract, such as letters and comments: free versions are now looked up on publisher pages too, and a PubMed page is no longer called “only the abstract” or saved as an empty note.
 - Asking an AI no longer says “Copied, but incomplete” when the full text merely came from another source, for example on a PubMed page. The preview page no longer shows that as a warning either.
 - Formulas and tables that are only images are now named, with how many tables, because an AI cannot read them. Tables were not mentioned at all before.

@@ -306,7 +306,20 @@ describe('only an abstract on the page → legal free version elsewhere', () => 
     const doc = html('europepmc-article.html');
     doc.getElementById('fulltextcontent').remove();
     const r = await exportArticle({ doc, url: 'https://europepmc.org/article/MED/33900001', fetchJats: notOa, services: { findOpenVersion }, now: NOW });
-    expect(r).toMatchObject({ ok: false, error: 'abstract_only', openVersions: links });
+    expect(r).toMatchObject({ ok: false, error: 'abstract_only' });
+    expect(r.openVersions).toEqual([expect.objectContaining({ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7000002/' }), ...links]); // 本页写着 PMC 编号
+  });
+
+  test("'last': looks for the full text first, and settles for the abstract only when there is none", async () => {
+    const run = (found) => exportArticle({ doc: html('pubmed-abstract-only.html'), url: 'https://pubmed.ncbi.nlm.nih.gov/31768545/', fetchJats: notOa, services: { findOpenVersion: async () => found }, now: NOW, allowAbstract: 'last' });
+    const free = { kind: 'pdf', url: 'https://repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' };
+    const told = (r) => r.notices.find((n) => n.code === 'abstract_only');
+    expect(await run({ ok: true, xml: PREPRINT, route: 'jats-preprint', source, links: [] })).toMatchObject({ ok: true, abstractOnly: false, route: 'jats-preprint' });
+    const linked = await run({ ok: false, reason: 'links_only', links: [free] });
+    expect(linked).toMatchObject({ ok: true, abstractOnly: true });
+    expect(told(linked)).toMatchObject({ looked: 'yes', openVersions: [free] });
+    expect(told(await run({ ok: false, reason: 'not_found', links: [] }))).toMatchObject({ looked: 'yes', openVersions: [] });
+    expect(told(await run({ ok: false, reason: 'network', links: [] }))).toMatchObject({ looked: 'network' });
   });
 
   test('turned off in settings, or exporting the abstract on purpose: no lookup', async () => {

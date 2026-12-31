@@ -16,9 +16,9 @@ async function main() {
   applyI18n(document, lang);
   let page; // 第一次取到的结果；保存时只用这一份，不重新取文章：两次的来源可能不同，章节就对不上
   let tabId;
-  async function ask(allowAbstract) {
+  async function ask() {
     ({ id: tabId } = await previewSource());
-    return chrome.tabs.sendMessage(tabId, { type: MSG.EXPORT, action: ACTIONS.NONE, planOnly: true, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+    return chrome.tabs.sendMessage(tabId, { type: MSG.EXPORT, action: ACTIONS.NONE, planOnly: true, allowAbstract: 'last' }).catch(() => ({ ok: false, error: 'content_unreachable' }));
   }
   await renderPreview({
     root: document.getElementById('preview'),
@@ -29,8 +29,7 @@ async function main() {
     countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
     formatTokens: formatTokenCount,
     async load() {
-      page = await ask(false);
-      if (page && page.error === 'abstract_only') page = await ask(true);
+      page = await ask();
       if (!page || !page.ok) throw new Error(describeResult(page, lang).status);
       const said = describeResult(page, lang).notes.join(' ');
       return { markdown: restoreRemoteImages(page.markdown, page.assets || []), filename: page.filename, ...(lacksText(page) ? { warning: said, fix: fixFor(page) } : { note: said }) };

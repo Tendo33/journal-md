@@ -201,7 +201,7 @@ export function createMcpBridge({
         type: MSG.EXPORT,
         action: ACTIONS.NONE,
         toast: false,
-        allowAbstract: Boolean(params.allowAbstract),
+        allowAbstract: params.allowAbstract ? 'last' : false,
         downloadImages: Boolean(params.downloadImages),
         options: params.options || null,
       });
@@ -259,7 +259,7 @@ export function createMcpBridge({
           type: MSG.EXPORT,
           action: ACTIONS.NONE,
           toast: false,
-          allowAbstract: Boolean(params.allowAbstract),
+          allowAbstract: params.allowAbstract ? 'last' : false,
           downloadImages: Boolean(params.downloadImages),
           options: params.options || null,
         });

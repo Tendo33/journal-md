@@ -186,7 +186,7 @@ describe('问 AI', () => {
       await ask(ui, 'compare');
       await wait(20);
       expect(copied().match(/^=====.*$/gm)).toEqual([1, 2, 4].map((id, i) => `===== 第 ${i + 1} 篇，共 3 篇：Paper ${id} =====`));
-      expect(ui.said).toEqual([[1, false], [2, true], [4, true]]);
+      expect(ui.said).toEqual([[1, false], [2, 'last'], [4, 'last']]); // 另外几篇：先找全文，找不到才用摘要
       expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
     });
 

@@ -18,6 +18,12 @@ export function openVersionText(lang, n) {
   return t(lang, n.version === 'acceptedVersion' ? 'noticeOpenPmcAccepted' : 'noticeOpenPmc');
 }
 
+/** 只带了摘要：别处有没有全文，找过才说 */
+function abstractText(lang, { looked, openVersions: [free] = [] }) {
+  if (free) return t(lang, 'noticeAbstractFree', { where: freeVersionLabel(lang, free) });
+  return t(lang, looked === 'yes' ? 'noticeAbstractOnly' : looked === 'network' ? 'noticeAbstractOffline' : 'noticeAbstractAsked');
+}
+
 /** 免费版本的来源和版本，例如「Zenodo · 作者接收稿」 */
 export function freeVersionLabel(lang, l) {
   const where = l.repository || (l.kind === 'preprint' ? 'bioRxiv' : hostOf(l.url));
@@ -42,6 +48,9 @@ export const lacksText = (result) => somethingMissing(result) || !!result.abstra
 export function fixFor(result, pdfUrl = '') {
   const codes = (result.notices || []).map((n) => n.code);
   const has = (...list) => list.some((code) => codes.includes(code));
+  const { looked, openVersions: [free] = [] } = (result.notices || []).find((n) => n.code === 'abstract_only') || {};
+  if (free) return { again: false, what: free.pdfUrl ? 'pdf' : 'fulltext', urls: [free.pdfUrl || free.url] };
+  if (looked === 'network') return { again: true };
   const pdf = (result.meta && result.meta.pdfUrl) || pdfUrl;
   const again = has('formula_missing', 'table_missing', 'figure_cut');
   const pictures = (result.notices || []).filter((n) => n.code === 'table_image').flatMap((n) => n.urls || []);
@@ -88,7 +97,7 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
     } else if (n.code === 'open_version') {
       notes.push(openVersionText(lang, n));
     } else if (n.code === 'abstract_only') {
-      notes.push(t(lang, 'noticeAbstractOnly'));
+      notes.push(abstractText(lang, n));
     }
   }
   let route = t(lang, 'routeUsedDom');

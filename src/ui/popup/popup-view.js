@@ -19,7 +19,8 @@ export function siblingOf(tab, settings) {
   if (!quickCheck(url, settings).ok) return null;
   const { ids = {} } = detectSite(url);
   const key = String(ids.doi || ids.pmcid || ids.pmid || JSON.stringify(ids)).toLowerCase();
-  return { key, title: String(tab.title || '').trim() || url };
+  const title = String(tab.title || '').replace(/(?: - Abstract)? - (?:PubMed|PMC|Europe PMC)\s*$/, '').trim(); // 网站名占地方，不说明是哪一篇
+  return { key, title: title || url };
 }
 
 export function emptyText(lang, check) {
@@ -59,6 +60,7 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
   const steps = [];
   for (const l of (result.openVersions || []).slice(0, 3)) {
     if (l.kind === 'arxiv') steps.push({ kind: 'open', label: t(lang, 'stepOpenArxiv'), desc: t(lang, 'stepOpenArxivDesc'), href: l.url });
+    else if (l.kind === 'pmc') steps.push({ kind: 'open', label: `${t(lang, 'stepOpenFree')} · PubMed Central`, desc: t(lang, 'stepOpenPmcDesc'), href: l.url });
     else if (l.pdfUrl && provider) steps.push({ kind: 'parse', label: t(lang, 'stepParseFree'), desc: freeVersionLabel(lang, l), pdfUrl: l.pdfUrl, href: l.url });
     else steps.push({ kind: 'open', label: t(lang, 'stepOpenFree'), desc: freeVersionLabel(lang, l), href: l.url });
   }
@@ -78,5 +80,5 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
 /** 标题下面那句「为什么」：Elsevier 接口说过原因就用它的 */
 export function paywallReason(lang, result) {
   const elsevier = (result.notices || []).find((n) => n.code === 'elsevier_fallback' && n.reason !== 'auth');
-  return elsevier ? describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] : t(lang, (result.openVersions || []).length ? 'paywallDescFree' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
+  return elsevier ? describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] : t(lang, (result.openVersions || []).some((l) => l.kind === 'pmc') ? 'paywallDescPmc' : (result.openVersions || []).length ? 'paywallDescFree' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
 }

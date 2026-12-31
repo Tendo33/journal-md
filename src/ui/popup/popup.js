@@ -180,7 +180,7 @@ async function main() {
       return outcome(result, again);
     },
     async read({ tab, page, other, signal }, { allowAbstract = false }, again) {
-      const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }, signal).catch((e) => {
+      const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract: other && allowAbstract ? 'last' : allowAbstract }, signal).catch((e) => {
         if (isCanceled(e)) throw e;
         return { ok: false, error: 'content_unreachable' };
       });

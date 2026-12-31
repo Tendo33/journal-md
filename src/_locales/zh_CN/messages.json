@@ -93,7 +93,16 @@
     "message": "打开"
   },
   "noticeAbstractOnly": {
-    "message": "仅摘要：没有找到可公开获取的全文。"
+    "message": "只有摘要：找过了，没找到免费的全文。"
+  },
+  "noticeAbstractFree": {
+    "message": "只有摘要。免费的全文在 {where}。"
+  },
+  "noticeAbstractOffline": {
+    "message": "只有摘要：查免费全文时网络没连上。"
+  },
+  "noticeAbstractAsked": {
+    "message": "只有摘要，没有正文。"
   },
   "noticeFullTextLink": {
     "message": "全文链接"
@@ -446,6 +455,9 @@
   "stepOpenArxivDesc": {
     "message": "免费，用 arXiv to Markdown 可以导出全文"
   },
+  "stepOpenPmcDesc": {
+    "message": "免费，打开后点扩展图标就能导出全文"
+  },
   "stepOpenFree": {
     "message": "打开免费版本"
   },
@@ -499,5 +511,6 @@
   "lackFound": { "message": "找到全文了，保存和提问都会用它" },
   "cardOpenFree": { "message": "打开免费版本" },
   "paywallTitleFree": { "message": "本页没有全文，别处有免费版本" },
+  "paywallDescPmc": { "message": "PubMed Central 的网页免费能看，在那里可以导出全文。" },
   "paywallDescFree": { "message": "没法直接转换，可以先打开看看。" }
 }

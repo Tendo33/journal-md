@@ -112,12 +112,13 @@ describe('findOpenVersion', () => {
     expect(r).toMatchObject({ ok: true, route: OPEN_ROUTES.PREPRINT, xml: '<article>pre</article>', source: { kind: 'preprint', server: 'biorxiv', version: '2' } });
   });
 
-  test('preprint XML refused → links only, the preprint listed first', async () => {
+  test('preprint XML refused → links only, the readable PMC page first, then the preprint', async () => {
     const d = deps({ fetchJats: jest.fn(async () => ({ ok: false })), preprint: jest.fn(async () => PRE), fetchPreprintXml: jest.fn(async () => ({ ok: false, reason: 'http' })) });
     const r = await findOpenVersion(DOI, d);
     expect(r).toMatchObject({ ok: false, reason: 'links_only' });
-    expect(r.links.map((l) => l.kind)).toEqual(['preprint', 'arxiv', 'pdf']);
-    expect(r.links[0]).toMatchObject({ url: PRE.url, repository: 'bioRxiv' });
+    expect(r.links.map((l) => l.kind)).toEqual(['pmc', 'preprint', 'arxiv', 'pdf']); // PMC 的接口不给全文，网页还是能看
+    expect(r.links[0].url).toMatch(/^https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/$/);
+    expect(r.links[1]).toMatchObject({ url: PRE.url, repository: 'bioRxiv' });
   });
 
   test('nothing anywhere; network trouble is not cached', async () => {

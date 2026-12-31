@@ -215,6 +215,9 @@ async function main() {
   const prAbs = await sw.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'JMD_EXPORT', action: 'none', allowAbstract: true }), pubTab);
   check('PubMed abstract-only export still saves when asked', prAbs && prAbs.ok && prAbs.abstractOnly && prAbs.markdown.includes('Abstract only / 仅摘要'), JSON.stringify(prAbs && { ok: prAbs.ok, abstractOnly: prAbs.abstractOnly, error: prAbs.error }));
 
+  const prLast = await sw.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'JMD_EXPORT', action: 'none', allowAbstract: 'last' }), pubTab);
+  check('PubMed: with others or for an AI, the full text is looked for before the abstract is used', prLast && prLast.ok && prLast.abstractOnly && prLast.notices.some((n) => n.code === 'abstract_only' && n.looked === 'yes'), JSON.stringify(prLast && { ok: prLast.ok, notices: prLast.notices, error: prLast.error }));
+
   // 弹窗在点之前就说本页只有摘要；「先找找看」没找到时给别的办法
   const lack = await ctx.newPage();
   await lack.addInitScript(({ id, url }) => { chrome.tabs.query = async () => [{ id, url, title: 'x', status: 'complete' }]; }, { id: pubTab, url: PUBMED_URL });
