@@ -14,6 +14,7 @@ jest.mock('@utils/folder-store', () => ({
 }));
 import { createExporter } from '@/background/exporter';
 import { createJobRunner, JOBS_KEY } from '@/utils/export-jobs';
+import { MSG } from '@/utils/messages';
 
 const URL_ = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/';
 const page = { ok: true, filename: 'Risk... (2024).md', markdown: '# T\n\n![F](images/01-a.jpg)', route: 'jats-europepmc', notices: [], meta: { title: 'Risk', pmcid: 'PMC1' }, images: [{ filename: '01-a.jpg', base64: 'AQID' }], failedImages: 1 };
@@ -94,5 +95,22 @@ test('保存窗口开着：登记进度并告诉页面；一直没选位置不�
   expect(await make().exportPage({ tabId: 1, url: URL_ })).toMatchObject({ ok: false, error: 'download_pending' });
   expect(progress).toEqual({ stage: 'saving' });
   expect(deps.sendToTab).toHaveBeenLastCalledWith(1, { type: 'JMD_EXPORT_SAVING' });
+  expect(deps.recordRecent).not.toHaveBeenCalled();
+});
+
+test('取图时取消：马上结束，晚到的正文不保存，不记成失败；页面也停下来', async () => {
+  let arrive;
+  deps.sendToTab = jest.fn((_id, message) => (message.type === MSG.EXPORT ? new Promise((resolve) => { arrive = () => resolve(page); }) : Promise.resolve()));
+  const exporter = make();
+  const going = exporter.exportPage({ tabId: 1, url: URL_ });
+  await new Promise((resolve) => { setTimeout(resolve, 10); });
+  expect(exporter.cancel({ tab: 2 })).toBe(false);
+  expect(exporter.cancel({ tab: 1 })).toBe(true);
+  expect(await going).toEqual({ ok: false, error: 'canceled' });
+  expect(deps.sendToTab).toHaveBeenLastCalledWith(1, expect.objectContaining({ type: 'stopReading', read: deps.sendToTab.mock.calls[0][1].read }));
+  arrive();
+  await new Promise((resolve) => { setTimeout(resolve, 10); });
+  expect(deps.downloadMarkdown).not.toHaveBeenCalled();
+  expect(deps.downloadZip).not.toHaveBeenCalled();
   expect(deps.recordRecent).not.toHaveBeenCalled();
 });

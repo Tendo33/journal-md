@@ -4,6 +4,7 @@ import { resolveLanguage, t } from '../../config/i18n';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
 import { renderBibtex } from '../../core/render/bibtex';
 import { loadPdfSettings, pdfReady } from '../../pdf/settings';
+import { askToRead, isCanceled } from '../../utils/cancel';
 import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
@@ -172,8 +173,11 @@ async function main() {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab, other }, { allowAbstract = false }, again) {
-      const result = await sendToTab(tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+    async read({ tab, other, signal }, { allowAbstract = false }, again) {
+      const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }, signal).catch((e) => {
+        if (isCanceled(e)) throw e;
+        return { ok: false, error: 'content_unreachable' };
+      });
       if (!result || !result.ok) return outcome(result, again);
       if (!other) found(result);
       const { notes } = describeResult(result, lang);

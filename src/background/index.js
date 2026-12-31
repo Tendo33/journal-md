@@ -25,6 +25,7 @@ import { scheduleReloadWhenIdle } from './dnr-reinit';
 import { createMcpBridge } from './mcp-bridge';
 import { OPEN_AI_SITE, openAiSiteFor } from '../utils/ai-sites';
 import { createExporter } from './exporter';
+import { CANCEL_EXPORT } from '../utils/cancel';
 import { createJobRunner } from '../utils/export-jobs';
 import { recordRecent, titleFromFilename } from '../utils/recent-exports';
 import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
@@ -158,6 +159,9 @@ export function handleMessage(message, sender) {
       : { tabId: sender.tab.id, url: sender.tab.url };
     return exporter.exportPage({ ...page, allowAbstract: message.allowAbstract === true });
   }
+  case CANCEL_EXPORT:
+    // 页面只能停自己的，弹窗按地址说停哪一页
+    return Promise.resolve({ ok: true, canceled: exporter.cancel(isExtensionPageSender(sender, chrome.runtime.id) ? { url: message.url } : { tab: sender.tab.id }) });
   case MSG.EXPORT_PROGRESS:
     if (sender.tab) exporter.onPageProgress(sender.tab.id, message);
     return null;

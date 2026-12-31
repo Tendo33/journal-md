@@ -13,8 +13,10 @@ export const MAX_IMAGE_BYTES = 20 * 1000 * 1000;
 export const MAX_ZIP_BYTES = 40 * 1000 * 1000;
 
 /** 页面里直接取（CORS）；不是图片（如 PMC 的防爬验证页）就算失败 */
-export async function fetchImageInPage(url, { fetchImpl = globalThis.fetch, timeoutMs = IMAGE_TIMEOUT_MS } = {}) {
+export async function fetchImageInPage(url, { fetchImpl = globalThis.fetch, timeoutMs = IMAGE_TIMEOUT_MS, signal } = {}) {
   const controller = new AbortController();
+  const stop = () => controller.abort();
+  signal?.addEventListener('abort', stop, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url, { mode: 'cors', credentials: 'omit', signal: controller.signal });
@@ -26,6 +28,7 @@ export async function fetchImageInPage(url, { fetchImpl = globalThis.fetch, time
     return null;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
   }
 }
 
@@ -48,6 +51,7 @@ export async function collectArticleImages(result, {
   concurrency = 4,
   batchTimeoutMs = IMAGE_BATCH_TIMEOUT_MS,
   onProgress = () => {},
+  signal,
 } = {}) {
   const assets = result.assets || [];
   const files = new Array(assets.length).fill(null);
@@ -62,15 +66,15 @@ export async function collectArticleImages(result, {
       const remainingMs = batchDeadline - Date.now();
       if (remainingMs <= 0) return null;
       const inPage = fetchInPage === fetchImageInPage
-        ? await fetchInPage(u, { timeoutMs: Math.max(1000, Math.min(IMAGE_TIMEOUT_MS, remainingMs)) })
+        ? await fetchInPage(u, { timeoutMs: Math.max(1000, Math.min(IMAGE_TIMEOUT_MS, remainingMs)), signal })
         : await fetchInPage(u);
-      return inPage || (Date.now() < batchDeadline ? await fetchImageViaBackground(u, sendMessage) : null);
+      return inPage || (Date.now() < batchDeadline && !signal?.aborted ? await fetchImageViaBackground(u, sendMessage) : null);
     })();
     urlCache.set(u, p);
     return p;
   }
   async function worker() {
-    while (next < assets.length) {
+    while (next < assets.length && !signal?.aborted) {
       const i = next++;
       if (Date.now() >= batchDeadline) continue;
       const { url, alts = [] } = assets[i];

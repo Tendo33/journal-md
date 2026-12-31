@@ -6,6 +6,7 @@
  */
 import { createZip } from '@pdf-core/output/zip.js';
 import { MSG, ACTIONS } from '../utils/messages';
+import { askToRead, isCanceled } from '../utils/cancel';
 import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
 import { isSavePending, wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
@@ -77,21 +78,23 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     return { target: 'download', filename: name, downloadId: dl.id ?? null };
   }
 
-  async function run({ tabId, target, allowAbstract }, progress) {
+  async function run({ tabId, target, allowAbstract }, progress, { signal, commit }) {
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取全文
     const { saveImages } = await loadSettings();
     let got;
     progressByTab.set(tabId, progress);
     try {
-      got = await sendToTab(tabId, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract, downloadImages: wantsImages(saveImages, { kind: to }) });
-    } catch (_) {
+      got = await askToRead((message) => sendToTab(tabId, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract, downloadImages: wantsImages(saveImages, { kind: to }) }, signal);
+    } catch (e) {
+      if (isCanceled(e)) throw e;
       throw new ExportError('content_unreachable');
     } finally {
-      progressByTab.delete(tabId);
+      if (progressByTab.get(tabId) === progress) progressByTab.delete(tabId);
     }
     const { markdown, images = [], ok, error, ...rest } = got || {};
     if (!ok) throw new ExportError(error, rest);
+    commit(); // 取消过就到此为止；从这里起开始写，不能再取消
     const saved = await deliver({ markdown, filename: rest.filename, images }, to, () => {
       progress({ stage: 'saving' });
       // 弹窗看登记的进度，页面上的提示只能靠消息知道在等用户选位置
@@ -110,10 +113,10 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
    */
   async function exportPage(request) {
     const { url, title = '' } = request;
-    const job = await jobs.run(url, { action: 'export', title }, (update) => run(request, (progress) => update({ progress })));
+    const job = await jobs.run(url, { action: 'export', title }, (update, control) => run(request, (progress) => update({ progress }), control), request.tabId);
     const result = jobResult(job);
-    // 没有全文是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完。都不算导出失败
-    if (result.ok || (!lacksFullText(result) && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
+    // 没有全文是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完；用户自己取消的。都不算导出失败
+    if (result.ok || (result.error !== 'canceled' && !lacksFullText(result) && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
     return result;
   }
 
@@ -123,5 +126,5 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     if (report) report({ stage: stage === 'tables' ? 'tables' : 'images', done, total });
   }
 
-  return { exportPage, deliver, onPageProgress };
+  return { exportPage, cancel: jobs.cancel, deliver, onPageProgress };
 }

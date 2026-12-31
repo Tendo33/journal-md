@@ -96,6 +96,7 @@ async function main() {
   const jatsHits = [];
   const searchHits = [];
   const pdfBackendHits = [];
+  let imagesHang = false;
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
@@ -126,6 +127,7 @@ async function main() {
       return route.fulfill({ status: 200, contentType: 'application/pdf', body: Buffer.from('%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') });
     }
     if (url.startsWith('https://iiif.elifesciences.org/') && ['fetch', 'xhr'].includes(route.request().resourceType())) {
+      if (imagesHang) return undefined;
       return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: PNG });
     }
     // media.springernature.com 现在是安装时授予的主机权限，后台本可以取到；这里让它以网络错误失败，
@@ -383,6 +385,26 @@ async function main() {
   check('fix2c: eLife ZIP — nothing called permissions.request', (await ep.evaluate(() => window.__permCalls.length)) === 0);
   check('eLife: cut captions are completed and extra figures are added', zmd.includes('and the caption goes on.') && zmd.includes('**Figure 1—figure supplement 1** An extra view.'));
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
+
+  // 图片一直下不完：在页面上取消，马上停，不留下文件；接着再存一次照样能存
+  await sw.evaluate(async () => { const { settings = {} } = await chrome.storage.sync.get('settings'); await chrome.storage.sync.set({ settings: { ...settings, saveImages: true } }); });
+  await eli.bringToFront();
+  const eliCard = (q = '') => eli.locator(`#journal-md-page-button .card${q}`);
+  const savedBefore = await dlCount();
+  imagesHang = true;
+  await eli.locator('#journal-md-page-button .ball').click();
+  await eli.waitForTimeout(2000);
+  await eliCard(' .cancel').click({ timeout: 5000 }).catch(() => {});
+  await eliCard(':not([data-tone="working"])').waitFor({ timeout: 3000 }).catch(() => {});
+  const canceledText = await eliCard().textContent();
+  imagesHang = false;
+  await eli.waitForTimeout(1500);
+  check('cancel: stops at once, says so, and saves nothing', /Canceled, nothing was saved|已取消，没有保存/.test(canceledText) && await dlCount() === savedBefore, canceledText);
+  await eliCard(' .close').click({ timeout: 3000 }).catch(() => {});
+  await eli.locator('#journal-md-page-button .ball').click();
+  await eliCard(':is([data-tone="good"], [data-tone="warn"])').waitFor({ timeout: 15000 }).catch(() => {});
+  await eli.waitForTimeout(500);
+  check('cancel: the next save works', await dlCount() === savedBefore + 1, await eliCard().textContent());
 
   // PubMed 摘要页，全文从 Europe PMC 取来：什么都没少，直接打开 AI 网站，不说「不完整」
   const pubFull = await ctx.newPage();

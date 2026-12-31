@@ -4,6 +4,7 @@ import { exportArticle, inspectPage } from '../core/export/pipeline';
 import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
+import { CANCEL_EXPORT, STOP_READING, canceledError, isCanceled, orStopped, reading, stopReading } from '../utils/cancel';
 import { writeClipboard } from '../utils/clipboard';
 import { describeResult, freeVersionLabel, lacksFullText, lacksText, noFullTextTitle, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
@@ -101,14 +102,17 @@ export function waitForDomSettled(doc, { quietMs = 400, maxMs = 3000 } = {}) {
 // abstract_only 也重试：单页应用可能先渲染摘要、正文稍后才出来
 const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
-const report = (stage) => (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage, done, total })).catch(() => {}); };
+const report = (stage, signal) => (done, total) => { if (signal?.aborted) return; Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage, done, total })).catch(() => {}); };
 
-async function exportOnce(settings, allowAbstract, wantImages = false) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables'), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, fetchFiguresPage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
+/** 用户取消以后不再取下一张表、下一张附图页 */
+const unless = (signal, get) => (...args) => (signal?.aborted ? Promise.resolve({ ok: false, reason: 'canceled' }) : get(...args));
+
+async function exportOnce(settings, allowAbstract, wantImages = false, signal = undefined) {
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables', signal), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage: unless(signal, fetchTablePage), fetchFiguresPage: unless(signal, fetchFiguresPage), findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
-async function withImages(result) {
-  const { markdown, collected, packed, total, failed } = await collectArticleImages(result, { onProgress: report('images') });
+async function withImages(result, signal) {
+  const { markdown, collected, packed, total, failed } = await collectArticleImages(result, { onProgress: report('images', signal), signal });
   return {
     ...result,
     markdown,
@@ -120,14 +124,14 @@ async function withImages(result) {
 }
 
 /** 取本页的 Markdown（和图片）；保存由后台做 */
-async function convertPage(settings, allowAbstract, wantImages, planOnly = false) {
-  let result = await exportOnce(settings, allowAbstract, wantImages || planOnly);
+async function convertPage(settings, allowAbstract, wantImages, planOnly = false, signal = undefined) {
+  let result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
   if (!result.ok && RETRY_ERRORS.includes(result.error)) {
     await waitForDomSettled(document);
-    result = await exportOnce(settings, allowAbstract, wantImages || planOnly);
+    result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
   }
   if (planOnly) return result; // 预览：正文里是本地图片路径，assets 给出原地址，先不下载
-  if (result.ok && wantImages && (result.assets || []).length) result = await withImages(result);
+  if (result.ok && wantImages && (result.assets || []).length) result = await withImages(result, signal);
   delete result.assets;
   return result;
 }
@@ -165,10 +169,15 @@ function tellFailure(ui, result, lang, { again, abstract: abstractLabel = 'pageA
   });
 }
 
-async function runExport(action, onPage, allowAbstract = false, { downloadImages = false, planOnly = false, options = null } = {}) {
+async function runExport(action, onPage, allowAbstract = false, { downloadImages = false, planOnly = false, options = null, signal = undefined } = {}) {
   let lang = 'en';
   let ui;
   let result;
+  const stop = new AbortController(); // 页面上的复制，由卡片上的「取消」停
+  const cancel = () => {
+    if (action === ACTIONS.DOWNLOAD) chrome.runtime.sendMessage({ type: CANCEL_EXPORT }).catch(() => {});
+    else stop.abort(canceledError());
+  };
   // 任何一步出错都要落到最后的提示上，不能静默失败
   try {
     const stored = await loadSettings();
@@ -176,25 +185,27 @@ async function runExport(action, onPage, allowAbstract = false, { downloadImages
     lang = resolveLanguage(settings.language);
     if (onPage) {
       ui = pageUi(stored);
-      ui.show({ tone: 'working', title: t(lang, 'statusWorking') });
+      ui.show({ tone: 'working', title: t(lang, 'statusWorking'), cancel });
     }
     if (action === ACTIONS.DOWNLOAD) {
       // 页面按钮、快捷键、右键菜单：后台决定存到哪里，再回来要正文
       if (onPage) showSaving = () => ui.show({ tone: 'working', title: saveText(lang)('saving_progress') });
       result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, allowAbstract }) || { ok: false, error: 'unknown' };
     } else {
-      result = await convertPage(settings, allowAbstract, downloadImages, planOnly);
+      const over = signal || stop.signal;
+      result = await orStopped(convertPage(settings, allowAbstract, downloadImages, planOnly, over), over);
       if (result.ok && action === ACTIONS.COPY) {
         result = await writeClipboard(result.markdown) ? { ...result, copied: true } : { ...result, ok: false, error: 'clipboard_failed' };
       }
     }
   } catch (e) {
-    console.error('[journal-md] export failed', e);
-    result = { ok: false, error: 'unknown' };
+    if (!isCanceled(e)) console.error('[journal-md] export failed', e);
+    result = { ok: false, error: isCanceled(e) ? 'canceled' : 'unknown' };
   } finally {
     showSaving = null;
   }
-  if (ui) tellResult(ui, result, lang, action);
+  if (ui && result.error === 'canceled') ui.show({ tone: 'info', title: saveText(lang)(action === ACTIONS.COPY ? 'canceledCopy' : 'canceled') });
+  else if (ui) tellResult(ui, result, lang, action);
   return result;
 }
 
@@ -216,12 +227,18 @@ function onMessage(message, _sender, sendResponse) {
   }
   if (message.type === MSG.EXPORT) {
     const action = Object.values(ACTIONS).includes(message.action) ? message.action : ACTIONS.NONE;
-    runExport(action, !!message.toast, message.allowAbstract === true, {
+    reading(message.read, (signal) => runExport(action, !!message.toast, message.allowAbstract === true, {
+      signal: message.read ? signal : undefined,
       downloadImages: !!message.downloadImages,
       planOnly: !!message.planOnly,
       options: message.options || null,
-    }).then(sendResponse);
+    })).then(sendResponse);
     return true;
+  }
+  if (message.type === STOP_READING) {
+    stopReading(message.read);
+    sendResponse({ ok: true });
+    return false;
   }
   if (message.type === MSG.COLLECT_IMAGES) {
     withImages({ markdown: message.markdown, assets: message.assets }).then(sendResponse, () => sendResponse(null));
@@ -245,10 +262,10 @@ function asker() {
   return createPageAsk({
     kind: () => 'article',
     busy: () => button.busy,
-    async read({ allowAbstract = false }) {
+    async read({ allowAbstract = false, signal }) {
       const settings = await loadSettings();
       lang = resolveLanguage(settings.language);
-      const result = await convertPage(settings, allowAbstract, false);
+      const result = await convertPage(settings, allowAbstract, false, false, signal);
       if (!result.ok) throw Object.assign(new Error(), { result });
       const { notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
       return { markdown: result.markdown, ...(lacksText(result) ? { lacking: notes } : { notes }) };
