@@ -44,6 +44,38 @@ test('右键复制，不弹浏览器菜单', async () => {
   expect(page.tone()).toBe('good');
 });
 
+test('问 AI：指一下就列出问题，点一个就复制好并打开网站；只有摘要时先问一声', async () => {
+  const page = await open({ save: { ok: true } });
+  const panel = page.root.querySelector('.panel');
+  const ask = async (id) => {
+    page.root.querySelector('[data-act="ask"]').dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(150);
+    await page.press(panel.querySelector(`[data-ask="${id}"]`));
+  };
+  await ask('method');
+  expect(panel.hidden).toBe(true);
+  expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toMatch(/按步骤讲清楚[\s\S]*# 正文/);
+  expect(page.sent.filter((m) => m.site)).toEqual([{ type: 'openAiSite', action: 'openAiSite', site: 'deepseek' }]);
+  expect(page.tone()).toBe('good');
+
+  mockExport.mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [{ code: 'table_missing', count: 2 }] });
+  await page.press(page.root.querySelector('.close'));
+  await ask('data');
+  expect(page.tone()).toBe('warn');
+  expect(page.sent.filter((m) => m.site)).toHaveLength(1); // 少了表格：先说，不急着打开
+  await page.press(page.button('仍然打开 DeepSeek'));
+  expect(page.sent.filter((m) => m.site)).toHaveLength(2);
+
+  mockExport.mockImplementation(async ({ allowAbstract }) => (allowAbstract ? { ok: true, abstractOnly: true, markdown: '# 摘要', filename: 'a.md', notices: [{ code: 'abstract_only' }] } : { ok: false, error: 'abstract_only', notices: [] }));
+  jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));
+  await page.press(page.root.querySelector('.close'));
+  await ask('trust');
+  await wait(600);
+  await page.press(page.button(zh('askAbstract')));
+  expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toContain('# 摘要');
+  expect(page.sent.filter((m) => m.site)).toHaveLength(2);
+});
+
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {
   const page = await open();
   await page.press(page.root.querySelector('[data-act="hide"]'));

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Ask an AI from the page itself, without opening the popup. Point at the round button, then at “Ask AI”: the questions appear, and one click copies the question with the sections it needs and opens the AI site you chose. You can also type your own question. If the text is incomplete, the page says what is missing before opening anything. No new permission is needed. Where only the abstract is available, you are asked whether to go ahead with that.
 - When tables are fetched from their own pages, the popup says how many have arrived, for example “Getting tables 3/8”.
 - Articles open in other tabs of the window can be asked about together: tick one box in the popup, then choose a question such as “Compare” or “Conflicts?”. You get one text with every article numbered and named, holding only the sections the question needs. An article you can only see the abstract of comes along as an abstract, and the popup says so. One that could not be read is named, with the reason, before anything opens.
 - The popup has questions to ask an AI. One click copies the question with the sections it needs and opens the AI site you chose (ChatGPT, Claude, Gemini, DeepSeek, Kimi, Doubao, or none). You paste and send; the extension puts nothing into that site. If the text is incomplete, the popup says what is missing before opening anything.

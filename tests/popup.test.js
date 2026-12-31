@@ -62,7 +62,7 @@ describe('问 AI', () => {
 
   test('点一个问题：带上需要的章节和省略说明，再打开选好的网站；网址里没有内容', async () => {
     const ui = await open({ read, local: { askSite: 'claude' } });
-    expect(ui.text('ask')).toContain('粘贴到');
+    expect(ui.text('ask')).toContain('复制并打开');
     await ask(ui, 'method');
     expect(copied()).toMatch(/^这篇用了什么方法？.*\n\n---\n\n# T/);
     expect(copied()).toContain('About 2 Method');

@@ -85,7 +85,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 | Entry point | What it does |
 | --- | --- |
-| **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy and Hide, or turn it off in Settings |
+| **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy, Ask AI and Hide (point at Ask AI for ready-made questions; one click copies the text and opens your AI site), or turn it off in Settings |
 | **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Quick PDF parse; cloud "Parse PDF" once a key is set |
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |

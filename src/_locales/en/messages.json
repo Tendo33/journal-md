@@ -468,6 +468,7 @@
   "optPdfDefault": { "message": "Default, with a free quota" },
   "pageSaved": { "message": "Saved" },
   "pageAbstract": { "message": "Save the abstract" },
+  "askAbstract": { "message": "Ask with the abstract" },
   "optPdfNote_paddleocr": { "message": "PaddleOCR (Baidu AI Studio) receives the PDF file and your key: your browser downloads the PDF first (so subscription articles work), and sends the link instead if that fails. Text and images come back from *.bj.bcebos.com. Free daily quota." },
   "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." }
 }

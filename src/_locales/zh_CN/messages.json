@@ -468,6 +468,7 @@
   "optPdfDefault": { "message": "默认，有免费额度" },
   "pageSaved": { "message": "已保存" },
   "pageAbstract": { "message": "只保存摘要" },
+  "askAbstract": { "message": "只拿摘要去问" },
   "optPdfNote_paddleocr": { "message": "PaddleOCR（百度飞桨星河社区）会收到 PDF 文件和你的 Key：PDF 先由你的浏览器下载（订阅文章也能用），下载不成功时改发 PDF 链接。结果文字和图片来自 *.bj.bcebos.com。有每日免费额度。" },
   "optPdfNote_mineru": { "message": "MinerU（OpenDataLab）会收到 PDF 链接和你的 Key，由它自己下载 PDF，结果 ZIP 来自 cdn-mineru.openxlab.org.cn。" }
 }

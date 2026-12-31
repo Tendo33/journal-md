@@ -9,6 +9,7 @@ import { describeResult, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
+import { createPageAsk } from '../utils/page-ask';
 import { mountPageButton, pageText } from '../utils/page-ui';
 import { sentence } from '../utils/ui-dom';
 import { detectSite } from '../core/sites/registry';
@@ -138,13 +139,18 @@ function tellResult(ui, result, lang, action) {
     ui.show({ tone: lost ? 'warn' : 'good', stay: lost, title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' ') });
     return;
   }
+  tellFailure(ui, result, lang, { again: ({ allowAbstract = false } = {}) => { runExport(action, true, allowAbstract); } });
+}
+
+function tellFailure(ui, result, lang, { again, abstract: abstractLabel = 'pageAbstract' }) {
+  const { status, notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
   const { title, hint } = sentence(status);
   const waiting = isSavePending(result.error);
   const abstract = result.error === 'abstract_only';
   ui.show({
     tone: waiting ? 'info' : abstract ? 'warn' : 'bad', title, text: [hint, ...notes, abstract && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
-    actions: abstract ? [{ label: t(lang, 'pageAbstract'), run: () => { runExport(action, true, true); } }]
-      : waiting ? [] : [{ label: pageText(lang).retry, run: () => { runExport(action, true); } }],
+    actions: abstract ? [{ label: t(lang, abstractLabel), run: () => { again({ allowAbstract: true }); } }]
+      : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],
   });
 }
 
@@ -222,6 +228,28 @@ function buttonWanted(settings) {
   return !!(settings.showFab && det.supported && det.isArticle && settings.sites[det.site.id] !== false);
 }
 
+/** 按钮旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */
+function asker() {
+  let lang = 'en';
+  return createPageAsk({
+    kind: () => 'article',
+    busy: () => button.busy,
+    async read({ allowAbstract = false }) {
+      const settings = await loadSettings();
+      lang = resolveLanguage(settings.language);
+      const result = await convertPage(settings, allowAbstract, false);
+      if (!result.ok) throw Object.assign(new Error(), { result });
+      const { notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
+      return { markdown: result.markdown, ...(somethingMissing(result) || result.abstractOnly ? { lacking: notes } : { notes }) };
+    },
+    show: (state) => button.show(state),
+    fail(error, again) {
+      if (!error.result) console.error('[journal-md] ask failed', error);
+      tellFailure(button, error.result || { ok: false, error: 'clipboard_failed' }, lang, { again, abstract: 'askAbstract' });
+    },
+  });
+}
+
 /** 关掉按钮以后只剩结果卡片：快捷键和右键菜单仍然有反馈 */
 function pageUi(settings) {
   const lang = resolveLanguage(settings.language);
@@ -232,6 +260,7 @@ function pageUi(settings) {
       lang,
       onSave: () => runExport(ACTIONS.DOWNLOAD, true),
       onCopy: () => runExport(ACTIONS.COPY, true),
+      ask: asker(),
       onHide: () => saveSettings({ showFab: false }),
       onShow: () => saveSettings({ showFab: true }),
       place: {

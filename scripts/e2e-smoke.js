@@ -249,7 +249,7 @@ async function main() {
   check('page button shown on an article page', await ball.isVisible());
   const prevSettings = (await sw.evaluate(() => chrome.storage.sync.get('settings'))).settings || {};
   const actions = () => page.evaluate(() => [...document.getElementById('journal-md-page-button').shadowRoot.querySelectorAll('.more button')].map((b) => b.dataset.act).join('|'));
-  check('page button: save, copy and hide', (await actions()) === 'save|copy|hide', await actions());
+  check('page button: save, copy, ask and hide', (await actions()) === 'save|copy|ask|hide', await actions());
   for (const [language, label] of [['zh', '保存 Markdown'], ['en', 'Save Markdown']]) {
     await sw.evaluate((st) => chrome.storage.sync.set({ settings: st }), { ...prevSettings, language });
     await page.waitForTimeout(600);
@@ -267,6 +267,20 @@ async function main() {
   await page.locator('#journal-md-page-button .card[data-tone="good"]').waitFor({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(500);
   check('page button: one click saves a file and says so', (await dlCount()) === before + 1 && await page.locator('#journal-md-page-button .card').isVisible());
+  await page.locator('#journal-md-page-button .close').click();
+
+  // 不开弹窗，在页面上问：指一下按钮就列出问题，点一个就复制好并打开选好的网站
+  await sw.evaluate(() => chrome.storage.local.set({ askSite: 'claude' }));
+  await page.mouse.move(5, 5);
+  await ball.hover();
+  await page.locator('#journal-md-page-button [data-act="ask"]').hover();
+  await page.locator('#journal-md-page-button [data-ask="method"]').waitFor({ state: 'visible', timeout: 5000 });
+  const [asked] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }).catch(() => null), page.locator('#journal-md-page-button [data-ask="method"]').click()]);
+  const askedTone = await page.locator('#journal-md-page-button .card').getAttribute('data-tone');
+  check('page button: asking on the page copies the text and opens the chosen site', !!asked && ['working', 'good'].includes(askedTone), `${askedTone} ${await page.locator('#journal-md-page-button .card').textContent()}`);
+  if (asked) await asked.close();
+  await sw.evaluate(() => chrome.storage.local.remove('askSite'));
+  await page.bringToFront();
   await page.locator('#journal-md-page-button .close').click();
 
   // 出版商页面（Nature 真实页面 fixture）：按 DOI 查 Europe PMC（无结果）→ 页面 DOM
