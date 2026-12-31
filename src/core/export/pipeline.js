@@ -25,6 +25,7 @@ import { normalizeExportSettings } from '../export-options';
 import { ERR, NOTICE } from '../errors';
 import { normalizePmcid } from '../ids';
 import { planAssets, assetAlternates } from './zip-plan';
+import { signInWall } from '../sign-in-wall';
 import { isOpenAccessPdf } from '../oa/open-access';
 
 /** 站点 id → 从页面取文章；to-md-mcp 的离线转换也用 */
@@ -71,6 +72,7 @@ export function inspectPage(doc, url, rawSettings) {
     error: m.title ? undefined : ERR.NO_CONTENT,
     title: m.title,
     ids: { doi: m.doi, pmid: m.pmid, pmcid: m.pmcid },
+    locked: domFull ? null : signInWall(doc, url),
     // L3 PDF 解析用：PDF 地址、是否开放获取（只用于显示，不拦截上传），任务文件名和 front matter 用的题录
     pdf: m.pdfUrl ? { url: m.pdfUrl, openAccess: isOpenAccessPdf({ pageUrl: url, pdfUrl: m.pdfUrl, license: m.license }), license: m.license } : null,
     meta: {
@@ -377,9 +379,9 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
 }
 
 /** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
-function noFullText(ir, notices, openVersions = [], looked = '') {
+function noFullText(ir, notices, openVersions = [], looked = '', locked = null) {
   const m = ir.meta;
-  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, locked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**
@@ -461,13 +463,17 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
   /** 本页没有全文：找别处的免费版本；都取不到时，说好了可以只带摘要的就带摘要 */
   const elsewhere = async () => {
+    // 同一篇开在别的标签页里、那边有全文：那是用户自己打开的正式版本，最先用
+    const near = dom.meta.doi && services.readOpenTab ? await callService(services.readOpenTab, dom.meta.doi) : null;
+    if (near?.ok) return { ...near.result, notices: [...(near.result.notices || []), { code: NOTICE.OPEN_TAB, where: near.where }] };
+    const locked = signInWall(doc, url);
     const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: 'off' };
     if (open.ir) return finish(open.ir, settings, notices, now, format);
     // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
     if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
     open.links = open.links.map((l) => ({ ...l, textUrl: readablePdf(l) }));
-    if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links });
-    return noFullText(dom, notices, open.links, open.looked);
+    if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links, locked });
+    return noFullText(dom, notices, open.links, open.looked, locked);
   };
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);
 

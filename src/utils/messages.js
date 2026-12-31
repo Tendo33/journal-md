@@ -8,6 +8,8 @@ export const MSG = Object.freeze({
   FETCH_PLOS_XML: 'JMD_FETCH_PLOS_XML', // content → background：PLOS 文章的 XML（会跳到它的存储桶，页面里取不到）
   LOOKUP_DOI: 'JMD_LOOKUP_DOI', // content → background：出版商页面按 DOI 查 Europe PMC 的 PMCID（只在导出时）
   FIND_OPEN_VERSION: 'JMD_FIND_OPEN_VERSION', // content → background：本页只有摘要，按 DOI 找合法的免费全文（Unpaywall、bioRxiv / medRxiv）
+  FIND_OPEN_TAB: 'JMD_FIND_OPEN_TAB', // popup → background：同一篇是不是开在另一个标签页里、那边有全文（不联网）
+  READ_OPEN_TAB: 'JMD_READ_OPEN_TAB', // content → background：用那个标签页里的全文
   FETCH_ELSEVIER: 'JMD_FETCH_ELSEVIER', // content → background：Elsevier 全文接口（Key 只在后台读取、只发给 api.elsevier.com）
   ELSEVIER_TEST: 'JMD_ELSEVIER_TEST', // options → background：测试 Elsevier API Key（只取题录）
   EXPORT_PAGE: 'JMD_EXPORT_PAGE', // popup / content → background：导出一页并保存（笔记文件夹 / 知识库 / 下载）

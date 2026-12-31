@@ -98,6 +98,21 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   expect(page.sent.filter((m) => m.site).at(-1)).toMatchObject({ site: 'deepseek', files: ['https://repo.example.edu/x.pdf'] });
 });
 
+test('全文要登录：卡片上先给登录，不给打不开的 PDF', async () => {
+  const page = await open({ save: { ok: true } });
+  jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));
+  const go = jest.spyOn(window, 'open').mockImplementation(() => null);
+  mockExport.mockResolvedValue({ ok: false, error: 'abstract_only', notices: [], looked: 'yes', meta: { title: 'P' }, pdfUrl: 'https://www.nature.com/x.pdf', openVersions: [], locked: { signIn: 'https://wayf.springernature.com/?x' } });
+  await page.press(page.root.querySelector('[data-act="ask"]'));
+  await page.press(page.root.querySelector('[data-ask="trust"]'));
+  await wait(600);
+  expect(page.card().textContent).toContain(zh('paywallTitleLocked'));
+  expect(page.card().textContent).not.toContain('PDF');
+  await page.press(page.button(zh('stepSignIn')));
+  expect(go).toHaveBeenCalledWith('https://wayf.springernature.com/?x', '_blank', 'noopener');
+  go.mockRestore();
+});
+
 test('提问时本页没有全文：在页面里读 PDF，报页数，再打开网站；没读出来就说原因', async () => {
   const page = await open({ save: { ok: true } });
   const ask = async () => { await page.press(page.root.querySelector('[data-act="ask"]')); await page.press(page.root.querySelector('[data-ask="trust"]')); await wait(600); };

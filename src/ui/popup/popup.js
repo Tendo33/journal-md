@@ -12,7 +12,7 @@ import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { remedies } from '../../utils/remedy';
 import { sentence } from '../../utils/ui-dom';
-import { bareNote, describeResult, errorText, fixFor, freeVersionLabel, lacksFullText, lacksText, lookupFailed, noFullTextTitle, openVersionText, pdfFailText, somethingMissing } from '../../utils/result-text';
+import { bareNote, describeResult, errorText, fixFor, freeVersionLabel, lacksFullText, lacksText, lookupFailed, noFullTextTitle, openTabText, openVersionText, pdfFailText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
@@ -99,6 +99,12 @@ async function main() {
     return cut && cut.fullTextUrl ? [{ label: t(lang, 'noticeFullTextLink'), href: cut.fullTextUrl }] : [];
   };
 
+  /** 只带了摘要、要登录才有全文：给登录的入口 */
+  const signInLink = (result) => {
+    const { locked, openVersions = [] } = onlyAbstract(result) || {};
+    return locked?.signIn && !openVersions.length ? { link: { id: 'sign-in', label: t(lang, 'stepSignIn'), href: locked.signIn } } : {};
+  };
+
   /** 存下来的笔记少了公式、表格或图注：对照 PDF 补 */
   const pdfLink = (result) => {
     const { what, urls: [href] } = fixFor(result, app.page?.pdf?.url);
@@ -110,12 +116,14 @@ async function main() {
     const { page } = app;
     if (!page?.notice || page.notice.tone === 'good' || onlyAbstract(result)) return;
     const from = (result.notices || []).find((n) => n.code === 'open_version');
-    app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: from ? openVersionText(lang, from) : describeResult(result, lang).route } };
+    const near = (result.notices || []).find((n) => n.code === 'open_tab');
+    app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: near ? openTabText(lang, near) : from ? openVersionText(lang, from) : describeResult(result, lang).route } };
   }
 
-  function notice(info) {
+  function notice(info, near) {
     const lack = lackingText(lang, info);
-    return lack && { tone: lack.known ? 'info' : 'warn', title: lack.title, text: lack.text, actions: [{ id: 'look', label: lack.action, run: lookForText }] };
+    if (lack && near) return { tone: 'good', title: t(lang, 'lackOpenTab'), text: t(lang, 'lackOpenTabText', { where: near.where }) };
+    return lack && { tone: lack.known ? 'info' : 'warn', title: lack.title, text: lack.text, actions: [{ id: 'look', label: lack.action, run: lookForText }, lack.signIn && { id: 'sign-in', label: t(lang, 'stepSignIn'), run: () => { chrome.tabs.create({ url: lack.signIn }); window.close(); } }].filter(Boolean) };
   }
 
   /** 先找全文，不保存也不复制；找到的留在后台缓存里，接着保存或提问不用再等 */
@@ -140,7 +148,7 @@ async function main() {
     const text = describeResult(result, lang);
     const cut = onlyAbstract(result);
     return {
-      ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route],
+      ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route].filter(Boolean),
       actions: [...fullTextLink(result), ...(somethingMissing(result) ? pdfLink(result) : [])],
     };
   }
@@ -151,7 +159,7 @@ async function main() {
   async function readOtherPdf(result, { tab, signal, tell }) {
     const info = await sendToTab(tab.id, { type: MSG.INSPECT }).catch(() => null);
     const versions = result.openVersions || onlyAbstract(result)?.openVersions || [];
-    const own = result.pdfUrl || info?.pdf?.url || '';
+    const own = info?.locked ? '' : result.pdfUrl || info?.pdf?.url || ''; // 要登录才给全文的，PDF 也打不开
     const free = versions.filter((l) => l.textUrl).map((l) => ({ url: l.textUrl, where: freeVersionLabel(lang, l), differs: ['submittedVersion', 'acceptedVersion'].includes(l.version) }));
     let error = '';
     for (const { url, where, differs } of [...free, own && !free.some((l) => l.url === own) && { url: own }].filter(Boolean)) {
@@ -242,7 +250,8 @@ async function main() {
       const pdfSettings = await loadPdfSettings();
       provider = pdfReady(pdfSettings) ? pdfSettings.provider : '';
       pdf.open().catch(() => {});
-      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info), ids: noteIds(info.ids), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
+      const near = info.routes.dom ? null : await chrome.runtime.sendMessage({ type: MSG.FIND_OPEN_TAB, doi: info.ids.doi, tabId: tab.id }).catch(() => null);
+      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info, near?.where ? near : null), ids: noteIds(info.ids), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
     },
     async save(target, { allowAbstract = false }, { tab, page }, again) {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
@@ -273,7 +282,7 @@ async function main() {
         // 连摘要也没有的，至少留下题目，把 PDF 交给 AI
         return { ok: true, markdown: result.ok ? result.markdown : bareNote(result.meta), filename: result.filename || '', tone: 'warn', notes: [...(result.ok ? notes : []), why], fix: fix.urls?.length || !lost.own || lost.error === 'pdf_http' ? fix : { again: fix.again, what: 'pdf', urls: [lost.own] } }; // 没有权限的，打开也看不到
       }
-      return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result), fix: fixFor(result, other ? '' : page.pdf?.url) };
+      return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result), fix: { ...fixFor(result, other ? '' : page.pdf?.url), ...signInLink(result) } };
     },
     progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
     /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */

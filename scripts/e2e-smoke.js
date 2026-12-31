@@ -40,6 +40,12 @@ const PDF_ONLY_URL = `${NATURE_URL}?e2e=pdf-only`;
 const PDF_ONLY = `<html><head><title>A letter</title><meta name="citation_title" content="A letter kept as a PDF"><meta name="citation_doi" content="10.1038/e2e-letter"><meta name="citation_journal_title" content="Nature"><meta name="citation_pdf_url" content="${NATURE_URL}.pdf"></head><body><h1>A letter kept as a PDF</h1></body></html>`;
 // 摘要页，免费版本是另一家受支持的出版商的 PDF：页面里会被 CORS 拦下，由后台取
 const PUBMED_FREE_URL = 'https://pubmed.ncbi.nlm.nih.gov/40000009/';
+// 付费页：没有正文，给了机构登录
+const LOCKED_URL = 'https://www.nature.com/articles/s41586-021-00001-1';
+const SIGN_IN = 'https://wayf.springernature.com/?redirect_uri=e2e';
+const LOCKED = `<html><head><title>Paid</title><meta name="access" content="No"><meta name="citation_title" content="A paid article"><meta name="citation_doi" content="10.1038/s41586-021-00001-1"><meta name="citation_pdf_url" content="${LOCKED_URL}.pdf"></head><body><main><h1>A paid article</h1><a href="${SIGN_IN}">Access through your institution</a></main></body></html>`;
+// 摘要页，同一篇在 Nature 的标签页里有全文
+const PUBMED_NEAR_URL = 'https://pubmed.ncbi.nlm.nih.gov/40000010/';
 const FREE_DOI = '10.1038/e2e-free';
 const FREE_COPY = JSON.stringify({ is_oa: true, oa_locations: [{ url: `${NATURE_URL}.pdf`, url_for_pdf: `${NATURE_URL}.pdf`, url_for_landing_page: NATURE_URL, host_type: 'publisher', version: 'publishedVersion' }] });
 const ELIFE_FULL = fixture('html/elife-09560.html').replace(/…\s*<button class="caption-text__toggle[^>]*>see more<\/button>/g, 'and the caption goes on.');
@@ -48,6 +54,8 @@ const ELIFE_FIGURES = `<main><div id="fig1s1" class="asset-viewer-inline asset-v
 const ROUTES = {
   [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
   [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
+  [LOCKED_URL]: { type: 'text/html', body: LOCKED },
+  [PUBMED_NEAR_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html').replace(/31768545/g, '40000010').replaceAll('10.1093/jas/skz370', '10.1038/s41586-021-03819-2') },
   [PDF_ONLY_URL]: { type: 'text/html', body: PDF_ONLY },
   [PUBMED_FREE_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html').replace(/31768545/g, '40000009').replaceAll('10.1093/jas/skz370', FREE_DOI) },
   [CHECK_URL]: { type: 'text/html', body: '<html><head><title>Just a moment...</title></head><body><h1>Verifying you are human</h1></body></html>' },
@@ -668,6 +676,30 @@ async function main() {
   const copyElsewhere = await askInPopup(PUBMED_FREE_URL);
   check('a free PDF on another supported site is fetched by the background and read', copyElsewhere.got.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(copyElsewhere.got.text), JSON.stringify({ ...copyElsewhere.got, text: copyElsewhere.got.text.slice(0, 200) }));
   await copyElsewhere.tab.close();
+  const locked = await askInPopup(LOCKED_URL);
+  check('a paid article: signing in is what the main button offers', /登录|Sign in/.test(locked.got.offered) && locked.got.opened.join() === SIGN_IN, JSON.stringify({ ...locked.got, text: '' }));
+  await locked.tab.close();
+  // 摘要页旁边开着有全文的出版商页面：直接用那一页的
+  const beside = await ctx.newPage();
+  await beside.goto(NATURE_URL);
+  const abstractTab = await ctx.newPage();
+  await abstractTab.goto(PUBMED_NEAR_URL);
+  await abstractTab.waitForTimeout(500);
+  const near = await openPopup(await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, PUBMED_NEAR_URL), PUBMED_NEAR_URL);
+  await near.evaluate(() => {
+    window.close = () => {};
+    window.__opened = [];
+    chrome.tabs.create = async (t) => { window.__opened.push(t.url); return {}; };
+    window.navigator.clipboard.write = async ([item]) => { window.__text = await (await item.getType('text/plain')).text(); };
+  });
+  const nearNote = await near.textContent('#note');
+  await near.click('[data-ask="method"]');
+  await near.waitForFunction(() => window.__opened.length > 0 || document.querySelector('#problem:not([hidden])'), null, { timeout: 30000 }).catch(() => {});
+  const nearText = await near.evaluate(() => window.__text || '');
+  check('an abstract page uses the full text open in another tab', /nature\.com/.test(nearNote) && /AlphaFold/.test(nearText) && nearText.length > 3000, JSON.stringify({ nearNote, length: nearText.length, start: nearText.slice(0, 200) }));
+  await near.close();
+  await abstractTab.close();
+  await beside.close();
   check('asking with a PDF saves no file', (await finished()).length === filesBefore);
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; return chrome.storage.local.remove('askSite'); });
   articlePdf = plainPdf;

@@ -24,6 +24,7 @@ import { requirePaddleOriginRule, installPaddleOriginRuleListeners } from './pad
 import { scheduleReloadWhenIdle } from './dnr-reinit';
 import { createMcpBridge } from './mcp-bridge';
 import { OPEN_AI_SITE, openAiSiteFor } from '../utils/ai-sites';
+import { createOpenTabs } from './open-tab';
 import { createExporter } from './exporter';
 import { CANCEL_EXPORT } from '../utils/cancel';
 import { createJobRunner } from '../utils/export-jobs';
@@ -43,6 +44,7 @@ const jats = createJatsService({ fetchImpl: (...args) => fetch(...args) });
 const doiLookup = createDoiLookupService({ fetchImpl: (...args) => fetch(...args) });
 // 页面上只有摘要时找合法的免费全文（Unpaywall、bioRxiv / medRxiv）；PMC 版本复用上面的 JATS 服务和缓存
 const openVersions = createOpenVersionService({ fetchImpl: (...args) => fetch(...args), fetchJats: (pmcid) => jats.get(pmcid) });
+const openTabs = createOpenTabs({ tabs: chrome.tabs });
 const getLanguage = async () => resolveLanguage((await loadSettings()).language);
 const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.runtime, commands: chrome.commands, getLanguage, log });
 const runner = createActionRunner({
@@ -149,6 +151,10 @@ export function handleMessage(message, sender) {
     return doiLookup.get(message.doi);
   case MSG.FIND_OPEN_VERSION:
     return openVersions.get(message.doi);
+  case MSG.FIND_OPEN_TAB:
+    return isExtensionPageSender(sender, chrome.runtime.id) ? openTabs.find(message.doi, message.tabId) : null;
+  case MSG.READ_OPEN_TAB:
+    return sender.tab ? openTabs.read(message, sender.tab.id) : null;
   case MSG.FETCH_ELSEVIER:
     return loadPublisherKeys().then((keys) => fetchElsevierXml({ doi: message.doi, pii: message.pii }, keys.elsevier, { fetchImpl: (...args) => fetch(...args) }));
   case MSG.ELSEVIER_TEST:

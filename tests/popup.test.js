@@ -7,12 +7,12 @@ const zh = (key, subs) => t('zh', key, subs);
 const META = { title: 'Genomic prediction', authors: [{ name: 'Wei Li' }], year: 2025, journal: 'Nature', doi: '10.1038/x' };
 const INFO = { ok: true, siteId: 'nature', siteName: 'Nature', title: META.title, ids: { doi: META.doi, pmid: '4' }, routes: { dom: true, jats: true }, meta: META, pdf: { url: 'https://www.nature.com/articles/s41586-021-03819-2.pdf' } };
 
-async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), fast = () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), chrome: extra = {}, ...options } = {}) {
+async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), fast = () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), near = null, chrome: extra = {}, ...options } = {}) {
   jest.resetModules();
   const asked = [];
   const answer = {
     [MSG.INSPECT]: () => (typeof info === 'function' ? info() : info), [MSG.EXPORT]: read, [MSG.EXPORT_PAGE]: save, [MSG.PDF_START]: start,
-    [MSG.PDF_FAST]: fast, mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
+    [MSG.PDF_FAST]: fast, [MSG.FIND_OPEN_TAB]: () => near, mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
   };
   const reply = async (message) => { asked.push(message); return (answer[message.type || message.action] || (() => ({})))(message); };
   const ui = openPage(src('ui/popup/popup.html'), { ...options, chrome: { ...extra, tabs: { sendMessage: async (_id, m) => reply(m), ...extra.tabs }, runtime: { sendMessage: reply } } });
@@ -452,6 +452,45 @@ describe('只有摘要', () => {
     await ui.click('save');
     await ui.click('save');
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://repo.example.edu/x' });
+  });
+});
+
+describe('全文要登录才能看', () => {
+  const signIn = 'https://wayf.springernature.com/?redirect_uri=x';
+  const info = { ...INFO, routes: { dom: false, jats: true, open: true, abstract: true }, locked: { signIn } };
+  const none = { ok: false, error: 'abstract_only', meta: META, notices: [], looked: 'yes', openVersions: [], pdfUrl: INFO.pdf.url, locked: { signIn } };
+  const opened = () => chrome.tabs.create.mock.calls.map(([x]) => x.url);
+
+  test('打开弹窗就说，能直接去登录', async () => {
+    const ui = await open({ info });
+    expect(ui.text('note')).toContain(zh('lackAbstractLocked'));
+    await ui.click('sign-in');
+    expect(opened()).toEqual([signIn]);
+  });
+  test('提问：主按钮是去登录，不给打不开的 PDF；问题留着', async () => {
+    const ui = await open({ info, read: () => none });
+    await ui.click(document.querySelector('[data-ask="trust"]'));
+    expect(ui.text('problem')).toContain(zh('paywallTitleLocked'));
+    expect(ui.text('problem')).toContain('还没问出去');
+    expect(label(ui)).toBe(zh('stepSignIn'));
+    expect(ui.text('ways')).not.toContain('PDF');
+    expect(ui.$('way-abstract')).toBeTruthy();
+    await ui.click('save');
+    expect(opened()).toEqual([signIn]);
+  });
+  test('别处有免费版本：先给免费的，登录排后面', async () => {
+    const free = { kind: 'arxiv', url: 'https://arxiv.org/abs/1', pdfUrl: '', textUrl: 'https://arxiv.org/pdf/1', version: 'submittedVersion', repository: 'arXiv' };
+    const ui = await open({ info, read: () => ({ ...none, openVersions: [free] }) });
+    await ui.click(document.querySelector('[data-ask="trust"]'));
+    expect(label(ui)).toBe(zh('askReadFree', { site: 'DeepSeek' }));
+    expect(ui.text('ways')).toContain(zh('stepSignIn'));
+  });
+  test('登录好的那一页开在旁边：不再说只有摘要', async () => {
+    const ui = await open({ info: { ...info, locked: null }, near: { tabId: 7, where: 'link.springer.com' } });
+    expect(ui.text('note')).toContain(zh('lackOpenTab'));
+    expect(ui.text('note')).toContain('link.springer.com');
+    expect(ui.text('note')).not.toContain(zh('lackAbstract'));
+    expect(ui.asked.find((m) => m.type === MSG.FIND_OPEN_TAB)).toMatchObject({ doi: META.doi, tabId: 1 });
   });
 });
 

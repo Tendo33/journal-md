@@ -31,6 +31,10 @@ function findOpenVersion(doi) {
   return chrome.runtime.sendMessage({ type: MSG.FIND_OPEN_VERSION, doi });
 }
 
+function readOpenTab(request) {
+  return chrome.runtime.sendMessage({ type: MSG.READ_OPEN_TAB, ...request });
+}
+
 function fetchElsevier({ doi, pii }) {
   return chrome.runtime.sendMessage({ type: MSG.FETCH_ELSEVIER, doi, pii });
 }
@@ -109,8 +113,8 @@ const report = (stage, signal) => (done, total) => { if (signal?.aborted) return
 const untilCanceled = (signal, services) => Object.fromEntries(Object.entries(services)
   .map(([name, get]) => [name, (...args) => (signal?.aborted ? Promise.resolve({ ok: false, reason: 'canceled' }) : get(...args))]));
 
-async function exportOnce(settings, allowAbstract, wantImages = false, signal = undefined) {
-  const { fetchJats: jats, ...services } = untilCanceled(signal, { fetchJats, lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, fetchFiguresPage, findOpenVersion, fetchElsevier });
+async function exportOnce(settings, allowAbstract, wantImages = false, signal = undefined, planOnly = false) {
+  const { fetchJats: jats, ...services } = untilCanceled(signal, { fetchJats, lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, fetchFiguresPage, findOpenVersion, fetchElsevier, readOpenTab: (doi) => readOpenTab({ doi, downloadImages: wantImages && !planOnly, planOnly, options: settings }) });
   return exportArticle({ doc: document, url: location.href, settings, fetchJats: jats, services: { ...services, onTables: report('tables', signal) }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
@@ -128,10 +132,10 @@ async function withImages(result, signal) {
 
 /** 取本页的 Markdown（和图片）；保存由后台做 */
 async function convertPage(settings, allowAbstract, wantImages, planOnly = false, signal = undefined) {
-  let result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
+  let result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal, planOnly);
   if (!signal?.aborted && (result.ok ? result.abstractOnly && allowAbstract === 'last' : RETRY_ERRORS.includes(result.error))) {
     await waitForDomSettled(document);
-    result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
+    result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal, planOnly);
   }
   if (planOnly) return result; // 预览：正文里是本地图片路径，assets 给出原地址，先不下载
   if (result.ok && wantImages && (result.assets || []).length) result = await withImages(result, signal);
@@ -174,17 +178,19 @@ function tellFailure(ui, result, lang, { again, asking = null }) {
   // 提问时：问题和摘要一起复制，再把 AI 和免费全文一起打开
   const [hand] = asking && free && free.kind !== 'pmc' ? remedies({ what: 'fulltext', urls: [fileOf(free)] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   // 免费版本或本页的 PDF 能在这里读出文字：不用下载，也不用拖文件
-  const pdf = asking && nowhere && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
-  const [paper] = asking && nowhere && !free && result.pdfUrl ? remedies({ what: 'pdf', urls: [result.pdfUrl] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
+  const locked = nowhere && !free && result.locked; // 要登录才给全文：PDF 也打不开，不走那条路
+  const pdf = asking && nowhere && !locked && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
+  const [paper] = asking && nowhere && !locked && !free && result.pdfUrl ? remedies({ what: 'pdf', urls: [result.pdfUrl] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   const give = hand || paper;
   ui.show({
     tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
-    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: true }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), nowhere && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: true }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), locked && t(lang, asking && locked.signIn ? 'cardAfterSignIn' : 'paywallDescLocked'), nowhere && !locked && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
     actions: nowhere ? [
+      locked?.signIn && { label: t(lang, 'stepSignIn'), main: true, run: () => { window.open(locked.signIn, '_blank', 'noopener'); } },
       pdf && { label: readPdfLabel(lang, asking.site, Boolean(free)), main: true, run: () => { again({ pdf: { url: pdf, result } }); } },
       give && { label: give.label, main: !pdf, run: give.run },
       free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
-      nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: !pdf && !give, run: () => { again(); } },
+      nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: !pdf && !give && !locked?.signIn, run: () => { again(); } },
       abstract && { label: t(lang, asking ? 'askAbstract' : 'pageAbstract'), run: () => { again({ allowAbstract: true, ...(asking ? { files: [] } : {}) }); } },
     ].filter(Boolean)
       : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],

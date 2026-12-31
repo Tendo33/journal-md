@@ -37,14 +37,15 @@ export function articleFacts(lang, { ids, routes }) {
 }
 
 /** 本页没有全文：点保存或提问之前就说清楚，再说接下来会发生什么。打开弹窗时不联网，所以只说会去找 */
-export function lackingText(lang, { ids, routes }) {
+export function lackingText(lang, { ids, routes, locked }) {
   if (routes.dom) return null;
   const next = routes.jats && ids.pmcid ? 'lackPmc' : routes.jats || routes.open ? 'lackLook' : ids.doi ? 'lackOff' : 'lackNoWay';
   return {
-    title: t(lang, routes.abstract ? 'lackAbstract' : 'lackNothing'),
+    title: t(lang, `${routes.abstract ? 'lackAbstract' : 'lackNothing'}${locked ? 'Locked' : ''}`),
     text: t(lang, next),
     action: t(lang, routes.jats || routes.open ? 'lackFind' : 'lackWays'),
     known: next === 'lackPmc',
+    signIn: (locked && locked.signIn) || '',
   };
 }
 
@@ -65,13 +66,15 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
     else if (l.textUrl && !result.pdfError) steps.push({ kind: 'pdf-fast', label: t(lang, 'stepReadFree'), desc: freeVersionLabel(lang, l), pdfUrl: l.textUrl, href: l.url });
     else steps.push({ kind: 'open', label: t(lang, 'stepOpenFree'), desc: freeVersionLabel(lang, l), href: l.url });
   }
+  const { locked } = result;
+  if (locked && locked.signIn) steps.push({ kind: 'open', label: t(lang, 'stepSignIn'), desc: t(lang, 'stepSignInDesc'), href: locked.signIn, signIn: true });
   const elsevier = (result.notices || []).find((n) => n.code === 'elsevier_fallback');
   if (elsevier && elsevier.reason === 'auth') {
     steps.push({ kind: 'key', label: t(lang, 'stepCheckKey'), desc: describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] });
   } else if (!elsevier && /^10\.1016\//i.test((result.meta && result.meta.doi) || '')) {
     steps.push({ kind: 'key', label: t(lang, 'stepFillKey'), desc: t(lang, 'stepFillKeyDesc') });
   }
-  if (pdfUrl && !result.pdfError) steps.push({ kind: 'pdf-fast', label: t(lang, copying ? 'stepUsePdf' : 'btnPdfFast'), desc: t(lang, 'stepPdfFastDesc'), pdfUrl });
+  if (pdfUrl && !locked && !result.pdfError) steps.push({ kind: 'pdf-fast', label: t(lang, copying ? 'stepUsePdf' : 'btnPdfFast'), desc: t(lang, 'stepPdfFastDesc'), pdfUrl });
   if ((SITES.find((x) => x.id === siteId) || {}).publisher) steps.push({ kind: 'reload', label: t(lang, 'stepReload'), desc: t(lang, 'stepReloadDesc') });
   else if (result.fullTextUrl) steps.push({ kind: 'open', label: t(lang, 'stepOpenPublisher'), desc: t(lang, 'stepOpenPublisherDesc'), href: result.fullTextUrl });
   if (result.error !== 'no_content') steps.push({ kind: 'abstract', label: t(lang, 'btnExportAbstract'), desc: '' });
@@ -93,6 +96,9 @@ export function askSteps(lang, result, { pdfUrl = '', siteId = '', site = '' } =
       { kind: 'hand', what: 'fulltext', files: [fileOf(l)], desc: url ? t(lang, 'askHandToo') : where },
     ].filter(Boolean);
   });
+  const signIn = paywallSteps(lang, { ...result, openVersions: [] }, { siteId }).find((step) => step.signIn);
+  if (signIn) steps.push({ ...signIn, desc: t(lang, 'askAfterSignIn') });
+  if (result.locked) pdfUrl = ''; // 要登录才给全文的，PDF 也打不开
   const readable = pdfUrl && !result.pdfError;
   if (readable) steps.push({ kind: 'read', label: readPdfLabel(lang, site, false), desc: t(lang, 'askReadPdfDesc'), pdfUrl });
   // 免费版本已经能交给 AI 时，不再多给一份可能打不开的
@@ -101,7 +107,7 @@ export function askSteps(lang, result, { pdfUrl = '', siteId = '', site = '' } =
   for (const step of paywallSteps(lang, { ...result, openVersions: [] }, { siteId })) {
     if (step.kind === 'key') steps.push(step);
     else if (step.kind === 'reload') steps.push({ ...step, desc: t(lang, 'askAfterReload') });
-    else if (step.kind === 'open') steps.push({ ...step, desc: t(lang, 'askAtPublisher') });
+    else if (step.kind === 'open' && !step.signIn) steps.push({ ...step, desc: t(lang, 'askAtPublisher') });
   }
   return steps;
 }
@@ -113,6 +119,6 @@ export function paywallReason(lang, result, how = {}) {
   if (elsevier) return describeResult({ ok: true, notices: [elsevier] }, lang).notes[0];
   const free = result.openVersions || [];
   if (free.length) return t(lang, free.some((l) => l.kind === 'pmc') ? 'paywallDescPmc' : free[0].textUrl ? 'paywallDescFreePdf' : 'paywallDescFree');
-  const why = t(lang, result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
+  const why = t(lang, result.locked ? 'paywallDescLocked' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
   return result.looked === 'network' ? lookedText(lang, result) : [lookedText(lang, result), why].filter(Boolean).join(lang === 'zh' ? '' : ' ');
 }

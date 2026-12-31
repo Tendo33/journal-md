@@ -18,9 +18,13 @@ export function openVersionText(lang, n) {
   return t(lang, n.version === 'acceptedVersion' ? 'noticeOpenPmcAccepted' : 'noticeOpenPmc');
 }
 
+/** 全文来自同一篇开着的另一个标签页 */
+export const openTabText = (lang, { where }) => t(lang, 'noticeOpenTab', { where });
+
 /** 只带了摘要：别处有没有全文，找过才说 */
-function abstractText(lang, { looked, openVersions: [free] = [] }) {
+function abstractText(lang, { looked, locked, openVersions: [free] = [] }) {
   if (free) return t(lang, 'noticeAbstractFree', { where: freeVersionLabel(lang, free) });
+  if (locked) return t(lang, 'noticeAbstractLocked');
   return t(lang, looked === 'yes' ? 'noticeAbstractOnly' : looked === 'network' ? 'noticeAbstractOffline' : 'noticeAbstractAsked');
 }
 
@@ -90,7 +94,7 @@ export function bareNote({ title = '', doi = '' } = {}) {
 }
 
 /** 上面那种情况的标题；别处有免费版本就先说这个 */
-export const noFullTextTitle = (lang, result) => t(lang, result.pdfError ? 'pdfReadFailed' : (result.openVersions || []).length ? 'paywallTitleFree' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
+export const noFullTextTitle = (lang, result) => t(lang, result.pdfError ? 'pdfReadFailed' : (result.openVersions || []).length ? 'paywallTitleFree' : result.locked ? 'paywallTitleLocked' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
 
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
@@ -122,6 +126,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       notes.push(t(lang, 'noticeElsevierFulltext'));
     } else if (n.code === 'elsevier_fallback') {
       notes.push(t(lang, ['not_entitled', 'auth', 'quota', 'unavailable'].includes(n.reason) ? `noticeElsevier_${n.reason}` : 'noticeElsevier_other'));
+    } else if (n.code === 'open_tab') {
+      notes.push(openTabText(lang, n));
     } else if (n.code === 'open_version') {
       notes.push(openVersionText(lang, n));
     } else if (n.code === 'abstract_only') {
@@ -129,7 +135,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
     }
   }
   let route = t(lang, 'routeUsedDom');
-  if (result.route === 'jats-preprint') route = t(lang, 'routeUsedPreprint');
+  if ((result.notices || []).some((n) => n.code === 'open_tab')) route = ''; // 上面已经说了来自哪个标签页
+  else if (result.route === 'jats-preprint') route = t(lang, 'routeUsedPreprint');
   else if (result.route === 'xml-elsevier') route = t(lang, 'routeUsedElsevier');
   else if (result.route === 'jats-europepmc') route = t(lang, 'routeUsedJats');
   else if (/^jats-/.test(result.route || '')) route = t(lang, 'routeUsedSiteXml');

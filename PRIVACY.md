@@ -38,6 +38,8 @@ Copying an article writes its Markdown to your clipboard. Downloads go to your b
 
 Nothing is requested when a page loads or when you open the popup. The in-page button only reads the extension's own settings.
 
+If the article's page has no full text but the same article is open in another of your tabs, the extension uses the text from that tab. This happens entirely on your device: it asks the other open article tabs for their identifier, and only one with the same DOI is read.
+
 ### When you export or copy
 
 | Where | When | What is sent |
