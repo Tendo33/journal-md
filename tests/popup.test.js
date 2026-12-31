@@ -97,6 +97,57 @@ describe('问 AI', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
   });
 
+  test('问完了但内容不全：结果排在最前，导出、复制、挑章节收成一排；关掉结果后还原', async () => {
+    const ui = await open({ read: () => ({ ...read(), abstractOnly: true, notices: [{ code: 'abstract_only' }] }), local: { askSite: 'claude' } });
+    const order = () => [...ui.$('stage').querySelectorAll('#save, #problem')].map((x) => x.id).join();
+    expect(order()).toBe('save,problem');
+    document.querySelector('[data-ask="method"]').click();
+    await wait(40);
+    expect(ui.text('problem')).toContain('已复制，但不完整');
+    expect(order()).toBe('problem,save');
+    expect(['save', 'copy', 'preview'].map((id) => ui.$(id).textContent)).toEqual(['导出', '复制', '挑章节']);
+    expect(ui.$('save').title).toBe('导出 Markdown');
+    ui.$('save').focus();
+    ui.$('save').click();
+    await wait(40);
+    expect(order()).toBe('save,problem');
+    expect(ui.$('copy').textContent).toBe('复制 Markdown');
+  });
+
+  describe('弹窗最多 600px：放不下时让位，不用滚动', () => {
+    /** 假的高度：每样东西多高，让位后省多少 */
+    const crowd = (need) => {
+      const main = document.querySelector('main');
+      const pop = document.querySelector('.pop');
+      const has = (name) => pop.classList.contains(name);
+      Object.defineProperty(main, 'clientHeight', { configurable: true, value: 500 });
+      Object.defineProperty(main, 'scrollHeight', { configurable: true, get: () => need.px - (document.querySelector('.ask.is-tight') ? 60 : 0) - (document.querySelector('.rest').hidden ? 40 : 0) - (has('is-lean') ? 40 : 0) - (has('is-slim') ? 30 : 0) - (has('is-cut') ? 40 : 0) });
+    };
+    const redraw = async () => { document.querySelector('#copy').click(); await wait(40); };
+    const steps = () => ['is-low', 'is-lean', 'is-slim', 'is-cut'].filter((x) => document.querySelector('.pop').classList.contains(x)).join();
+
+    test.each([[500, false, ''], [560, true, ''], [600, true, 'is-low'], [640, true, 'is-low,is-lean'], [670, true, 'is-low,is-lean,is-slim'], [900, true, 'is-low,is-lean,is-slim,is-cut']])('要 %ipx', async (px, tight, want) => {
+      const ui = await open();
+      crowd({ px });
+      await redraw();
+      expect([ui.$('ask').classList.contains('is-tight'), steps()]).toEqual([tight, want]);
+      expect(document.querySelector('.foot').contains(ui.$('bibtex'))).toBe(want !== '');
+    });
+
+    test('有地方了就还原，焦点不丢', async () => {
+      const ui = await open();
+      const need = { px: 900 };
+      crowd(need);
+      await redraw();
+      ui.$('bibtex').focus();
+      need.px = 500;
+      await redraw();
+      expect(steps()).toBe('');
+      expect(document.querySelector('.rest').contains(ui.$('bibtex'))).toBe(true);
+      expect(document.activeElement.id).toBe('bibtex');
+    });
+  });
+
   test('进行中：写明会打开哪个网站；会关掉弹窗的入口先不让点，做完恢复', async () => {
     let finish;
     const ui = await open({ read: () => new Promise((resolve) => { finish = resolve; }), local: { askSite: 'claude' } });
@@ -107,7 +158,7 @@ describe('问 AI', () => {
     expect(ui.text('ask')).toContain('备好就打开 Claude');
     expect(document.querySelector('.ask-hint').nextElementSibling.contains(ui.$('question'))).toBe(true); // 进度写在这个问题旁边
     expect(ui.$('question').readOnly).toBe(true);
-    const away = () => [ui.$('settings').closest('header').inert, document.querySelector('.foot').inert, !ui.$('change')];
+    const away = () => [ui.$('settings').closest('header').inert, [...document.querySelector('.foot').children].every((x) => x.inert || x.contains(ui.$('bibtex'))), !ui.$('change')];
     expect(away()).toEqual([true, true, true]);
     finish({ ok: false, error: 'abstract_only', looked: 'yes' });
     await wait(20);

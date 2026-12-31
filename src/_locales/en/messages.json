@@ -267,7 +267,7 @@
     "message": "Could not download the PDF: you may not have access to this article."
   },
   "pdfFastErr_pdf_not_pdf": {
-    "message": "The download was not a PDF (probably a sign-in or bot-check page). Open the PDF once in the browser, make sure you can see it, then try again."
+    "message": "The site sent a page instead of the PDF, probably a sign-in or bot check. Open the PDF once in the browser, then try again."
   },
   "pdfFastErr_pdf_too_large": {
     "message": "The PDF is too large and was not read."
@@ -276,7 +276,7 @@
     "message": "Downloading the PDF timed out."
   },
   "pdfFastErr_pdf_network": {
-    "message": "Could not download the PDF (network error, or the PDF is on another site that does not allow it)."
+    "message": "The PDF did not download: a network error, or its site does not allow it."
   },
   "pdfFastErr_pdf_not_https": {
     "message": "The PDF address is not https; nothing was downloaded."
