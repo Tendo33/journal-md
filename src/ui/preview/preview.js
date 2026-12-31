@@ -6,7 +6,7 @@ import { restoreRemoteImages } from '../../core/export/zip-plan';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { createNoteRenderer } from '../../utils/note-render';
 import { previewSource, renderPreview } from '../../utils/preview-page';
-import { describeResult } from '../../utils/result-text';
+import { describeResult, lacksText } from '../../utils/result-text';
 import { saveTarget, saveText, wantsImages } from '../../utils/save-panel';
 
 async function main() {
@@ -32,7 +32,8 @@ async function main() {
       page = await ask(false);
       if (page && page.error === 'abstract_only') page = await ask(true);
       if (!page || !page.ok) throw new Error(describeResult(page, lang).status);
-      return { markdown: restoreRemoteImages(page.markdown, page.assets || []), filename: page.filename, warning: describeResult(page, lang).notes.join(' ') };
+      const said = describeResult(page, lang).notes.join(' ');
+      return { markdown: restoreRemoteImages(page.markdown, page.assets || []), filename: page.filename, ...(lacksText(page) ? { warning: said } : { note: said }) };
     },
     async target() {
       const [res, { obsidianVault, obsidianFolder }] = await Promise.all([chrome.runtime.sendMessage({ action: 'mcpGetStatus' }).catch(() => null), loadSettings()]);

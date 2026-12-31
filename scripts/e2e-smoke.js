@@ -18,6 +18,7 @@ const fixture = (p) => fs.readFileSync(path.join(root, 'tests/fixtures', p), 'ut
 
 const PMC_URL = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11000001/';
 const PUBMED_URL = 'https://pubmed.ncbi.nlm.nih.gov/31768545/';
+const PUBMED_FULL_URL = 'https://pubmed.ncbi.nlm.nih.gov/40000001/';
 const NATURE_URL = 'https://www.nature.com/articles/s41586-021-03819-2';
 const ELIFE_URL = 'https://elifesciences.org/articles/09560';
 // 同一篇 Nature 文章去掉 CC 许可：当作非开放获取（PDF 解析要先确认）
@@ -44,6 +45,9 @@ const ROUTES = {
   [NATURE_TABLE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => m + FORMULA_AND_TABLE) },
   [`${NATURE_URL}/tables/1`]: { type: 'text/html', body: TABLE_PAGE },
   [PMC_URL]: { type: 'text/html', body: fixture('html/pmc-article.html') },
+  // 摘要页，全文在 Europe PMC：什么都没少，只是来源不同（fixture 里图片公式去掉，否则确实少了东西）
+  [PUBMED_FULL_URL]: { type: 'text/html', body: fixture('html/pubmed-with-pmcid.html').replace(/PMC11000001/g, 'PMC11000002') },
+  'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11000002/fullTextXML': { type: 'application/xml', body: fixture('jats/europepmc-full.xml').replace(/PMC11000001/g, 'PMC11000002').replace(/<(disp|inline)-formula[^>]*>(?:(?!<\/\1-formula>)[\s\S])*?<\/\1-formula>/g, (m) => (/<mml:math|<tex-math/.test(m) ? m : '')) },
   [PUBMED_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html') },
   [NATURE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html') },
   [ELIFE_URL]: { type: 'text/html', body: fixture('html/elife-09560.html') },
@@ -363,6 +367,22 @@ async function main() {
   check('fix2c: eLife ZIP — nothing called permissions.request', (await ep.evaluate(() => window.__permCalls.length)) === 0);
   check('eLife: cut captions are completed and extra figures are added', zmd.includes('and the caption goes on.') && zmd.includes('**Figure 1—figure supplement 1** An extra view.'));
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
+
+  // PubMed 摘要页，全文从 Europe PMC 取来：什么都没少，直接打开 AI 网站，不说「不完整」
+  const pubFull = await ctx.newPage();
+  await pubFull.goto(PUBMED_FULL_URL);
+  await pubFull.waitForTimeout(500);
+  const pubFullTab = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, PUBMED_FULL_URL);
+  await sw.evaluate(() => chrome.storage.local.set({ askSite: 'claude' }));
+  const fp = await openPopup(pubFullTab, PUBMED_FULL_URL);
+  await fp.evaluate(() => { window.__opened = []; window.close = () => {}; chrome.tabs.create = async ({ url }) => { window.__opened.push(url); return { id: 99 }; }; });
+  await fp.click('[data-ask="method"]');
+  await fp.waitForFunction(() => window.__opened.length || !document.querySelector('#problem').hidden, null, { timeout: 20000 }).catch(() => {});
+  const fullAsk = await fp.evaluate(() => ({ opened: window.__opened.join(), problem: document.querySelector('#problem').hidden ? '' : document.querySelector('#problem').textContent }));
+  check('popup: full text from another source opens the AI site without "incomplete"', fullAsk.opened === 'https://claude.ai/new' && !fullAsk.problem, JSON.stringify(fullAsk));
+  await fp.close();
+  await pubFull.close();
+  await sw.evaluate(() => chrome.storage.local.remove('askSite'));
 
   // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
   await ep.click('#ask-site');

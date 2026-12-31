@@ -100,6 +100,14 @@ describe('PLOS: the publisher’s own XML comes first', () => {
   const jats = (doi) => `<article xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><article-id pub-id-type="doi">${doi}</article-id><title-group><article-title>T</article-title></title-group></article-meta></front>
     <body><sec><title>R</title><p>Let <inline-formula><mml:math><mml:mi>x</mml:mi></mml:math></inline-formula> be.</p><fig id="g2"><label>Fig 2</label><caption><p>Two.</p></caption><graphic xlink:href="info:doi/10.1371/journal.pcbi.1013681.g002"/></fig></sec></body></article>`;
 
+  test('a table that is only a picture is reported: its numbers are not in the text', async () => {
+    const xml = jats('10.1371/journal.pcbi.1013681').replace('</sec></body>', '<table-wrap id="t1"><label>Table 1</label><caption><p>Doses</p></caption><graphic xlink:href="info:doi/10.1371/journal.pcbi.1013681.g001"/></table-wrap></sec></body>');
+    const r = await exportArticle({ ...failing, url: PLOS, services: { lookupDoi, fetchSiteXml: async () => ({ ok: true, xml }) }, doc: doc() });
+    expect(r.markdown).toMatch(/!\[Table 1[^\]]*\]\(/);
+    expect(r).toMatchObject({ complete: false, notices: [{ code: 'table_image', count: 1 }] });
+    expect(describeResult(r, 'zh').notes).toEqual(['有 1 张表格只有图片，AI 读不到。']);
+  });
+
   test('formulas are kept, each figure gets its own image, Europe PMC is not asked', async () => {
     const lookup = jest.fn(lookupDoi);
     const fetchSiteXml = jest.fn(async () => ({ ok: true, xml: jats('10.1371/journal.pcbi.1013681') }));
@@ -141,7 +149,7 @@ describe('what the user is told', () => {
     expect(whole.notices).toEqual([{ code: 'jats_fallback', reason: 'http' }]);
     expect(describeResult(whole, 'zh', 'download').notes).toEqual([]);
     const lost = await exportArticle({ ...failing, url: ELIFE, services: { lookupDoi }, doc: elife(DRAWN) });
-    expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 返回了错误。$/);
+    expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 返回了错误。已改为从当前页面导出。$/);
   });
 
   test('a human check is named, in the popup and on export; an article about one is not', async () => {

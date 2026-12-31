@@ -97,6 +97,35 @@ describe('问 AI', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
   });
 
+  test.each([
+    ['PubMed 页，全文来自 Europe PMC', { route: 'jats-europepmc', notices: [{ code: 'pubmed_fulltext' }] }],
+    ['本页只有摘要，全文是作者接收稿', { route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }],
+    ['全文来自 Elsevier 接口', { route: 'xml-elsevier', notices: [{ code: 'elsevier_fulltext' }] }],
+    ['出版商自己的 XML', { route: 'jats-plos', notices: [] }],
+  ])('只是换了来源、没少内容：直接打开，不说不完整（%s）', async (_name, result) => {
+    const ui = await open({ read: () => ({ ...read(), ...result }) });
+    await ask(ui, 'trust');
+    expect(ui.text('problem')).toBe(null);
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('公式或表格只是图片：AI 读不到，先说', async () => {
+    const ui = await open({ read: () => ({ ...read(), notices: [{ code: 'table_image', count: 2 }] }) });
+    await ask(ui, 'data');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(ui.text('problem')).toMatch(/已复制，但不完整.*有 2 张表格只有图片/);
+  });
+
+  test('只复制时把全文来自哪个版本也说出来，不当成警告', async () => {
+    const notices = [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }];
+    const ui = await open({ read: () => ({ ...read(), notices }), local: { askSite: 'none' } });
+    await ask(ui, 'trust');
+    expect(ui.text('ask')).toMatch(/去 AI 里粘贴。本页只有摘要，全文来自 PubMed Central 上的作者接收稿/);
+    expect(ui.text('problem')).toBe(null);
+    await ui.click('copy');
+    expect(ui.$('problem').className).toContain('is-good');
+  });
+
   test('只有摘要：选「只存摘要」后接着问，不会变成保存文件', async () => {
     const ui = await open({ read: ({ allowAbstract }) => (allowAbstract ? { ...read(), abstractOnly: true, notices: [{ code: 'abstract_only' }] } : { ok: false, error: 'abstract_only', meta: META, notices: [] }) });
     await ask(ui, 'trust');

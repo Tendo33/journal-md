@@ -9,7 +9,7 @@ import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { sentence } from '../../utils/ui-dom';
-import { describeResult, errorText, somethingMissing } from '../../utils/result-text';
+import { describeResult, errorText, lacksText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
@@ -152,10 +152,8 @@ async function main() {
     async read({ tab }, { allowAbstract = false }, again) {
       const result = await sendToTab(tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
       if (!result || !result.ok) return outcome(result, again);
-      const { notes, route } = describeResult(result, lang);
-      const tone = notes.length ? 'warn' : 'info';
-      if (notes.length || /^(jats|xml)-/.test(result.route || '')) notes.push(route); // 正文就来自眼前这一页时不用多说
-      return { ok: true, markdown: result.markdown, filename: result.filename, tone, notes, actions: fullTextLink(result) };
+      const { notes } = describeResult(result, lang);
+      return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result) };
     },
     progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
     /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */

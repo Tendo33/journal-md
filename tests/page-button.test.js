@@ -66,6 +66,16 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   await page.press(page.button('仍然打开 DeepSeek'));
   expect(page.sent.filter((m) => m.site)).toHaveLength(2);
 
+  mockExport.mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [{ code: 'equation_image' }] });
+  await page.press(page.root.querySelector('.close'));
+  await ask('data');
+  expect(page.tone()).toBe('warn'); // 公式只是图片，AI 读不到
+  mockExport.mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [{ code: 'pubmed_fulltext' }] });
+  await page.press(page.root.querySelector('.close'));
+  await ask('data');
+  expect(page.tone()).toBe('good'); // 只是换了来源
+  expect(page.sent.filter((m) => m.site)).toHaveLength(3);
+
   mockExport.mockImplementation(async ({ allowAbstract }) => (allowAbstract ? { ok: true, abstractOnly: true, markdown: '# 摘要', filename: 'a.md', notices: [{ code: 'abstract_only' }] } : { ok: false, error: 'abstract_only', notices: [] }));
   jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));
   await page.press(page.root.querySelector('.close'));
@@ -73,7 +83,7 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   await wait(600);
   await page.press(page.button(zh('askAbstract')));
   expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toContain('# 摘要');
-  expect(page.sent.filter((m) => m.site)).toHaveLength(2);
+  expect(page.sent.filter((m) => m.site)).toHaveLength(3);
 });
 
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {

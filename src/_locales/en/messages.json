@@ -129,7 +129,10 @@
     "message": "Full text found through Europe PMC ({pmcid})."
   },
   "noticeEquationImage": {
-    "message": "Some equations only exist as images and were kept as image links."
+    "message": "Some equations are only images. An AI can’t read those."
+  },
+  "noticeTableImage": {
+    "message": "Tables that are only images: {count}. An AI can’t read those."
   },
   "noticeFormulaMissing": {
     "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]; reload the page and export again."

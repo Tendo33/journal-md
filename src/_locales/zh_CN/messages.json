@@ -129,7 +129,10 @@
     "message": "已通过 Europe PMC 取得全文（{pmcid}）。"
   },
   "noticeEquationImage": {
-    "message": "部分公式只有图片，已保留为图片链接。"
+    "message": "部分公式只有图片，AI 读不到。"
+  },
+  "noticeTableImage": {
+    "message": "有 {count} 张表格只有图片，AI 读不到。"
   },
   "noticeFormulaMissing": {
     "message": "有 {count} 个公式没取到，正文里标着 [formula missing]。刷新页面再导出一次。"

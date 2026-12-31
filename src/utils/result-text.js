@@ -32,6 +32,9 @@ function hostOf(u) {
 /** 存下来了，但少了公式、表格、图片或图注：结果用提醒的颜色，不能看着和存全了一样 */
 export const somethingMissing = (result) => !!result.failedImages || (result.notices || []).some((n) => ['formula_missing', 'table_missing', 'figure_cut'].includes(n.code));
 
+/** 复制出去的文字里少了东西：上面那些、只有摘要，或者公式、表格只是图片（笔记里看得到，粘给 AI 就读不到）。换了来源不算 */
+export const lacksText = (result) => somethingMissing(result) || !!result.abstractOnly || (result.notices || []).some((n) => ['equation_image', 'table_image'].includes(n.code));
+
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}, { onPage }), notes: [] };
@@ -45,11 +48,13 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
     if (n.code === 'jats_fallback') {
       if (result.complete) continue; // 本页的正文、公式、表格都齐了：换了来源，用户什么也没少
       const reason = t(lang, `noticeJats_${n.reason}`);
-      notes.push(result.abstractOnly || somethingMissing(result) ? reason : `${reason} ${t(lang, 'noticeFallbackDom')}`);
+      notes.push(!result.abstractOnly && /^dom-/.test(result.route || '') ? `${reason}${lang === 'zh' ? '' : ' '}${t(lang, 'noticeFallbackDom')}` : reason);
     } else if (n.code === 'pubmed_fulltext') {
       notes.push(t(lang, 'noticePubmedFulltext', { pmcid: (result.meta && result.meta.pmcid) || '' }));
     } else if (n.code === 'equation_image') {
-      notes.push(t(lang, 'noticeEquationImage'));
+      lost.push(t(lang, 'noticeEquationImage'));
+    } else if (n.code === 'table_image') {
+      lost.push(t(lang, 'noticeTableImage', { count: n.count }));
     } else if (n.code === 'formula_missing') {
       lost.push(t(lang, 'noticeFormulaMissing', { count: n.count }));
     } else if (n.code === 'table_missing') {

@@ -5,7 +5,7 @@ import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult, somethingMissing } from '../utils/result-text';
+import { describeResult, lacksText, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -245,7 +245,7 @@ function asker() {
       const result = await convertPage(settings, allowAbstract, false);
       if (!result.ok) throw Object.assign(new Error(), { result });
       const { notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
-      return { markdown: result.markdown, ...(somethingMissing(result) || result.abstractOnly ? { lacking: notes } : { notes }) };
+      return { markdown: result.markdown, ...(lacksText(result) ? { lacking: notes } : { notes }) };
     },
     show: (state) => button.show(state),
     fail(error, again) {
