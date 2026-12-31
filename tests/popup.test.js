@@ -73,9 +73,11 @@ describe('问 AI', () => {
 
   test('自己写的问题；换成「只复制」就不打开网站，选择记得住', async () => {
     const ui = await open({ read });
-    const pick = ui.$('ask-site');
-    pick.value = 'none';
-    pick.dispatchEvent(new Event('change'));
+    await ui.click('ask-site');
+    expect(ui.$('question').closest('[hidden]')).toBeTruthy();
+    await ui.click(document.querySelector('[data-site="none"]'));
+    expect(ui.$('question').closest('[hidden]')).toBe(null);
+    expect(ui.$('ask-site').getAttribute('aria-expanded')).toBe('false');
     ui.$('question').value = 'Which method was used?';
     ui.$('question').dispatchEvent(new Event('input'));
     ui.$('ask').dispatchEvent(new Event('submit', { cancelable: true }));

@@ -342,12 +342,14 @@ async function main() {
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
 
   // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
-  await ep.selectOption('#ask-site', 'none');
+  await ep.click('#ask-site');
+  await ep.click('[data-site="none"]');
   await ep.click('[data-ask="method"]');
   await ep.waitForFunction(() => /去 AI 里粘贴|Paste it into your AI chat/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
   check('popup: a question is copied for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await ep.textContent('.ask-hint')), await ep.textContent('.ask-hint'));
   await ep.evaluate(() => { window.close = () => {}; const create = chrome.tabs.create.bind(chrome.tabs); window.__opened = []; chrome.tabs.create = (tab) => { window.__opened.push(tab.url); return create(tab); }; }); // 这里的弹窗是个普通标签页，后面还要用
-  await ep.selectOption('#ask-site', 'claude');
+  await ep.click('#ask-site');
+  await ep.click('[data-site="claude"]');
   const tabsBefore = new Set((await sw.evaluate(() => chrome.tabs.query({}))).map((tab) => tab.id));
   await ep.click('[data-ask="method"]');
   let aiTab;
@@ -376,7 +378,8 @@ async function main() {
   await method.click();
   const pvAsked = await pv.locator('nav li input:checked').count();
   check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
-  await pv.selectOption('#ask-site', 'none');
+  await pv.click('#ask-site');
+  await pv.click('[data-site="none"]');
   await pv.click('#copy');
   await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
   check('preview: the copy is meant for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await pv.textContent('#status')), await pv.textContent('#status'));
