@@ -158,7 +158,7 @@ export function handleMessage(message, sender) {
     return exporter.exportPage({ ...page, allowAbstract: message.allowAbstract === true });
   }
   case MSG.EXPORT_PROGRESS:
-    if (sender.tab) exporter.onImageProgress(sender.tab.id, message);
+    if (sender.tab) exporter.onPageProgress(sender.tab.id, message);
     return null;
   case MSG.SAVE_NOTE:
     // 预览页可以指定去处并带上挑中的图片；页面里发来的（PDF 快速解析）用默认去处

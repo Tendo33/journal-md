@@ -116,11 +116,11 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     return result;
   }
 
-  /** 页面里的脚本报告图片下载进度 */
-  function onImageProgress(tabId, { done, total }) {
+  /** 页面里的脚本报告取到第几张表、第几张图 */
+  function onPageProgress(tabId, { stage, done, total }) {
     const report = progressByTab.get(tabId);
-    if (report) report({ stage: 'images', done, total });
+    if (report) report({ stage: stage === 'tables' ? 'tables' : 'images', done, total });
   }
 
-  return { exportPage, deliver, onImageProgress };
+  return { exportPage, deliver, onPageProgress };
 }

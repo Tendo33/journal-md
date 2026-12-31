@@ -286,3 +286,19 @@ test('英文界面里没有中文', async () => {
   await ui.click('save');
   expect(document.body.textContent).not.toMatch(/\p{Script=Han}/u);
 });
+
+test('取表格页时写明取到第几张：保存看主按钮，复制看复制按钮', async () => {
+  let hear; let done;
+  const slow = () => new Promise((r) => { done = r; });
+  const ui = await open({ read: slow });
+  chrome.runtime.onMessage.addListener.mock.calls.forEach(([f]) => { hear = f; });
+  await ui.click('copy');
+  hear({ type: MSG.EXPORT_PROGRESS, stage: 'images', done: 1, total: 2 }, { tab: { id: 1 } });
+  hear({ type: MSG.EXPORT_PROGRESS, stage: 'tables', done: 9, total: 9 }, { tab: { id: 2 } });
+  expect(ui.text('copy')).toBe('正在复制…');
+  hear({ type: MSG.EXPORT_PROGRESS, stage: 'tables', done: 3, total: 8 }, { tab: { id: 1 } });
+  expect(ui.text('copy')).toBe('正在取表格 3/8');
+  done({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] });
+  await wait(30);
+  expect(ui.text('copy')).toContain('已复制');
+});

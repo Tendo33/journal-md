@@ -36,6 +36,11 @@ async function main() {
   /** 填好 Key 的 PDF 服务；没有时为空 */
   let provider = '';
 
+  function tablesStep({ done, total }) {
+    const label = t(lang, 'popupTables', { done, total });
+    return { label, short: label, say: t(lang, 'popupTablesSay'), value: total ? done / total : null };
+  }
+
   /** 只有摘要：第一条路当主按钮，其余的列在下面 */
   function paywall(result, { page, openPage }, again) {
     const run = {
@@ -151,6 +156,13 @@ async function main() {
       const tone = notes.length ? 'warn' : 'info';
       if (notes.length || /^(jats|xml)-/.test(result.route || '')) notes.push(route); // 正文就来自眼前这一页时不用多说
       return { ok: true, markdown: result.markdown, filename: result.filename, tone, notes, actions: fullTextLink(result) };
+    },
+    progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
+    /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */
+    steps({ tab }, tell) {
+      const hear = (message, sender) => { if (message?.type === MSG.EXPORT_PROGRESS && message.stage === 'tables' && sender?.tab?.id === tab.id) tell(tablesStep(message)); };
+      chrome.runtime.onMessage.addListener(hear);
+      return () => chrome.runtime.onMessage.removeListener(hear);
     },
     fromJob: (job, _app, again) => outcome(jobResult(job), again),
     quiet: ({ page }) => [

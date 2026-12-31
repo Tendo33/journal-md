@@ -95,13 +95,14 @@ export function waitForDomSettled(doc, { quietMs = 400, maxMs = 3000 } = {}) {
 // abstract_only 也重试：单页应用可能先渲染摘要、正文稍后才出来
 const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
+const report = (stage) => (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage, done, total })).catch(() => {}); };
+
 async function exportOnce(settings, allowAbstract, wantImages = false) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables'), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
 async function withImages(result) {
-  const report = (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, done, total })).catch(() => {}); };
-  const { markdown, collected, packed, total, failed } = await collectArticleImages(result, { onProgress: report });
+  const { markdown, collected, packed, total, failed } = await collectArticleImages(result, { onProgress: report('images') });
   return {
     ...result,
     markdown,

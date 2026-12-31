@@ -44,7 +44,9 @@ describe('Springer / Nature: tables on their own pages', () => {
 
   test('one that cannot be fetched keeps its link and is reported', async () => {
     const fetchTablePage = async (url) => (url.endsWith('/1') ? { ok: true, html: tablePage } : { ok: false, reason: 'timeout' });
-    const r = await exportArticle({ ...failing, url: NATURE, services: { lookupDoi, fetchTablePage }, doc: nature(table(1) + table(2)) });
+    const onTables = jest.fn();
+    const r = await exportArticle({ ...failing, url: NATURE, services: { lookupDoi, fetchTablePage, onTables }, doc: nature(table(1) + table(2)) });
+    expect(onTables.mock.calls).toEqual([[0, 2], [1, 2], [2, 2]]);
     expect(r.markdown).toContain(`[full table](${NATURE}/tables/2)`);
     expect(r.notices).toContainEqual({ code: 'table_missing', count: 1 });
     expect(describeResult({ ...r, saved: true }, 'zh', 'download').notes.join('')).toContain('有 1 张表格没取到');

@@ -221,6 +221,12 @@
   "pdfButtonTitle": {
     "message": "Send this article's PDF link to {provider} and download the result as a ZIP"
   },
+  "popupTables": {
+    "message": "Getting tables {done}/{total}"
+  },
+  "popupTablesSay": {
+    "message": "Getting the tables"
+  },
   "btnPdfFast": {
     "message": "Quick PDF parse"
   },

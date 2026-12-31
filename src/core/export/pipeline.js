@@ -253,9 +253,13 @@ async function fillTables(ir, url, siteId, services) {
   const cfg = PUBLISHER_CONFIGS[siteId];
   const queue = ir.tables.filter((x) => !x.rows.length && !x.src && x.href);
   if (!queue.length || !cfg || !cfg.tablePage || !services.fetchTablePage || typeof DOMParser === 'undefined') return;
+  const total = queue.length;
+  let done = 0;
+  services.onTables?.(done, total);
   const worker = async () => {
     for (let table = queue.shift(); table; table = queue.shift()) {
       const res = await callService(services.fetchTablePage, table.href);
+      services.onTables?.(++done, total);
       if (!res.ok) continue;
       try {
         const got = extractTablePage(new DOMParser().parseFromString(res.html, 'text/html'), url, cfg, ir.refs);

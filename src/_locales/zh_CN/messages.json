@@ -221,6 +221,12 @@
   "pdfButtonTitle": {
     "message": "把这篇文章的 PDF 链接发给 {provider} 解析，结果下载为 ZIP"
   },
+  "popupTables": {
+    "message": "正在取表格 {done}/{total}"
+  },
+  "popupTablesSay": {
+    "message": "正在取表格"
+  },
   "btnPdfFast": {
     "message": "快速解析 PDF"
   },
