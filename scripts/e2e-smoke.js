@@ -34,6 +34,9 @@ const PLOS_XML = `<article xmlns:mml="http://www.w3.org/1998/Math/MathML"><front
   <body><sec><title>Modeling</title><p>Let <inline-formula><mml:math><mml:mi>R</mml:mi></mml:math></inline-formula> be the ratio.</p></sec></body></article>`;
 // 网站拦下来的人机验证页：地址还是文章的
 const CHECK_URL = `${NATURE_URL}?e2e=check`;
+const ELIFE_FULL = fixture('html/elife-09560.html').replace(/…\s*<button class="caption-text__toggle[^>]*>see more<\/button>/g, 'and the caption goes on.');
+const ELIFE_FIGURES = `<main><div id="fig1s1" class="asset-viewer-inline asset-viewer-inline--supplement" data-parent-asset-id="fig1"><span class="asset-viewer-inline__header_text__prominent">Figure 1—figure supplement 1</span>
+  <figure><img src="https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-figsupp1-v1.tif/full/617,/0/default.jpg"><figcaption><p>An extra view.</p></figcaption></figure></div></main>`;
 const ROUTES = {
   [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
   [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
@@ -44,6 +47,8 @@ const ROUTES = {
   [PUBMED_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html') },
   [NATURE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html') },
   [ELIFE_URL]: { type: 'text/html', body: fixture('html/elife-09560.html') },
+  // 页面脚本截短的长图注和收在主图后面的附图：网站给的 HTML 里图注是全的，附图在 …/figures
+  [`${ELIFE_URL}/figures`]: { type: 'text/html', body: ELIFE_FIGURES },
   [NATURE_CLOSED_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace(/creativecommons\.org/g, 'example.org').replace(/<meta name="dc\.rights"[^>]*>/g, '') },
   'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11000001/fullTextXML': { type: 'application/xml', body: fixture('jats/europepmc-full.xml') },
 };
@@ -90,7 +95,7 @@ async function main() {
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
-    const hit = ROUTES[url];
+    const hit = url === ELIFE_URL && route.request().resourceType() !== 'document' ? { type: 'text/html', body: ELIFE_FULL } : ROUTES[url];
     if (url.includes('/fullTextXML')) jatsHits.push(url);
     if (/paddleocr\.aistudio-app\.com|bcebos\.com|mineru\.net|openxlab\.org\.cn/.test(url)) {
       pdfBackendHits.push(url);
@@ -356,6 +361,7 @@ async function main() {
   const zname = Object.keys(zfiles).find((name) => name.endsWith('.md'));
   const zmd = zname ? zfiles[zname].toString('utf8') : '';
   check('fix2c: eLife ZIP — nothing called permissions.request', (await ep.evaluate(() => window.__permCalls.length)) === 0);
+  check('eLife: cut captions are completed and extra figures are added', zmd.includes('and the caption goes on.') && zmd.includes('**Figure 1—figure supplement 1** An extra view.'));
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
 
   // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
