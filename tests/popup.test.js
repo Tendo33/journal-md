@@ -97,6 +97,24 @@ describe('问 AI', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
   });
 
+  test('进行中：写明会打开哪个网站；会关掉弹窗的入口先不让点，做完恢复', async () => {
+    let finish;
+    const ui = await open({ read: () => new Promise((resolve) => { finish = resolve; }), local: { askSite: 'claude' } });
+    ui.$('question').value = '样本量多少？';
+    ui.$('question').dispatchEvent(new Event('input'));
+    ui.$('ask').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait(20);
+    expect(ui.text('ask')).toContain('备好就打开 Claude');
+    expect(document.querySelector('.ask-hint').nextElementSibling.contains(ui.$('question'))).toBe(true); // 进度写在这个问题旁边
+    expect(ui.$('question').readOnly).toBe(true);
+    const away = () => [ui.$('settings').closest('header').inert, document.querySelector('.foot').inert, !ui.$('change')];
+    expect(away()).toEqual([true, true, true]);
+    finish({ ok: false, error: 'abstract_only', looked: 'yes' });
+    await wait(20);
+    expect(away().slice(0, 2)).toEqual([false, false]);
+    expect(ui.$('ask').textContent).not.toContain('备好就打开');
+  });
+
   describe('没问成的问题，回来还在', () => {
     const ID = '10.1038/x';
     const left = (what) => chrome.storage.session.set({ unasked: [{ ids: [ID], at: Date.now(), others: [], ...what }] });
