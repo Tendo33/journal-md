@@ -203,13 +203,13 @@ function tellFailure(ui, result, lang, { again, asking = null, copying = false }
   const nowhere = lacksFullText(result);
   const abstract = result.error === 'abstract_only';
   const free = (result.openVersions || [])[0];
-  // 提问时：问题和摘要一起复制，再把 AI 和免费全文一起打开
-  const [hand] = asking && free && free.kind !== 'pmc' ? remedies({ what: 'fulltext', urls: [fileOf(free)] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   // 免费版本或本页的 PDF 能在这里读出文字：不用下载，也不用拖文件
   const locked = nowhere && !free && result.locked; // 要登录才给全文：PDF 也打不开，不走那条路
   const pdf = nowhere && !locked && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
-  const [paper] = asking && nowhere && !locked && !free && result.pdfUrl ? remedies({ what: 'pdf', urls: [result.pdfUrl] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
-  const give = hand || paper;
+  // 提问时：问题和摘要一起复制，再把 AI 和免费全文（或本页的 PDF）一起打开
+  const own = asking && nowhere && !locked && !free && result.pdfUrl;
+  const { steps, actions } = remedies(asking && free && free.kind !== 'pmc' ? { what: 'fulltext', urls: [fileOf(free)], enough: Boolean(pdf) } : own ? { what: 'pdf', urls: [own], enough: Boolean(pdf) } : null, { lang, text: '', site: asking?.site, open: (files) => again({ allowAbstract: true, files }) });
+  const give = actions.find((x) => x.id === 'open-files');
   const end = lang === 'zh' ? '。' : '.';
   const from = free ? `${freeVersionLabel(lang, free)}${end}` : '';
   const differs = ['submittedVersion', 'acceptedVersion'].includes(free?.version) ? t(lang, 'askManyDiffers') : '';
@@ -219,13 +219,13 @@ function tellFailure(ui, result, lang, { again, asking = null, copying = false }
   const reread = { label: pageText(lang).retry, main: flaky, run: () => { again({ pdf: { url: retryPdf, result: { ...result, pdfError: undefined }, from, differs } }); } };
   ui.show({
     tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
-    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: !!asking }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf && !asking ? [from, t(lang, free ? 'paywallDescFreePdf' : 'cardPdfDesc')].filter(Boolean).join(gap) : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), locked && t(lang, asking && locked.signIn ? 'cardAfterSignIn' : 'paywallDescLocked'), nowhere && !locked && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    steps, text: result.pdfError ? pdfFailText(lang, result.pdfError, { asking: !!asking }) : pdf && !asking ? [from, t(lang, free ? 'paywallDescFreePdf' : 'cardPdfDesc')].filter(Boolean).join(gap) : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${end}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), locked && t(lang, asking && locked.signIn ? 'cardAfterSignIn' : 'paywallDescLocked'), nowhere && !locked && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
     actions: nowhere ? [
       locked?.signIn && { label: t(lang, 'stepSignIn'), main: true, run: () => { window.open(locked.signIn, '_blank', 'noopener'); } },
       pdf && { label: asking ? readPdfLabel(lang, asking.site, Boolean(free)) : t(lang, `card${copying ? 'Copy' : 'Save'}${free ? 'Free' : 'Pdf'}`), main: true, run: () => { again({ pdf: { url: pdf, result, from, differs } }); } },
       retryPdf && flaky && reread,
       give && { label: give.label, main: !pdf, run: give.run },
-      free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: !pdf && !(retryPdf && flaky), run: () => { window.open(free.url, '_blank', 'noopener'); } },
+      free && !give && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: !pdf && !(retryPdf && flaky), run: () => { window.open(free.url, '_blank', 'noopener'); } },
       !asking && result.pdfError && !flaky && !free && result.pdfUrl && { label: t(lang, 'openPdf'), main: true, run: () => { window.open(result.pdfUrl, '_blank', 'noopener'); } },
       retryPdf && !flaky && reread,
       nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: !pdf && !give && !locked?.signIn, run: () => { again(); } },

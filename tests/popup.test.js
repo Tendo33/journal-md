@@ -63,6 +63,7 @@ describe('问 AI', () => {
   test('点一个问题：带上需要的章节和省略说明，再打开选好的网站；网址里没有内容', async () => {
     const ui = await open({ read, local: { askSite: 'claude' } });
     expect(ui.text('ask')).toContain('复制并打开');
+    expect(ui.text('ask')).toContain('再粘贴'); // 网站是空着打开的：离开之前就说
     await ask(ui, 'method');
     expect(copied()).toMatch(/^这篇用了什么方法？.*\n\n---\n\n# T/);
     expect(copied()).toContain('About 2 Method');
@@ -155,7 +156,7 @@ describe('问 AI', () => {
     ui.$('question').dispatchEvent(new Event('input'));
     ui.$('ask').dispatchEvent(new Event('submit', { cancelable: true }));
     await wait(20);
-    expect(ui.text('ask')).toContain('备好就打开 Claude');
+    expect(ui.text('ask')).toContain('备好后到 Claude 粘贴');
     expect(document.querySelector('.ask-hint').nextElementSibling.contains(ui.$('question'))).toBe(true); // 进度写在这个问题旁边
     expect(ui.$('question').readOnly).toBe(true);
     const away = () => [ui.$('settings').closest('header').inert, [...document.querySelector('.foot').children].every((x) => x.inert || x.contains(ui.$('bibtex'))), !ui.$('change')];
@@ -163,7 +164,7 @@ describe('问 AI', () => {
     finish({ ok: false, error: 'abstract_only', looked: 'yes' });
     await wait(20);
     expect(away().slice(0, 2)).toEqual([false, false]);
-    expect(ui.$('ask').textContent).not.toContain('备好就打开');
+    expect(ui.$('ask').textContent).not.toContain('备好后到');
   });
 
   describe('没问成的问题，回来还在', () => {

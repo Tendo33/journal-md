@@ -499,7 +499,6 @@
   "lookedOffline": { "message": "The network failed while looking for a free version." },
   "lookAgain": { "message": "Look again" },
   "askWaiting": { "message": "“{question}” has not been asked yet." },
-  "askHand": { "message": "The button copies your question: paste it into the chat, then download the PDF and drag it in." },
   "askInPmc": { "message": "Free. Ask again from there, with the full text" },
   "askPdfDesc": { "message": "The publisher’s PDF, if you can open it" },
   "askAbstractDesc": { "message": "Copies the question and the abstract to paste" },

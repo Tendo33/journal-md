@@ -75,17 +75,16 @@ async function main() {
       const { question, site } = app.asking;
       const steps = askSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, siteId: page.type, site }).map((step) => {
         if (step.kind === 'hand') {
-          const [hand] = remedies({ what: step.what, urls: step.files }, { lang, text: '', site, open: (files) => again({ allowAbstract: true, files }) }).actions;
-          return hand && { id: `way-hand-${step.what}`, label: hand.label, desc: step.desc, run: hand.run };
+          const { steps: how, actions: [hand] } = remedies({ what: step.what, urls: step.files }, { lang, text: '', site, open: (files) => again({ allowAbstract: true, files }) });
+          return hand && { how, id: `way-hand-${step.what}`, label: hand.label, desc: step.desc, run: hand.run };
         }
         return { id: `way-${step.kind}`, label: step.label, desc: step.desc, href: step.href, run: { read: () => again({ pdf: { url: step.pdfUrl, result } }), abstract: () => again({ allowAbstract: true, files: [] }), key: run.key(), reload: run.reload() }[step.kind] };
       }).filter(Boolean);
-      const hands = steps[0]?.id.startsWith('way-hand'); // 别的行自己写明了
       const [replace, ...ways] = steps;
-      const waiting = [t(lang, 'askWaiting', { question }), hands && t(lang, 'askHand')].filter(Boolean).join(lang === 'zh' ? '' : ' ');
+      const waiting = t(lang, 'askWaiting', { question });
       const reason = !result.pdfError && (result.openVersions || []).some((l) => l.kind !== 'pmc') ? '' : paywallReason(lang, result, { asking: true }); // 有免费版本时标题已经说了
       const [hint, note] = result.pdfError ? [reason, waiting] : [waiting, reason];
-      return { ...told, hint, notes: [note], replace, ways };
+      return { ...told, hint, notes: [note], steps: replace?.how, replace, ways }; // 别的行自己写明了要做什么
     }
     const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider, siteId: page.type, copying }).map((step) => (step.kind === 'open'
       ? { label: step.label, desc: step.desc, href: step.href }
