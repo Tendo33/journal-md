@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- The popup has questions to ask an AI. One click copies the question with the sections it needs and opens the AI site you chose (ChatGPT, Claude, Gemini, DeepSeek, Kimi, Doubao, or none). You paste and send; the extension puts nothing into that site. If the text is incomplete, the popup says what is missing before opening anything.
 - The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
 
 ### Changed

@@ -54,6 +54,70 @@ test('复制：写进剪贴板，按钮上告诉多少 token；BibTeX 也能直�
   expect(ui.text('bibtex')).toBe(zh('popupQuickBibtexCopied'));
 });
 
+describe('问 AI', () => {
+  const LONG = ['# T', ...['Abstract', '1 Introduction', '2 Method', '3 Results', 'References'].map((x) => `## ${x}\n\n${`About ${x}. `.repeat(600)}`)].join('\n\n');
+  const read = () => ({ ok: true, markdown: LONG, filename: 'a.md', notices: [] });
+  const ask = (ui, preset) => ui.click(document.querySelector(`[data-ask="${preset}"]`));
+  const copied = () => navigator.clipboard.writeText.mock.calls.at(-1)?.[0];
+
+  test('点一个问题：带上需要的章节和省略说明，再打开选好的网站；网址里没有内容', async () => {
+    const ui = await open({ read, local: { askSite: 'claude' } });
+    expect(ui.text('ask')).toContain('粘贴到');
+    await ask(ui, 'method');
+    expect(copied()).toMatch(/^这篇用了什么方法？.*\n\n---\n\n# T/);
+    expect(copied()).toContain('About 2 Method');
+    expect(copied()).not.toContain('About References');
+    expect(copied()).toMatch(/没有带上的部分：.*3 Results；References/);
+    expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://claude.ai/new' }));
+  });
+
+  test('自己写的问题；换成「只复制」就不打开网站，选择记得住', async () => {
+    const ui = await open({ read });
+    const pick = ui.$('ask-site');
+    pick.value = 'none';
+    pick.dispatchEvent(new Event('change'));
+    ui.$('question').value = 'Which method was used?';
+    ui.$('question').dispatchEvent(new Event('input'));
+    ui.$('ask').dispatchEvent(new Event('submit', { cancelable: true }));
+    await wait(20);
+    expect(copied()).toMatch(/^Which method was used\?/);
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(ui.text('ask')).toMatch(/已复制.*去 AI 里粘贴/);
+    expect(ui.local.askSite).toBe('none');
+  });
+
+  test('正文不完整：先说缺什么，不直接跳走；看过后仍能打开', async () => {
+    const ui = await open({ read: () => ({ ...read(), abstractOnly: true, notices: [{ code: 'abstract_only' }] }) });
+    await ask(ui, 'trust');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(ui.text('problem')).toContain('已复制，但不完整');
+    await ui.click('open-ai');
+    expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
+  });
+
+  test('只有摘要：选「只存摘要」后接着问，不会变成保存文件', async () => {
+    const ui = await open({ read: ({ allowAbstract }) => (allowAbstract ? { ...read(), abstractOnly: true, notices: [{ code: 'abstract_only' }] } : { ok: false, error: 'abstract_only', meta: META, notices: [] }) });
+    await ask(ui, 'trust');
+    expect(ui.text('ask')).toBe(null);
+    await ui.click(ui.$('way-abstract') || ui.$('save'));
+    expect(copied()).toMatch(/^这篇的结论站得住吗/);
+    expect(ui.saves()).toEqual([]);
+  });
+
+  test('剪贴板被拒：再点只重写剪贴板，不重新读文章', async () => {
+    const readOnce = jest.fn(read);
+    const ui = await open({ read: readOnce });
+    navigator.clipboard.writeText.mockRejectedValueOnce(new Error('denied'));
+    await ask(ui, 'method');
+    expect(ui.text('problem')).toContain('没有复制成功');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    await ui.click('copy');
+    expect(readOnce).toHaveBeenCalledTimes(1);
+    expect(copied()).toMatch(/^这篇用了什么方法/);
+    expect(chrome.tabs.create).toHaveBeenCalled();
+  });
+});
+
 describe('只有摘要', () => {
   const abstract = { ok: false, error: 'abstract_only', meta: { doi: '10.1016/j.cell.1' }, fullTextUrl: 'https://doi.org/x', notices: [], openVersions: [{ url: 'https://repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' }] };
   test('最可行的一条当主按钮，其余列在下面；点「只存摘要」就存摘要', async () => {

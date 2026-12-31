@@ -120,6 +120,7 @@ async function main() {
       get: async () => (await loadSettings()).frontMatterStyle === 'obsidian',
       set: (on) => saveSettings({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
     }],
+    askKind: () => 'article',
     async detect(tab, { openPage }) {
       const check = quickCheck(tab && tab.url, await loadSettings());
       if (!check.ok) {

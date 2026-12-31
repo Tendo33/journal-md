@@ -341,6 +341,25 @@ async function main() {
   check('fix2c: eLife ZIP — nothing called permissions.request', (await ep.evaluate(() => window.__permCalls.length)) === 0);
   check('ZIP contains the note with local image links and the images', zmd.includes('](images/01-elife-09560-fig1-v1.jpg)') && !!zfiles['images/01-elife-09560-fig1-v1.jpg'] && !zmd.includes('iiif.elifesciences.org'), Object.keys(zfiles).slice(0, 4).join(','));
 
+  // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
+  await ep.selectOption('#ask-site', 'none');
+  await ep.click('[data-ask="method"]');
+  await ep.waitForFunction(() => /去 AI 里粘贴|Paste it into your AI chat/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
+  check('popup: a question is copied for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await ep.textContent('.ask-hint')), await ep.textContent('.ask-hint'));
+  await ep.evaluate(() => { window.close = () => {}; const create = chrome.tabs.create.bind(chrome.tabs); window.__opened = []; chrome.tabs.create = (tab) => { window.__opened.push(tab.url); return create(tab); }; }); // 这里的弹窗是个普通标签页，后面还要用
+  await ep.selectOption('#ask-site', 'claude');
+  const tabsBefore = new Set((await sw.evaluate(() => chrome.tabs.query({}))).map((tab) => tab.id));
+  await ep.click('[data-ask="method"]');
+  let aiTab;
+  for (let i = 0; i < 50 && !aiTab; i += 1) {
+    await ep.waitForTimeout(200);
+    aiTab = (await sw.evaluate(() => chrome.tabs.query({}))).find((tab) => !tabsBefore.has(tab.id));
+  }
+  const opened = await ep.evaluate(() => window.__opened);
+  check('popup: then the chosen AI site opens, with nothing of the note in its address', !!aiTab && opened.join() === 'https://claude.ai/new', opened.join());
+  if (aiTab) await sw.evaluate((id) => chrome.tabs.remove(id), aiTab.id);
+  await ep.bringToFront();
+
   // 预览：从弹窗打开，只留一节，带图保存 → ZIP 里只有这一节和它的图；手机宽度不横向滚动
   const [pv] = await Promise.all([ctx.waitForEvent('page'), ep.click('#preview')]);
   pv.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(`preview: ${m.text()}`); });
@@ -357,6 +376,7 @@ async function main() {
   await method.click();
   const pvAsked = await pv.locator('nav li input:checked').count();
   check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
+  await pv.selectOption('#ask-site', 'none');
   await pv.click('#copy');
   await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
   check('preview: the copy is meant for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await pv.textContent('#status')), await pv.textContent('#status'));
