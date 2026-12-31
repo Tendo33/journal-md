@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 - Formulas that MathJax had not drawn yet (Springer, Nature) or had already drawn (eLife), and tables kept on their own pages (Springer, Nature), are no longer left out when the text comes from the page.
+- Two formulas next to each other no longer run together, which made Obsidian read them as the start of a separate block.
 - A human verification page is named as one, instead of “No article content was found”.
 
 ## [1.8.1] - 2026-12-30

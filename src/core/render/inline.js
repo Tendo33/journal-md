@@ -71,8 +71,10 @@ function joinDigits(inlines) {
  * @param {{ citeNumber:(rid:string)=>number|null, includeImages?:boolean }} ctx
  */
 export function renderInlines(inlines, ctx) {
-  const parts = joinDigits(inlines).map((n) => ({ marker: MARKERS[n.t], md: renderInline(n, ctx) })).filter((p) => p.md);
+  const parts = joinDigits(inlines).map((n) => ({ marker: MARKERS[n.t], math: n.t === 'math', md: renderInline(n, ctx) })).filter((p) => p.md);
   return parts.reduce((out, p, i) => {
+    // 紧挨着的两个公式要隔开：$a$$b$ 中间的 $$ 会被当成独立公式的开头
+    if (p.math && parts[i - 1]?.math) return out + ' ' + p.md;
     if (!p.marker) return out + p.md;
     // 相邻的 * 和 ** 会连成一串，要看里面的文字
     const before = parts[i - 1]?.marker ? out.replace(STARS_END, '') : out;
