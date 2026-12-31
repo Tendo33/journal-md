@@ -73,13 +73,24 @@ export function lookedText(lang, { looked }) {
 /** 和问题一起交给 AI 的文件：能直接下载的 PDF 优先，没有就是免费版本的网页 */
 export const fileOf = (l) => (l.kind === 'arxiv' ? l.url.replace('/abs/', '/pdf/') : l.pdfUrl || l.url);
 
+/** 提问时读 PDF 的那个按钮：写明会打开哪个 AI；只复制时不写 */
+export const readPdfLabel = (lang, site, free) => (site ? t(lang, free ? 'askReadFree' : 'askReadPdf', { site }) : t(lang, 'askReadCopy'));
+
+/** PDF 没读出来的原因 */
+export function pdfFailText(lang, error, { asking = false } = {}) {
+  if (asking && error === 'pdf_no_text') return t(lang, 'askScanned');
+  const key = `pdfFastErr_${error}`;
+  const text = t(lang, key);
+  return text === key ? t(lang, 'pdfFastErr_pdf_parse') : text;
+}
+
 /** 连摘要也没有、全文另附时，和问题一起复制的内容 */
 export function bareNote({ title = '', doi = '' } = {}) {
   return `# ${title}\n${doi ? `\nhttps://doi.org/${doi}\n` : ''}`;
 }
 
 /** 上面那种情况的标题；别处有免费版本就先说这个 */
-export const noFullTextTitle = (lang, result) => t(lang, (result.openVersions || []).length ? 'paywallTitleFree' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
+export const noFullTextTitle = (lang, result) => t(lang, result.pdfError ? 'pdfReadFailed' : (result.openVersions || []).length ? 'paywallTitleFree' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
 
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {

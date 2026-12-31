@@ -2,9 +2,12 @@
 // 订阅文章的 PDF 只有用户（机构 IP、登录状态）能下载，解析服务自己按链接去取一定失败。
 // 只下载已支持站点上的 https 地址（这些域名本来就在 host_permissions 里）；不是 PDF（登录页、人机验证页）就放弃，由调用方退回只发链接。
 import { isSupportedHost } from '../core/sites/registry';
+import { base64FromBytes } from '../utils/base64';
 import { PADDLEOCR_MAX_UPLOAD_BYTES } from '@pdf-core/providers/paddleocr.js';
 
 export const PAGE_PDF_TIMEOUT_MS = 120000;
+/** 转成 base64 后要装得进一条扩展消息（64 MB） */
+export const PASSED_PDF_MAX_BYTES = 45 * 1000 * 1000;
 
 /** 只下载已支持站点上的 https 地址 */
 export function pagePdfAllowed(url) {
@@ -63,4 +66,11 @@ export async function downloadPagePdf(url, { fetchImpl = globalThis.fetch, timeo
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** 免费版本的 PDF，交给页面里的 pdf-fast.js 读。和用户自己点开一样带 Cookie：Nature、Springer 没有它就先跳去别的域名，读不到 */
+export async function passPdf(url, options = {}) {
+  const got = await downloadPagePdf(url, { maxBytes: PASSED_PDF_MAX_BYTES, ...options });
+  if (!got.ok) return { ok: false, error: { not_allowed: 'pdf_network' }[got.reason] || `pdf_${got.reason}` };
+  return { ok: true, base64: base64FromBytes(new Uint8Array(await got.blob.arrayBuffer())) };
 }

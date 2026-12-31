@@ -307,7 +307,7 @@ describe('only an abstract on the page → legal free version elsewhere', () => 
     doc.getElementById('fulltextcontent').remove();
     const r = await exportArticle({ doc, url: 'https://europepmc.org/article/MED/33900001', fetchJats: notOa, services: { findOpenVersion }, now: NOW });
     expect(r).toMatchObject({ ok: false, error: 'abstract_only' });
-    expect(r.openVersions).toEqual([expect.objectContaining({ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7000002/' }), ...links]); // 本页写着 PMC 编号
+    expect(r.openVersions).toEqual([expect.objectContaining({ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7000002/' }), ...links.map((l) => expect.objectContaining(l))]); // 本页写着 PMC 编号
   });
 
   test("'last': looks for the full text first, and settles for the abstract only when there is none", async () => {

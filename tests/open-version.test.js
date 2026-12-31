@@ -143,3 +143,10 @@ describe('findOpenVersion', () => {
     expect(fetchImpl.mock.calls.length).toBe(calls);
   });
 });
+
+test('能在页面里读出文字的 PDF：arXiv 和受支持的站点；别的仓库、PMC、http 都不算', () => {
+  const { readablePdf } = require('@core/oa/open-version');
+  expect(readablePdf({ kind: 'arxiv', url: 'https://arxiv.org/abs/1911.01234' })).toBe('https://arxiv.org/pdf/1911.01234');
+  expect(readablePdf({ kind: 'pdf', url: 'x', pdfUrl: 'https://www.nature.com/articles/a.pdf' })).toBe('https://www.nature.com/articles/a.pdf');
+  for (const l of [{ kind: 'pdf', pdfUrl: 'https://repo.example.edu/x.pdf' }, { kind: 'pdf', pdfUrl: 'http://www.nature.com/a.pdf' }, { kind: 'pdf', pdfUrl: '' }, { kind: 'pmc', pdfUrl: 'https://www.nature.com/a.pdf' }]) expect(readablePdf(l)).toBe('');
+});

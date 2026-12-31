@@ -270,7 +270,7 @@
     "message": "拿到的不是 PDF（可能是登录页或人机验证页）。请先在浏览器里打开一次 PDF，确认能看到再试。"
   },
   "pdfFastErr_pdf_too_large": {
-    "message": "PDF 超过 80 MB，没有解析。"
+    "message": "PDF 太大，没有读。"
   },
   "pdfFastErr_pdf_timeout": {
     "message": "下载 PDF 超时。"
@@ -525,5 +525,17 @@
   "cardOpenFree": { "message": "打开免费版本" },
   "paywallTitleFree": { "message": "本页没有全文，别处有免费版本" },
   "paywallDescPmc": { "message": "PubMed Central 的网页免费能看，在那里可以导出全文。" },
-  "paywallDescFree": { "message": "没法直接转换，可以先打开看看。" }
+  "paywallDescFree": { "message": "没法直接转换，可以先打开看看。" },
+  "askReadPdf": { "message": "读出 PDF 的文字去问 {site}" },
+  "askReadPdfDesc": { "message": "和问题一起复制，粘贴就能问；公式、表格可能不全" },
+  "askReadFree": { "message": "读出免费全文去问 {site}" },
+  "askReadCopy": { "message": "读出 PDF 的文字，和问题一起复制" },
+  "askReadFreeDesc": { "message": "来自 {where}，粘贴就能问；公式、表格可能不全" },
+  "askHandToo": { "message": "公式、图片也要时用：粘贴问题，再把 PDF 拖进去" },
+  "askScanned": { "message": "这份 PDF 没有文字层，多半是扫描版。把文件交给 AI，它多半能自己认字。" },
+  "stepUsePdf": { "message": "改用 PDF 里的文字" },
+  "stepReadFree": { "message": "读出免费版 PDF 的文字" },
+  "pdfReadFailed": { "message": "PDF 没读出来" },
+  "pdfReadShort": { "message": "读 PDF {done}/{total} 页" },
+  "paywallDescFreePdf": { "message": "是一份 PDF，能读出文字；公式、表格可能不完整。" }
 }

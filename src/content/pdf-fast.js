@@ -8,8 +8,10 @@ import { layoutPdfText } from '../pdf/text-layout';
 import { renderFrontMatter, formatExported } from '../core/render/frontmatter';
 import { buildFilename } from '../core/filename';
 import { loadSettings } from '../config/settings';
+import { isSupportedHost } from '../core/sites/registry';
 import { MSG } from '../utils/messages';
-import { STOP_READING, canceledError, isCanceled, reading, stopIfCanceled, stopReading } from '../utils/cancel';
+import { bytesFromBase64 } from '../utils/base64';
+import { STOP_READING, canceledError, isCanceled, orStopped, reading, stopIfCanceled, stopReading } from '../utils/cancel';
 
 // 不另开 worker（content script 不能从扩展地址创建 worker）：pdf.js 发现 globalThis.pdfjsWorker 就在当前线程里运行
 globalThis.pdfjsWorker = pdfjsWorker;
@@ -21,6 +23,11 @@ export const PDF_TEXT_ROUTE = 'pdf-text';
 async function downloadPdf(url, signal) {
   const target = new URL(url, location.href);
   if (target.protocol !== 'https:') return { ok: false, error: 'pdf_not_https' };
+  // 免费版本常在另一家受支持的出版商那里：页面读不到，由已有权限的后台取
+  if (target.origin !== location.origin && isSupportedHost(target.hostname)) {
+    const got = await orStopped(chrome.runtime.sendMessage({ type: MSG.FETCH_PDF, url: target.href }), signal);
+    return got?.ok ? { ok: true, data: bytesFromBase64(got.base64) } : { ok: false, error: got?.error || 'pdf_network' };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PDF_FAST_TIMEOUT_MS);
   const stop = () => controller.abort();
@@ -45,10 +52,12 @@ async function downloadPdf(url, signal) {
 const report = (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage: 'pages', done, total })).catch(() => {}); };
 
 /**
+ * 读出文字，排成 Markdown，不保存
  * @param {{pdfUrl:string, meta:object}} req
- * @param {AbortSignal} [signal] 取消以后不再下载、不再读下一页，也不写文件；已经交给后台写的不收回
+ * @param {AbortSignal} [signal] 取消以后不再下载、不再读下一页
+ * @param {(done:number, total:number)=>void} [onPage]
  */
-export async function runFastPdf(req, signal) {
+export async function readPdf(req, signal, onPage = report) {
   const got = await downloadPdf(req.pdfUrl, signal);
   if (!got.ok) return got;
   let pages;
@@ -56,7 +65,7 @@ export async function runFastPdf(req, signal) {
     // 不执行 PDF 里的脚本、不用 eval 编译字体
     const task = pdfjs.getDocument({ data: got.data, isEvalSupported: false, enableScripting: false, disableFontFace: true, verbosity: 0 });
     try {
-      pages = await extractPages(await task.promise, { signal, onPage: report });
+      pages = await extractPages(await task.promise, { signal, onPage });
     } finally {
       task.destroy();
     }
@@ -74,18 +83,28 @@ export async function runFastPdf(req, signal) {
   const head = [`# ${meta.title || document.title}`];
   if (meta.authors && meta.authors.length) head.push(`**Authors:** ${meta.authors.map((a) => a.name || a).join(', ')}`);
   head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete.');
+  if (new URL(req.pdfUrl, location.href).origin !== location.origin) head.push(`**PDF:** <${req.pdfUrl}>`); // 免费版本可能和正式发表的不同
   const markdown = `${fm}\n\n${head.join('\n\n')}\n\n${r.markdown}\n`;
   const filename = buildFilename(meta, settings.filenameTemplate).replace(/\.md$/, ' (PDF).md');
   await breathe(); // 排版是一口气做完的，期间点的「取消」到这里才收得到
   stopIfCanceled(signal);
+  return { ok: true, markdown, filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn };
+}
+
+/** 弹窗点「快速解析 PDF」：读完存下来；req.keep 时只把文字交回去 */
+export async function runFastPdf(req, signal) {
+  const read = await readPdf(req, signal);
+  if (!read.ok || req.keep) return read;
+  const { markdown, filename, ...facts } = read;
   const saved = await chrome.runtime.sendMessage({ type: MSG.SAVE_NOTE, markdown, filename });
   if (!saved || !saved.ok) return { ok: false, error: (saved && saved.error) || 'download_failed', folder: saved && saved.folder };
   // downloadId 一路带回弹窗，快速解析保存后也能给「在文件夹中显示」
-  return { ok: true, filename: saved.filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn, downloadId: saved.downloadId ?? null };
+  return { ...facts, filename: saved.filename, downloadId: saved.downloadId ?? null };
 }
 
 if (!globalThis.__journalMdPdfFastLoaded) {
   globalThis.__journalMdPdfFastLoaded = true;
+  globalThis.__journalMdReadPdf = readPdf; // 正文脚本在同一个环境里，网页上提问时直接用
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     // 正文脚本也听 STOP_READING 并负责回话；名字是各记各的
     if (message?.type === STOP_READING) stopReading(message.read);

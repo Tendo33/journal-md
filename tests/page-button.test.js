@@ -98,6 +98,34 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   expect(page.sent.filter((m) => m.site).at(-1)).toMatchObject({ site: 'deepseek', files: ['https://repo.example.edu/x.pdf'] });
 });
 
+test('提问时本页没有全文：在页面里读 PDF，报页数，再打开网站；没读出来就说原因', async () => {
+  const page = await open({ save: { ok: true } });
+  const ask = async () => { await page.press(page.root.querySelector('[data-act="ask"]')); await page.press(page.root.querySelector('[data-ask="trust"]')); await wait(600); };
+  jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));
+  const pdfUrl = 'https://www.nature.com/articles/s41586-021-03819-2.pdf';
+  mockExport.mockResolvedValue({ ok: false, error: 'no_content', notices: [], looked: 'yes', meta: { title: 'A letter' }, pdfUrl, openVersions: [] });
+  const titles = [];
+  globalThis.__journalMdReadPdf = async (_req, _signal, onPage) => { onPage(3, 12); titles.push(page.card().querySelector('b').textContent); return { ok: true, markdown: '# 从 PDF 读的', pages: 12 }; };
+  try {
+    await ask();
+    expect(page.button('打开 DeepSeek 和 PDF')).toBeTruthy();
+    await page.press(page.button('读出 PDF 的文字去问 DeepSeek'));
+    expect(titles).toEqual(['正在读 PDF：3/12 页']);
+    expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toContain('# 从 PDF 读的');
+    expect(page.sent.at(-1)).toMatchObject({ site: 'deepseek' });
+    await page.press(page.root.querySelector('.close'));
+    globalThis.__journalMdReadPdf = async () => ({ ok: false, error: 'pdf_http' });
+    await ask();
+    await page.press(page.button('读出 PDF 的文字去问 DeepSeek'));
+    expect(page.card().textContent).toContain(zh('pdfReadFailed'));
+    expect(page.card().textContent).toContain(zh('pdfFastErr_pdf_http'));
+    expect(page.button('读出 PDF 的文字去问 DeepSeek')).toBeUndefined();
+    await page.press(page.button('打开 DeepSeek 和 PDF'));
+    await wait(600);
+    expect(page.sent.at(-1)).toMatchObject({ site: 'deepseek', files: [pdfUrl] });
+  } finally { delete globalThis.__journalMdReadPdf; }
+});
+
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {
   const page = await open();
   await page.press(page.root.querySelector('[data-act="hide"]'));

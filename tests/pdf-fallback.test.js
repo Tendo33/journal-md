@@ -6,7 +6,7 @@ import { createPdfRunner, PDF_SOURCE_ROUTE } from '@/background/pdf-task';
 import { createPdfRegistry, journalMineruProvider, journalPaddleProvider } from '@/pdf/providers';
 import { normalizePdfSettings, savePdfSettings, loadPdfSettings, pdfReady, PDF_SETTINGS_KEY, PDF_TASK_KEY } from '@/pdf/settings';
 import * as oa from '@/core/oa/open-access';
-import { downloadPagePdf, pagePdfAllowed } from '@/pdf/page-pdf';
+import { downloadPagePdf, pagePdfAllowed, passPdf } from '@/pdf/page-pdf';
 import { pdfErrorText, pdfStatusText } from '@/ui/shared/pdf-text';
 import { defineProvider } from '@pdf-core/provider.js';
 import { paddleocrProvider } from '@pdf-core/providers/paddleocr.js';
@@ -273,4 +273,13 @@ describe('downloading the article PDF in the browser', () => {
     const blob = new Blob(['%PDF-1.7'], { type: 'application/pdf' });
     await expect(journalPaddleProvider.submit({ url: `${NATURE}.pdf`, file: blob }, { token: 't' }, { fetch, keepAlive: { ping: () => {} } })).rejects.toMatchObject({ code: 'AUTH_INVALID' });
   });
+});
+
+test('交给页面读的 PDF：只取受支持的站点，原样转成 base64；登录页说不是 PDF', async () => {
+  const reply = (body) => async () => new Response(body);
+  await expect(passPdf(`${NATURE}.pdf`, { fetchImpl: reply('%PDF-1.4') })).resolves.toEqual({ ok: true, base64: btoa('%PDF-1.4') });
+  await expect(passPdf(`${NATURE}.pdf`, { fetchImpl: reply('<html>') })).resolves.toEqual({ ok: false, error: 'pdf_not_pdf' });
+  const fetchImpl = jest.fn();
+  await expect(passPdf('https://evil.example/x.pdf', { fetchImpl })).resolves.toEqual({ ok: false, error: 'pdf_network' });
+  expect(fetchImpl).not.toHaveBeenCalled();
 });

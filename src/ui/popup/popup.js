@@ -4,7 +4,7 @@ import { resolveLanguage, t } from '../../config/i18n';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
 import { renderBibtex } from '../../core/render/bibtex';
 import { loadPdfSettings, pdfReady } from '../../pdf/settings';
-import { askToRead, isCanceled, stopIfCanceled } from '../../utils/cancel';
+import { askToRead, canceledError, isCanceled, stopIfCanceled } from '../../utils/cancel';
 import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
 import { noteIds } from '../../core/sites/registry';
@@ -45,17 +45,17 @@ async function main() {
   }
 
   function pagesStep({ done, total }) {
-    return { label: t(lang, 'pdfFastPage', { done, total }), say: t(lang, 'pdfFastWorking'), value: total ? done / total : null };
+    return { label: t(lang, 'pdfFastPage', { done, total }), short: t(lang, 'pdfReadShort', { done, total }), say: t(lang, 'pdfFastWorking'), value: total ? done / total : null };
   }
   let parsing = false; // 上一个弹窗开始、还在读的 PDF 也会报页数，和现在做的事无关
   const STEPS = { tables: tablesStep, pages: (message) => (parsing ? pagesStep(message) : null) };
 
   /** 取不到全文：第一条路当主按钮，其余的列在下面 */
-  function paywall(result, { page, openPage }, again) {
+  function paywall(result, { page, openPage }, again, copying) {
     const run = {
       parse: (step) => () => { app.show({ problem: null }); pdf.start({ url: step.pdfUrl }, page.meta, provider); },
       key: () => () => openPage('options.html#elsevierKey'),
-      'pdf-fast': () => parseFast,
+      'pdf-fast': (step) => (copying ? () => again({ pdf: { url: step.pdfUrl, result } }) : () => parseFast(step.pdfUrl)),
       abstract: () => () => again({ allowAbstract: true }),
       reload: () => () => app.refresh(),
     };
@@ -66,20 +66,21 @@ async function main() {
     const told = { ok: false, code: result.error, tone: 'warn', title: noFullTextTitle(lang, result), actions };
     if (app.asking) {
       const { question, site } = app.asking;
-      const steps = askSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, siteId: page.type }).map((step) => {
+      const steps = askSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, siteId: page.type, site }).map((step) => {
         if (step.kind === 'hand') {
           const [hand] = remedies({ what: step.what, urls: step.files }, { lang, text: '', site, open: (files) => again({ allowAbstract: true, files }) }).actions;
           return hand && { id: `way-hand-${step.what}`, label: hand.label, desc: step.desc, run: hand.run };
         }
-        return { id: `way-${step.kind}`, label: step.label, desc: step.desc, href: step.href, run: { abstract: () => again({ allowAbstract: true, files: [] }), key: run.key(), reload: run.reload() }[step.kind] };
+        return { id: `way-${step.kind}`, label: step.label, desc: step.desc, href: step.href, run: { read: () => again({ pdf: { url: step.pdfUrl, result } }), abstract: () => again({ allowAbstract: true, files: [] }), key: run.key(), reload: run.reload() }[step.kind] };
       }).filter(Boolean);
-      const hands = steps.some((step) => step.id.startsWith('way-hand'));
+      const hands = steps[0]?.id.startsWith('way-hand'); // 别的行自己写明了
       const [replace, ...ways] = steps;
       const waiting = [t(lang, 'askWaiting', { question }), hands && t(lang, 'askHand')].filter(Boolean).join(lang === 'zh' ? '' : ' ');
-      const reason = (result.openVersions || []).some((l) => l.kind !== 'pmc') ? '' : paywallReason(lang, result); // 有免费版本时标题已经说了
-      return { ...told, hint: waiting, notes: [reason], replace, ways };
+      const reason = !result.pdfError && (result.openVersions || []).some((l) => l.kind !== 'pmc') ? '' : paywallReason(lang, result, { asking: true }); // 有免费版本时标题已经说了
+      const [hint, note] = result.pdfError ? [reason, waiting] : [waiting, reason];
+      return { ...told, hint, notes: [note], replace, ways };
     }
-    const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider, siteId: page.type }).map((step) => (step.kind === 'open'
+    const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider, siteId: page.type, copying }).map((step) => (step.kind === 'open'
       ? { label: step.label, desc: step.desc, href: step.href }
       : { id: `way-${step.kind}`, label: step.label, desc: step.desc, run: run[step.kind](step), more: step.href && { label: t(lang, 'openLinkOpen'), href: step.href } }));
     return { ...told, hint: paywallReason(lang, result), replace, ways };
@@ -120,11 +121,11 @@ async function main() {
     return { quiet: true };
   }, { label: t(lang, 'lackFinding'), route: 'look', again: lookForText, stop: true, aim: t(lang, 'lackAim') });
 
-  function outcome(result, again) {
+  function outcome(result, again, copying = false) {
     if (!result) return { ok: false, code: 'interrupted' };
     if (!result.ok) {
       const { error, folder } = result;
-      if (lacksFullText(result)) return paywall(result, app, again);
+      if (lacksFullText(result)) return paywall(result, app, again, copying);
       if (saveErrorText(lang, error)) return { ok: false, code: error, folder };
       return { ok: false, code: error || 'unknown', ...sentence(errorText(lang, error, result)), refresh: error === 'content_unreachable' };
     }
@@ -137,26 +138,30 @@ async function main() {
     };
   }
 
-  /** 把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层、保存 Markdown（不经过第三方） */
-  const parseFast = () => app.run(async () => {
+  /** 把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层（不经过第三方）；keep 时把文字拿回来，否则由页面保存 */
+  async function readPdf(url, { keep = false } = {}) {
     const { page, tab, signal } = app;
-    let r;
     parsing = true;
     try {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf-fast.js'] });
       stopIfCanceled(signal);
       // 等页面自己回话：取消时它可能已经在写文件了，那就照实说存好了
-      r = await askToRead((message) => chrome.tabs.sendMessage(tab.id, message), { type: MSG.PDF_FAST, pdfUrl: page.pdf.url, meta: page.meta }, signal, { wait: true });
-    } catch (_) {
-      r = { ok: false, error: 'content_unreachable' };
+      return await askToRead((message) => chrome.tabs.sendMessage(tab.id, message), { type: MSG.PDF_FAST, pdfUrl: url, meta: page.meta, ...(keep && { keep }) }, signal, { wait: !keep });
+    } catch (e) {
+      return { ok: false, error: isCanceled(e) ? e.code : 'content_unreachable' };
     } finally {
       parsing = false;
     }
+  }
+
+  const parseFast = (url = app.page.pdf.url) => app.run(async () => {
+    const { signal } = app;
+    const r = await readPdf(url);
     if (r && r.ok) return { ok: true, filename: r.filename, downloadId: r.downloadId, notes: [t(lang, 'pdfFastPages', { pages: r.pages || 0 })] };
     const error = signal.aborted ? 'canceled' : (r && r.error) || 'pdf_parse';
     if (saveErrorText(lang, error)) return { ok: false, code: error, folder: r.folder };
     return { ok: false, code: error, ...sentence(pdfStatusText(lang, { state: 'fast_failed', error })) };
-  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: parseFast, stop: true, counted: true });
+  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: () => parseFast(url), stop: true, counted: true });
 
   async function copyBibtex(button) {
     const done = await writeClipboard(renderBibtex(app.page.meta), document);
@@ -211,13 +216,19 @@ async function main() {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab, page, other, signal }, { allowAbstract = false, files }, again) {
+    async read({ tab, page, other, signal }, { allowAbstract = false, files, pdf: file }, again) {
+      if (file && !allowAbstract) {
+        const got = await readPdf(file.url, { keep: true });
+        if (got?.ok) return { ok: true, markdown: got.markdown, filename: got.filename, tone: 'info', notes: [t(lang, 'pdfFastPages', { pages: got.pages || 0 })] };
+        if (isCanceled({ code: got?.error })) throw canceledError();
+        return outcome({ ...file.result, pdfError: got?.error || 'pdf_parse' }, again, true);
+      }
       const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract: other && allowAbstract ? 'last' : allowAbstract }, signal).catch((e) => {
         if (isCanceled(e)) throw e;
         return { ok: false, error: 'content_unreachable' };
       });
       if (files?.length && result && lacksFullText(result)) return { ok: true, markdown: bareNote(result.meta), filename: '', notes: [] }; // 全文由用户拖进去
-      if (!result || !result.ok) return outcome(result, again);
+      if (!result || !result.ok) return outcome(result, again, true);
       if (!other) found(result);
       const { notes } = describeResult(result, lang);
       return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result), fix: fixFor(result, other ? '' : page.pdf?.url) };
@@ -232,7 +243,7 @@ async function main() {
     fromJob: (job, _app, again) => outcome(jobResult(job), again),
     quiet: ({ page }) => [
       page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },
-      page.pdf && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), run: parseFast },
+      page.pdf && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), run: () => parseFast() },
       page.pdf && provider && {
         id: 'pdf', label: t(lang, 'pdfButton', { provider: providerLabel(provider) }), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), always: true,
         run: () => pdf.start(page.pdf, page.meta, provider),

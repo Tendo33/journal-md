@@ -35,12 +35,21 @@ const PLOS_XML = `<article xmlns:mml="http://www.w3.org/1998/Math/MathML"><front
   <body><sec><title>Modeling</title><p>Let <inline-formula><mml:math><mml:mi>R</mml:mi></mml:math></inline-formula> be the ratio.</p></sec></body></article>`;
 // 网站拦下来的人机验证页：地址还是文章的
 const CHECK_URL = `${NATURE_URL}?e2e=check`;
+// 只有题目和 PDF 的文章：提问时在页面里读 PDF
+const PDF_ONLY_URL = `${NATURE_URL}?e2e=pdf-only`;
+const PDF_ONLY = `<html><head><title>A letter</title><meta name="citation_title" content="A letter kept as a PDF"><meta name="citation_doi" content="10.1038/e2e-letter"><meta name="citation_journal_title" content="Nature"><meta name="citation_pdf_url" content="${NATURE_URL}.pdf"></head><body><h1>A letter kept as a PDF</h1></body></html>`;
+// 摘要页，免费版本是另一家受支持的出版商的 PDF：页面里会被 CORS 拦下，由后台取
+const PUBMED_FREE_URL = 'https://pubmed.ncbi.nlm.nih.gov/40000009/';
+const FREE_DOI = '10.1038/e2e-free';
+const FREE_COPY = JSON.stringify({ is_oa: true, oa_locations: [{ url: `${NATURE_URL}.pdf`, url_for_pdf: `${NATURE_URL}.pdf`, url_for_landing_page: NATURE_URL, host_type: 'publisher', version: 'publishedVersion' }] });
 const ELIFE_FULL = fixture('html/elife-09560.html').replace(/…\s*<button class="caption-text__toggle[^>]*>see more<\/button>/g, 'and the caption goes on.');
 const ELIFE_FIGURES = `<main><div id="fig1s1" class="asset-viewer-inline asset-viewer-inline--supplement" data-parent-asset-id="fig1"><span class="asset-viewer-inline__header_text__prominent">Figure 1—figure supplement 1</span>
   <figure><img src="https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-figsupp1-v1.tif/full/617,/0/default.jpg"><figcaption><p>An extra view.</p></figcaption></figure></div></main>`;
 const ROUTES = {
   [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
   [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
+  [PDF_ONLY_URL]: { type: 'text/html', body: PDF_ONLY },
+  [PUBMED_FREE_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html').replace(/31768545/g, '40000009').replaceAll('10.1093/jas/skz370', FREE_DOI) },
   [CHECK_URL]: { type: 'text/html', body: '<html><head><title>Just a moment...</title></head><body><h1>Verifying you are human</h1></body></html>' },
   [NATURE_TABLE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => m + FORMULA_AND_TABLE) },
   [`${NATURE_URL}/tables/1`]: { type: 'text/html', body: TABLE_PAGE },
@@ -134,6 +143,7 @@ async function main() {
       return route.fulfill({ status: 200, contentType: 'application/json', body: NO_HITS });
     }
     // 只有摘要时会查免费版本。这里回「没有」，避免打到 Unpaywall / bioRxiv / Elsevier。
+    if (url.startsWith('https://api.unpaywall.org/') && decodeURIComponent(url).includes(FREE_DOI)) return route.fulfill({ status: 200, contentType: 'application/json', body: FREE_COPY });
     if (url.startsWith('https://api.unpaywall.org/')) {
       return route.fulfill({ status: 404, contentType: 'application/json', body: '{"HTTP_status_code":404,"error":"e2e mock: not found"}' });
     }
@@ -595,8 +605,50 @@ async function main() {
   const pdfNotes = await finished();
   const pdfNote = pdfNotes.slice().sort((x, y) => String(x.startTime).localeCompare(String(y.startTime))).pop();
   check('the cancelled parse wrote nothing, the second one wrote one note', pdfNotes.length === beforePdf + 1 && /Page 12 line 40 says/.test(fs.readFileSync(pdfNote.filename, 'utf8')), `${pdfNotes.length - beforePdf}`);
-  articlePdf = plainPdf;
   await quick.close();
+
+  // 没有全文但有 PDF：提问时在页面里读出文字，再打开 AI。不读真的剪贴板，只看弹窗写了什么进去
+  await sw.evaluate(() => { globalThis.realCreate = chrome.tabs.create; globalThis.opened = []; chrome.tabs.create = async (tab) => { globalThis.opened.push(tab.url); return {}; }; return chrome.storage.local.set({ askSite: 'claude' }); });
+  const askInPopup = async (url) => {
+    const tab = await ctx.newPage();
+    await tab.goto(url);
+    await tab.waitForTimeout(500);
+    const pop = await openPopup(await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, url), url);
+    await pop.evaluate(() => {
+      window.close = () => {};
+      window.__opened = [];
+      chrome.tabs.create = async (t) => { window.__opened.push(t.url); return {}; };
+      window.navigator.clipboard.write = async ([item]) => { window.__text = await (await item.getType('text/plain')).text(); };
+    });
+    await pop.click('[data-ask="method"]');
+    await pop.waitForSelector('#problem:not([hidden])', { timeout: 20000 }).catch(() => {});
+    const offered = await pop.textContent('#save');
+    await pop.click('#save');
+    await pop.waitForFunction(() => window.__opened.length > 0, null, { timeout: 30000 }).catch(() => {});
+    const got = { offered, ...await pop.evaluate(() => ({ opened: window.__opened, text: window.__text || '', body: document.body.innerText })) };
+    await pop.close();
+    return { got, tab };
+  };
+  const filesBefore = (await finished()).length;
+  const letter = await askInPopup(PDF_ONLY_URL);
+  check('no full text but a PDF: asking reads it in the page and takes the text along', /PDF/.test(letter.got.offered) && letter.got.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(letter.got.text), JSON.stringify({ ...letter.got, text: letter.got.text.slice(0, 200) }));
+  const ownBall = letter.tab.locator('#journal-md-page-button');
+  await letter.tab.bringToFront();
+  await letter.tab.mouse.move(5, 5);
+  await ownBall.locator('.ball').hover();
+  await ownBall.locator('[data-act="ask"]').hover();
+  await ownBall.locator('[data-ask="method"]').click({ timeout: 5000 }).catch(() => {});
+  await ownBall.locator('.card .does .main').click({ timeout: 20000 }).catch(() => {});
+  await ownBall.locator('.card[data-tone="good"]').waitFor({ timeout: 30000 }).catch(() => {});
+  const cardSays = await ownBall.locator('.card').textContent();
+  check('the same from the button on the page', /12/.test(cardSays) && (await sw.evaluate(() => globalThis.opened)).join() === 'https://claude.ai/new', cardSays);
+  await letter.tab.close();
+  const copyElsewhere = await askInPopup(PUBMED_FREE_URL);
+  check('a free PDF on another supported site is fetched by the background and read', copyElsewhere.got.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(copyElsewhere.got.text), JSON.stringify({ ...copyElsewhere.got, text: copyElsewhere.got.text.slice(0, 200) }));
+  await copyElsewhere.tab.close();
+  check('asking with a PDF saves no file', (await finished()).length === filesBefore);
+  await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; return chrome.storage.local.remove('askSite'); });
+  articlePdf = plainPdf;
 
   // PDF 解析（Simon 10-30 18:06）：没有启用开关、没有确认、不申请权限——给所选后端填了 Token 就有按钮，点了直接发（发给上面模拟的后端）
   await sw.evaluate(() => chrome.storage.local.set({ pdfSettings: { provider: 'paddleocr', tokens: { paddleocr: 'e2e-placeholder' } } }));

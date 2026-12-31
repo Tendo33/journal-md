@@ -369,6 +369,65 @@ describe('只有摘要', () => {
   });
 });
 
+describe('没有全文但有 PDF：读出文字接着做', () => {
+  const none = { ok: false, error: 'no_content', meta: META, notices: [], looked: 'yes', openVersions: [], fullTextUrl: 'https://doi.org/x' };
+  const text = '# 从 PDF 读的\n\n正文';
+  const ask = (ui) => ui.click(document.querySelector('[data-ask="trust"]'));
+  const copied = () => navigator.clipboard.writeText.mock.calls.at(-1)?.[0];
+  test('提问：点一下就带着文字打开 AI，不存文件', async () => {
+    const ui = await open({ read: () => none, fast: () => ({ ok: true, markdown: text, filename: 'a (PDF).md', pages: 12 }), local: { askSite: 'claude' } });
+    await ask(ui);
+    expect(label(ui)).toBe(zh('askReadPdf', { site: 'Claude' }));
+    expect(ui.text('ways')).toContain('打开 Claude 和 PDF');
+    await ui.click('save');
+    expect(ui.asked.find((m) => m.type === MSG.PDF_FAST)).toMatchObject({ pdfUrl: INFO.pdf.url, keep: true });
+    expect(copied()).toMatch(/^这篇的结论站得住吗[\s\S]*从 PDF 读的/);
+    expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://claude.ai/new']);
+    expect(ui.saves()).toEqual([]);
+  });
+  test('没读出来：说原因，不再给同一条路，还能把 PDF 交给 AI；扫描版另有说法', async () => {
+    let error = 'pdf_not_pdf';
+    const ui = await open({ read: () => none, fast: () => ({ ok: false, error }) });
+    await ask(ui);
+    await ui.click('save');
+    expect(ui.text('problem')).toContain(zh('pdfReadFailed'));
+    expect(ui.text('problem')).toContain(zh('pdfFastErr_pdf_not_pdf'));
+    expect(ui.text('problem')).toContain('还没问出去');
+    expect(label(ui)).toBe('打开 DeepSeek 和 PDF');
+    expect(ui.$('way-read')).toBeNull();
+    await ui.click('back');
+    error = 'pdf_no_text';
+    await ask(ui);
+    await ui.click('save');
+    expect(ui.text('problem')).toContain(zh('askScanned'));
+  });
+  test('读到一半取消：马上停，不打开网站', async () => {
+    const ui = await open({ read: () => none, fast: () => new Promise(() => {}) });
+    await ask(ui);
+    await ui.click('save');
+    await ui.click(document.querySelector('.ask .cancel, .ask [data-act="cancel"], #ask-cancel') || 'cancel');
+    const { read } = ui.asked.find((m) => m.type === MSG.PDF_FAST);
+    expect(ui.asked).toContainEqual(expect.objectContaining({ type: 'stopReading', read }));
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+  });
+  test('免费版本读得到就先给它；读不到的仓库照旧打开', async () => {
+    const free = { kind: 'arxiv', url: 'https://arxiv.org/abs/1', pdfUrl: '', textUrl: 'https://arxiv.org/pdf/1', version: 'submittedVersion', repository: 'arXiv' };
+    const ui = await open({ read: () => ({ ...none, openVersions: [free] }), fast: () => ({ ok: true, markdown: text, filename: 'a.md', pages: 3 }) });
+    await ask(ui);
+    expect(label(ui)).toBe(zh('askReadFree', { site: 'DeepSeek' }));
+    await ui.click('save');
+    expect(ui.asked.find((m) => m.type === MSG.PDF_FAST).pdfUrl).toBe(free.textUrl);
+  });
+  test('复制：读出的文字进剪贴板，不存成文件', async () => {
+    const ui = await open({ read: () => none, fast: () => ({ ok: true, markdown: text, filename: 'a.md', pages: 12 }) });
+    await ui.click('copy');
+    expect(label(ui)).toBe(zh('stepUsePdf'));
+    await ui.click('save');
+    expect(copied()).toBe(text);
+    expect(ui.text('problem')).toContain('12');
+  });
+});
+
 describe('本页没有全文，点之前就说清楚', () => {
   const lacking = { ...INFO, siteId: 'pubmed', routes: { dom: false, jats: false, open: true, abstract: true } };
   test('有全文的页面不显示', async () => {

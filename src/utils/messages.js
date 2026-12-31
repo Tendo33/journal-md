@@ -16,6 +16,8 @@ export const MSG = Object.freeze({
   SAVE_NOTE: 'JMD_SAVE_NOTE', // pdf-fast.js / 预览页 → background：保存已经转换好的 Markdown
   PDF_START: 'JMD_PDF_START', // popup → background：开始 PDF 解析（带本次的 OA 确认）
   PDF_FAST: 'JMD_PDF_FAST', // popup → 注入的 pdf-fast.js：在文章页里用 pdf.js 读 PDF 文字层（不经过第三方）
+  PDF_READER: 'JMD_PDF_READER', // content → background：把 pdf-fast.js 装进这个页面，提问时在页面里读 PDF
+  FETCH_PDF: 'JMD_FETCH_PDF', // pdf-fast.js → background：别的受支持站点上的免费 PDF，页面里会被 CORS 拦下
   PDF_TEST: 'JMD_PDF_TEST', // options → background：测试后端 Token（不提交任务）
   FETCH_ASSET: 'JMD_FETCH_ASSET', // content → background：页面里被 CORS 拦下的图片，只限已授权的支持站点
   MCP_GET_STATUS: 'JMD_MCP_GET_STATUS', // popup / options → background：读取本地 MCP Bridge 状态

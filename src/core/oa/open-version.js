@@ -5,6 +5,7 @@
 //   4. 都取不到结构化全文 → 只返回链接（arXiv 交给 arXiv to Markdown；PDF 可以交给 PDF 解析）
 // 结果按 DOI 缓存 10 分钟；超时、网络错误不缓存。
 import { normalizeDoi } from '../ids';
+import { isSupportedHost } from '../sites/registry';
 import { lookupUnpaywall } from './unpaywall';
 import { findPreprint, fetchPreprintXml } from './biorxiv';
 
@@ -83,4 +84,16 @@ export function createOpenVersionService({ fetchImpl, fetchJats, maxEntries = 16
     return p;
   }
   return { get, _cache: cache };
+}
+
+/** 能在页面里直接读出文字的 PDF 地址：arXiv 允许跨站读取，受支持的站点本来就有权限；别的仓库读不到，给空 */
+export function readablePdf({ kind, url, pdfUrl }) {
+  if (kind === 'pmc') return '';
+  try {
+    const target = new URL(kind === 'arxiv' ? url.replace('/abs/', '/pdf/') : pdfUrl);
+    const arxiv = target.hostname === 'arxiv.org' && target.pathname.startsWith('/pdf/');
+    return target.protocol === 'https:' && (arxiv || isSupportedHost(target.hostname)) ? target.href : '';
+  } catch (_) {
+    return '';
+  }
 }

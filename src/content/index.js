@@ -6,7 +6,7 @@ import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { CANCEL_EXPORT, STOP_READING, canceledError, isCanceled, orStopped, reading, stopReading } from '../utils/cancel';
 import { writeClipboard } from '../utils/clipboard';
-import { bareNote, describeResult, fileOf, fixFor, freeVersionLabel, lacksFullText, lacksText, lookedText, lookupFailed, noFullTextTitle, somethingMissing } from '../utils/result-text';
+import { bareNote, describeResult, fileOf, fixFor, freeVersionLabel, lacksFullText, lacksText, lookedText, lookupFailed, noFullTextTitle, pdfFailText, readPdfLabel, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -173,13 +173,18 @@ function tellFailure(ui, result, lang, { again, asking = null }) {
   const free = (result.openVersions || [])[0];
   // 提问时：问题和摘要一起复制，再把 AI 和免费全文一起打开
   const [hand] = asking && free && free.kind !== 'pmc' ? remedies({ what: 'fulltext', urls: [fileOf(free)] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
+  // 免费版本或本页的 PDF 能在这里读出文字：不用下载，也不用拖文件
+  const pdf = asking && nowhere && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
+  const [paper] = asking && nowhere && !free && result.pdfUrl ? remedies({ what: 'pdf', urls: [result.pdfUrl] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
+  const give = hand || paper;
   ui.show({
     tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
-    text: nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), nowhere && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: true }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), nowhere && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
     actions: nowhere ? [
-      hand && { label: hand.label, main: true, run: hand.run },
+      pdf && { label: readPdfLabel(lang, asking.site, Boolean(free)), main: true, run: () => { again({ pdf: { url: pdf, result } }); } },
+      give && { label: give.label, main: !pdf, run: give.run },
       free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
-      nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: true, run: () => { again(); } },
+      nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: !pdf && !give, run: () => { again(); } },
       abstract && { label: t(lang, asking ? 'askAbstract' : 'pageAbstract'), run: () => { again({ allowAbstract: true, ...(asking ? { files: [] } : {}) }); } },
     ].filter(Boolean)
       : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],
@@ -273,6 +278,17 @@ function buttonWanted(settings) {
   return !!(settings.showFab && det.supported && det.isArticle && settings.sites[det.site.id] !== false);
 }
 
+/** 提问时本页没有全文：在这里读出 PDF 的文字。读 PDF 的脚本很大，用到才装进来 */
+async function readFromPdf({ url, result }, { settings, lang, signal, tell }) {
+  tell(t(lang, 'pdfFastWorking'));
+  if (!globalThis.__journalMdReadPdf) await chrome.runtime.sendMessage({ type: MSG.PDF_READER });
+  const read = globalThis.__journalMdReadPdf;
+  const { meta } = inspectPage(document, location.href, settings);
+  const got = read ? await read({ pdfUrl: url, meta }, signal, (done, total) => tell(t(lang, 'pdfFastPage', { done, total }))) : { ok: false, error: 'content_unreachable' };
+  if (!got.ok) throw Object.assign(new Error(), { result: { ...result, pdfError: got.error } });
+  return { markdown: got.markdown, notes: [t(lang, 'pdfFastPages', { pages: got.pages })] };
+}
+
 /** 按钮旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */
 const doiTag = () => document.querySelector('meta[name="citation_doi" i]')?.content.replace(/^(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/)/i, '').trim();
 
@@ -282,9 +298,10 @@ function asker() {
     kind: () => 'article',
     ids: () => noteIds({ ...detectSite(location.href).ids, ...(doiTag() && { doi: doiTag() }) }),
     busy: () => button.busy,
-    async read({ allowAbstract = false, files, signal }) {
+    async read({ allowAbstract = false, files, pdf, signal, tell }) {
       const settings = await loadSettings();
       lang = resolveLanguage(settings.language);
+      if (pdf && !allowAbstract) return readFromPdf(pdf, { settings, lang, signal, tell });
       const result = await convertPage(settings, allowAbstract, false, false, signal);
       if (files?.length && lacksFullText(result)) return { markdown: bareNote(result.meta) }; // 全文由用户拖进去
       if (!result.ok) throw Object.assign(new Error(), { result });

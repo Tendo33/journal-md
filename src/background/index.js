@@ -18,7 +18,7 @@ import { createActionRunner } from './run-action';
 import { isTrustedSender, isExtensionPageSender } from './message-guards';
 import { createPdfRunner } from './pdf-task';
 import { createPdfRegistry } from '../pdf/providers';
-import { downloadPagePdf } from '../pdf/page-pdf';
+import { downloadPagePdf, passPdf } from '../pdf/page-pdf';
 import { saveDeliverable } from '@pdf-core/output/save.js';
 import { requirePaddleOriginRule, installPaddleOriginRuleListeners } from './paddle-origin-rule';
 import { scheduleReloadWhenIdle } from './dnr-reinit';
@@ -175,6 +175,10 @@ export function handleMessage(message, sender) {
       .then((saved) => ({ ok: true, ...saved }), (e) => ({ ok: false, error: e.code, ...e.details }));
   case MSG.FETCH_ASSET:
     return fetchAsset(message.url);
+  case MSG.FETCH_PDF:
+    return passPdf(message.url);
+  case MSG.PDF_READER:
+    return sender.tab ? chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, files: ['pdf-fast.js'] }).then(() => ({ ok: true }), () => ({ ok: false })) : null;
   // PDF 解析只能由扩展自己的页面发起（弹窗里的确认、设置页的测试连接），网页脚本没法替用户确认
   case MSG.PDF_START:
     return isExtensionPageSender(sender, chrome.runtime.id) ? pdf.start(message.request || {}) : null;

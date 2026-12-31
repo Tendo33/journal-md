@@ -7,6 +7,7 @@
 // 只剩摘要、开启了「查找免费版本」时：按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（后台），取 PMC 或预印本的 JATS（见 core/oa/open-version.js）
 // 最后只剩摘要时默认不导出（返回 ERR.ABSTRACT_ONLY，带全文 / PDF 链接），用户在弹窗里选「仍导出摘要」才传 allowAbstract
 // 纯函数 + 注入依赖（fetchJats、services），content script 和测试共用。
+import { readablePdf } from '../oa/open-version';
 import { hasBody, hasContent, SOURCE_ROUTES } from '../article-ir';
 import { parseJats } from '../parsers/jats';
 import { parseElsevier } from '../parsers/elsevier';
@@ -378,7 +379,7 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
 /** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
 function noFullText(ir, notices, openVersions = [], looked = '') {
   const m = ir.meta;
-  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions: openVersions.map((l) => ({ ...l, textUrl: readablePdf(l) })), looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**

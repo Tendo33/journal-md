@@ -270,7 +270,7 @@
     "message": "The download was not a PDF (probably a sign-in or bot-check page). Open the PDF once in the browser, make sure you can see it, then try again."
   },
   "pdfFastErr_pdf_too_large": {
-    "message": "The PDF is larger than 80 MB and was not parsed."
+    "message": "The PDF is too large and was not read."
   },
   "pdfFastErr_pdf_timeout": {
     "message": "Downloading the PDF timed out."
@@ -525,5 +525,17 @@
   "cardOpenFree": { "message": "Open the free version" },
   "paywallTitleFree": { "message": "A free version exists elsewhere" },
   "paywallDescPmc": { "message": "PubMed Central has it as a free web page. You can export the full text from there." },
-  "paywallDescFree": { "message": "It can’t be converted from here, but you can open it." }
+  "paywallDescFree": { "message": "It can’t be converted from here, but you can open it." },
+  "askReadPdf": { "message": "Ask {site} with the PDF’s text" },
+  "askReadPdfDesc": { "message": "Copied with your question, ready to paste. Formulas and tables may be incomplete" },
+  "askReadFree": { "message": "Ask {site} with the free full text" },
+  "askReadCopy": { "message": "Copy the question with the PDF’s text" },
+  "askReadFreeDesc": { "message": "From {where}, ready to paste. Formulas and tables may be incomplete" },
+  "askHandToo": { "message": "For formulas and figures too: paste the question, then drag the PDF in" },
+  "askScanned": { "message": "This PDF has no text layer, so it is probably a scan. Give the AI the file: most can read scanned pages." },
+  "stepUsePdf": { "message": "Use the PDF’s text instead" },
+  "stepReadFree": { "message": "Read the free PDF" },
+  "pdfReadFailed": { "message": "The PDF could not be read" },
+  "pdfReadShort": { "message": "PDF page {done}/{total}" },
+  "paywallDescFreePdf": { "message": "It is a PDF. Its text can be read; formulas and tables may be incomplete." }
 }
