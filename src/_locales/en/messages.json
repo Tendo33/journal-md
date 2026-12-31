@@ -219,7 +219,7 @@
     "message": "Saved"
   },
   "optPrivacy": {
-    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Convert PDF; the PDF (or its link) and your key are sent.\n“Save the PDF’s text” stays on the page."
+    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Convert PDF; the PDF (or its link) and your key are sent.\n“Save PDF text only” stays on the page."
   },
   "err_page_changed": {
     "message": "The page is still switching to another article. Wait until it finishes loading, then try again."
@@ -251,7 +251,7 @@
   "btnPdfFast": {
     "message": "Save PDF text only"
   },
-  "pdfFastWhen": { "message": "less than Export" },
+  "pdfFastWhen": { "message": "as a fallback" },
   "pdfFastWhenLack": { "message": "if no full text" },
   "pdfWhen": { "message": "If the export lacks formulas or tables" },
   "btnPdfFastTitle": {

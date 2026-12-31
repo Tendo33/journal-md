@@ -393,6 +393,15 @@ describe('问 AI', () => {
       expect(questions()).toEqual(['trust', 'method', 'data']);
     });
 
+    test('另一篇的说明不叫「本页」：本页是弹窗所在的这一篇', async () => {
+      const ui = await openMany({ 4: { ok: true, markdown: '# T', filename: 't.md', meta: META, route: 'jats-europepmc', abstractOnly: false, notices: [{ code: 'equation_image', count: 1 }, { code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] } });
+      ui.$('together').click();
+      await ask(ui, 'clash');
+      await wait(20);
+      expect(ui.text('problem')).toContain('那一页只有摘要');
+      expect(ui.text('problem')).not.toContain('本页');
+    });
+
     test('有一篇没读到：说清是哪篇、为什么，不直接跳走；全没读到就不算复制好', async () => {
       const lost = { ok: false, error: 'no_content' };
       let ui = await openMany({ 4: lost });
@@ -400,7 +409,7 @@ describe('问 AI', () => {
       await ask(ui, 'clash');
       await wait(20);
       expect(chrome.tabs.create).not.toHaveBeenCalled();
-      expect(ui.text('problem')).toMatch(/已复制，但不完整.*「Third」没带上：/);
+      expect(ui.text('problem')).toMatch(/已复制，但 3 篇里有 1 篇不完整.*「Third」没带上：/);
       expect(copied()).toContain('第 2 篇，共 2 篇：Paper 2');
       ui = await openMany({ 2: lost, 4: lost });
       ui.$('together').click();
@@ -455,7 +464,7 @@ describe('问 AI', () => {
         const lost = (error) => go({ 2: short() }, { fast: () => ({ ok: false, error }) });
         let ui = await lost('pdf_no_text');
         expect(copied()).toContain('只有摘要');
-        expect(ui.text('problem')).toMatch(/已复制，但不完整「Second」：只有摘要：找过了，没找到免费的全文。PDF 没读出来：这份 PDF 里没有文字/);
+        expect(ui.text('problem')).toMatch(/已复制，但 3 篇里有 1 篇不完整「Second」：只有摘要。找过了，没找到免费的全文。PDF 没读出来：这份 PDF 里没有文字/);
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('打开 Claude 和 PDF');
         ui = await lost('pdf_network');
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取一遍');

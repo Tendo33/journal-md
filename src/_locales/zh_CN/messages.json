@@ -93,13 +93,13 @@
     "message": "打开"
   },
   "noticeAbstractOnly": {
-    "message": "只有摘要：找过了，没找到免费的全文。"
+    "message": "只有摘要。找过了，没找到免费的全文。"
   },
   "noticeAbstractFree": {
     "message": "只有摘要。免费的全文在 {where}。"
   },
   "noticeAbstractOffline": {
-    "message": "只有摘要：查免费全文时网络没连上。"
+    "message": "只有摘要，查免费全文时网络没连上。"
   },
   "noticeAbstractAsked": {
     "message": "只有摘要，没有正文。"
@@ -219,7 +219,7 @@
     "message": "已保存"
   },
   "optPrivacy": {
-    "message": "文章在你的浏览器里转换，没有自己的服务器；打开弹窗不会发出请求。只有点保存、复制或解析时，才可能联系下面这些服务，都不带 Cookie 和页面地址：\n· Europe PMC（EMBL-EBI）：取开放获取全文，只发送 PMCID 或 DOI。\n· Unpaywall、bioRxiv / medRxiv：页面只有摘要时找免费版本，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）。\n· Elsevier：填了 API Key 才会用，发送 DOI 或 PII 和你的 Key。\n· PaddleOCR 或 MinerU：点「用 … 转换 PDF」时才会用，发送 PDF（或它的链接）和你的 Key。\n「存下 PDF 里的文字」只在本页进行。"
+    "message": "文章在你的浏览器里转换，没有自己的服务器；打开弹窗不会发出请求。只有点保存、复制或解析时，才可能联系下面这些服务，都不带 Cookie 和页面地址：\n· Europe PMC（EMBL-EBI）：取开放获取全文，只发送 PMCID 或 DOI。\n· Unpaywall、bioRxiv / medRxiv：页面只有摘要时找免费版本，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）。\n· Elsevier：填了 API Key 才会用，发送 DOI 或 PII 和你的 Key。\n· PaddleOCR 或 MinerU：点「用 … 转换 PDF」时才会用，发送 PDF（或它的链接）和你的 Key。\n「只存 PDF 里的文字」只在本页进行。"
   },
   "err_page_changed": {
     "message": "页面还在切换到另一篇文章。请等它加载完成后再试。"
@@ -546,7 +546,7 @@
   "lackOpenTab": { "message": "全文开在另一个标签页里" },
   "lackOpenTabText": { "message": "保存和提问都会用那一页的（{where}）。" },
   "noticeOpenTab": { "message": "全文来自你打开的另一个标签页（{where}）。" },
-  "noticeAbstractLocked": { "message": "只有摘要：全文要登录或有权限才能看，也没找到免费版本。" },
+  "noticeAbstractLocked": { "message": "只有摘要，全文要登录或有权限才能看，也没找到免费版本。" },
   "paywallTitleLocked": { "message": "没取到全文：要登录或有权限才能看" },
   "paywallDescLocked": { "message": "学校或机构订了这份期刊的话，用它的账号登录，这一页就会有全文。" },
   "stepSignIn": { "message": "通过学校或机构登录" },

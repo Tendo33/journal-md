@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- After a question about several tabs, the popup says how many of them are incomplete, and the buttons for exporting, copying and picking parts say that they are about this tab only.
 - “Save the PDF’s text” is now “Save PDF text only”, and the popup says beside it that it holds less than the export, or that it is for when no full text is found. “Convert PDF with …” says when to use it too.
 - Click the icon on any PDF that is open in the browser, on whichever site: its text can be saved, copied, previewed or asked about. When the publisher sends a sign-in page instead of the PDF, or the free copy is on a university's site, the main button now opens that PDF; the question, the title and the authors are waiting there. A scan says so and leads to what can read it. No new permission. The PDF's text now follows the front matter style and tags from Settings.
 - Plainer words in the popup and the page card. “Quick PDF parse” is now “Save the PDF’s text”, “Is it solid?” is “Is it reliable?”, Europe PMC is introduced as a free full-text library, and the source of the text is said only once. The images option says it is for exports only, and the page card names the question it is preparing.

@@ -95,7 +95,7 @@ describe('describeResult', () => {
     expect(a.status).toBe('已复制 3 个字符。');
     expect(a.notes).toEqual(['免费全文库 Europe PMC 没有收这一篇。', '只有摘要，没有正文。']); // 没找过，不说「没有」
     const said = (n) => describeResult({ ok: true, abstractOnly: true, notices: [{ code: 'abstract_only', ...n }] }, 'zh').notes[0];
-    expect(said({ looked: 'yes' })).toBe('只有摘要：找过了，没找到免费的全文。');
+    expect(said({ looked: 'yes' })).toBe('只有摘要。找过了，没找到免费的全文。');
     expect(said({ looked: 'network' })).toContain('没连上');
     expect(said({ looked: 'yes', openVersions: [{ kind: 'pdf', url: 'https://www.repo.example.edu/x', version: 'acceptedVersion' }] })).toBe('只有摘要。免费的全文在 repo.example.edu · 录用稿（未排版）。');
   });
