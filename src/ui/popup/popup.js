@@ -10,7 +10,7 @@ import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { sentence } from '../../utils/ui-dom';
-import { describeResult, errorText, lacksFullText, lacksText, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
+import { describeResult, errorText, fixFor, lacksFullText, lacksText, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
@@ -66,6 +66,12 @@ async function main() {
     return cut && cut.fullTextUrl ? [{ label: t(lang, 'noticeFullTextLink'), href: cut.fullTextUrl }] : [];
   };
 
+  /** 存下来的笔记少了公式、表格或图注：对照 PDF 补 */
+  const pdfLink = (result) => {
+    const { what, urls: [href] } = fixFor(result, app.page?.pdf?.url);
+    return what === 'pdf' && href ? [{ id: 'open-pdf', label: t(lang, 'openPdf'), href }] : [];
+  };
+
   /** 本页没有全文，但从别处取到了：提醒换成好消息，不再说「本页只有摘要」 */
   function found(result) {
     const { page } = app;
@@ -100,7 +106,7 @@ async function main() {
     const cut = onlyAbstract(result);
     return {
       ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route],
-      actions: fullTextLink(result),
+      actions: [...fullTextLink(result), ...(somethingMissing(result) ? pdfLink(result) : [])],
     };
   }
 
@@ -173,7 +179,7 @@ async function main() {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab, other, signal }, { allowAbstract = false }, again) {
+    async read({ tab, page, other, signal }, { allowAbstract = false }, again) {
       const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }, signal).catch((e) => {
         if (isCanceled(e)) throw e;
         return { ok: false, error: 'content_unreachable' };
@@ -181,7 +187,7 @@ async function main() {
       if (!result || !result.ok) return outcome(result, again);
       if (!other) found(result);
       const { notes } = describeResult(result, lang);
-      return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result) };
+      return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result), fix: fixFor(result, other ? '' : page.pdf?.url) };
     },
     progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
     /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */

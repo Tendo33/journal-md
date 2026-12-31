@@ -128,6 +128,12 @@
   "noticePubmedFulltext": {
     "message": "Full text found through Europe PMC ({pmcid})."
   },
+  "readAgain": {
+    "message": "Read it again"
+  },
+  "openPdf": {
+    "message": "Open the PDF"
+  },
   "noticeEquationImage": {
     "message": "Some equations are only images. An AI can’t read those."
   },
@@ -135,13 +141,13 @@
     "message": "Tables that are only images: {count}. An AI can’t read those."
   },
   "noticeFormulaMissing": {
-    "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]; reload the page and export again."
+    "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]."
   },
   "noticeFigureCut": {
-    "message": "Some figures are incomplete: an extra figure is missing, or a long caption is cut short. Try exporting again later."
+    "message": "Some figures are incomplete: an extra figure is missing, or a long caption is cut short."
   },
   "noticeTableMissing": {
-    "message": "Tables that couldn’t be fetched: {count}. The note links to them instead; try exporting again later."
+    "message": "Tables that couldn’t be fetched: {count}. The note links to them instead."
   },
   "err_unsupported_page": {
     "message": "Open an article on PMC, Europe PMC, PubMed, Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis or ScienceDirect."

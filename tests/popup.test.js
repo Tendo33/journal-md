@@ -116,6 +116,25 @@ describe('问 AI', () => {
     expect(ui.text('problem')).toMatch(/已复制，但不完整.*有 2 张表格只有图片/);
   });
 
+  test('表格只是图片：连图片一起打开', async () => {
+    const urls = ['https://pub.test/t1.jpg'];
+    const md = '# 题目\n\n## Results\n\n![Table 1](https://pub.test/t1.jpg)\n';
+    const ui = await open({ read: () => ({ ...read(), markdown: md, notices: [{ code: 'table_image', count: 1, urls }] }) });
+    await ask(ui, 'data');
+    await ui.click('open-files');
+    expect(chrome.tabs.create.mock.calls.map(([x]) => [x.url, x.active !== false])).toEqual([[urls[0], false], ['https://chat.deepseek.com/', true]]);
+  });
+
+  test('没取到的重新取一遍：取齐了就直接打开 AI', async () => {
+    let notices = [{ code: 'table_missing', count: 2 }];
+    const ui = await open({ read: () => ({ ...read(), notices }) });
+    await ask(ui, 'data');
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    notices = [];
+    await ui.click('read-again');
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+  });
+
   test('只复制时把全文来自哪个版本也说出来，不当成警告', async () => {
     const notices = [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }];
     const ui = await open({ read: () => ({ ...read(), notices }), local: { askSite: 'none' } });

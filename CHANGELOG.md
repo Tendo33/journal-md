@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- When something is missing from the text, you can act on it right there: read the page again for tables and formulas that were not fetched, or open the AI site together with the pictures of tables or the PDF.
 - Saving, copying and asking an AI can be cancelled while they run, in the popup and on the page. It stops at once, nothing is saved or copied, and you can start again straight away. Once the file is being written, or the browser is asking where to save it, there is no Cancel.
 - Ask an AI from the page itself, without opening the popup. Point at the round button, then at “Ask AI”: the questions appear, and one click copies the question with the sections it needs and opens the AI site you chose. You can also type your own question. If the text is incomplete, the page says what is missing before opening anything. No new permission is needed. Where only the abstract is available, you are asked whether to go ahead with that.
 - When tables are fetched from their own pages, the popup says how many have arrived, for example “Getting tables 3/8”.

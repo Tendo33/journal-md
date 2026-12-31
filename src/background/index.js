@@ -166,7 +166,7 @@ export function handleMessage(message, sender) {
     if (sender.tab) exporter.onPageProgress(sender.tab.id, message);
     return null;
   case OPEN_AI_SITE:
-    return openAiSiteFor(message.site, sender.tab);
+    return openAiSiteFor(message.site, sender.tab, message.files);
   case MSG.SAVE_NOTE:
     // 预览页可以指定去处并带上挑中的图片；页面里发来的（PDF 快速解析）用默认去处
     return exporter.deliver({ markdown: message.markdown, filename: message.filename, images: message.images || [] }, isExtensionPageSender(sender, chrome.runtime.id) ? message.target : undefined)

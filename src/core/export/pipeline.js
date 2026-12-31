@@ -145,8 +145,8 @@ function finish(ir, settings, notices, now, format = 'md') {
   const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
   if (formulas) notices.push({ code: NOTICE.FORMULA_MISSING, count: formulas });
   const tables = ir.tables.filter((x) => !x.rows.length && !x.src).length;
-  const pictures = ir.tables.filter((x) => !x.rows.length && x.src).length;
-  if (pictures) notices.push({ code: NOTICE.TABLE_IMAGE, count: pictures });
+  const pictures = ir.tables.filter((x) => !x.rows.length && x.src).map((x) => x.src);
+  if (pictures.length) notices.push({ code: NOTICE.TABLE_IMAGE, count: pictures.length, urls: pictures });
   if (ir.notices.includes(NOTICE.FIGURE_CUT)) notices.push({ code: NOTICE.FIGURE_CUT });
   if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });

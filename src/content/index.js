@@ -6,7 +6,7 @@ import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { CANCEL_EXPORT, STOP_READING, canceledError, isCanceled, orStopped, reading, stopReading } from '../utils/cancel';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult, freeVersionLabel, lacksFullText, lacksText, noFullTextTitle, somethingMissing } from '../utils/result-text';
+import { describeResult, fixFor, freeVersionLabel, lacksFullText, lacksText, noFullTextTitle, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -139,13 +139,23 @@ async function convertPage(settings, allowAbstract, wantImages, planOnly = false
 /** 正在页面上显示进度的导出；弹窗发起的不在页面上提示 */
 let showSaving = null;
 
+/** 存下或复制了，但少了东西：卡片上直接能补 */
+function cardFixes(result, lang, again) {
+  const { again: canRead, what, urls: [pdf] } = fixFor(result);
+  return [
+    canRead && { label: t(lang, 'readAgain'), main: true, run: again },
+    what === 'pdf' && pdf && { label: t(lang, 'openPdf'), run: () => { window.open(pdf, '_blank', 'noopener'); } },
+  ].filter(Boolean);
+}
+
 /** 页面上的结果卡片：发生了什么是标题，怎么办、存成什么名字写在下面 */
 function tellResult(ui, result, lang, action) {
   const { status, notes } = describeResult(result, lang, action, { onPage: true });
   if (result.ok) {
     const saved = result.filename && action === ACTIONS.DOWNLOAD;
     const lost = somethingMissing(result);
-    ui.show({ tone: lost ? 'warn' : 'good', stay: lost, title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' ') });
+    ui.show({ tone: lost ? 'warn' : 'good', stay: lost, title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' '),
+      actions: lost ? cardFixes(result, lang, () => { runExport(action, true); }) : [] });
     return;
   }
   tellFailure(ui, result, lang, { again: ({ allowAbstract = false } = {}) => { runExport(action, true, allowAbstract); } });
@@ -268,7 +278,7 @@ function asker() {
       const result = await convertPage(settings, allowAbstract, false, false, signal);
       if (!result.ok) throw Object.assign(new Error(), { result });
       const { notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
-      return { markdown: result.markdown, ...(lacksText(result) ? { lacking: notes } : { notes }) };
+      return { markdown: result.markdown, ...(lacksText(result) ? { lacking: notes, fix: fixFor(result) } : { notes }) };
     },
     show: (state) => button.show(state),
     fail(error, again) {

@@ -128,6 +128,12 @@
   "noticePubmedFulltext": {
     "message": "已通过 Europe PMC 取得全文（{pmcid}）。"
   },
+  "readAgain": {
+    "message": "重新取一遍"
+  },
+  "openPdf": {
+    "message": "打开 PDF"
+  },
   "noticeEquationImage": {
     "message": "部分公式只有图片，AI 读不到。"
   },
@@ -135,13 +141,13 @@
     "message": "有 {count} 张表格只有图片，AI 读不到。"
   },
   "noticeFormulaMissing": {
-    "message": "有 {count} 个公式没取到，正文里标着 [formula missing]。刷新页面再导出一次。"
+    "message": "有 {count} 个公式没取到，正文里标着 [formula missing]。"
   },
   "noticeFigureCut": {
-    "message": "有些图没取全：缺了附图，或长图注只有开头几句。稍后再导出一次。"
+    "message": "有些图没取全：缺了附图，或长图注只有开头几句。"
   },
   "noticeTableMissing": {
-    "message": "有 {count} 张表格没取到，正文里留了完整表格的链接。稍后再导出一次。"
+    "message": "有 {count} 张表格没取到，正文里留了完整表格的链接。"
   },
   "err_unsupported_page": {
     "message": "请打开 PMC、Europe PMC、PubMed、Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 或 ScienceDirect 上的文章页。"

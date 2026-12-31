@@ -35,6 +35,20 @@ export const somethingMissing = (result) => !!result.failedImages || (result.not
 /** 复制出去的文字里少了东西：上面那些、只有摘要，或者公式、表格只是图片（笔记里看得到，粘给 AI 就读不到）。换了来源不算 */
 export const lacksText = (result) => somethingMissing(result) || !!result.abstractOnly || (result.notices || []).some((n) => ['equation_image', 'table_image'].includes(n.code));
 
+/**
+ * 少了的部分怎么补（remedy.js）：没取到的可以重新取一遍；只有图片的表格把图片给 AI；公式、图注少了就给 PDF，里面都有
+ * @param {string} [pdfUrl] 结果里没有 PDF 地址时用本页的
+ */
+export function fixFor(result, pdfUrl = '') {
+  const codes = (result.notices || []).map((n) => n.code);
+  const has = (...list) => list.some((code) => codes.includes(code));
+  const pdf = (result.meta && result.meta.pdfUrl) || pdfUrl;
+  const again = has('formula_missing', 'table_missing', 'figure_cut');
+  const pictures = (result.notices || []).filter((n) => n.code === 'table_image').flatMap((n) => n.urls || []);
+  if (pdf && (again || has('equation_image'))) return { again, what: 'pdf', urls: [pdf] };
+  return { again, what: 'pictures', urls: pictures, only: !again && !result.abstractOnly && !has('equation_image') && pictures.every((url) => (result.markdown || '').includes(url)) };
+}
+
 /** 认出了文章，但全文取不到：只有摘要，或者连摘要也没有（meta 只在这时带回来）。有下一步可走 */
 export const lacksFullText = (result) => result.error === 'abstract_only' || (result.error === 'no_content' && !!result.meta);
 
