@@ -167,6 +167,29 @@ describe('问 AI', () => {
     expect(ui.$('ask').textContent).not.toContain('备好后到');
   });
 
+  test('进行中：进度条画在点的那一行；速度稳定时说大概还要多久，按钮和焦点都不动；做完就收起', async () => {
+    let finish;
+    const ui = await open({ read: () => new Promise((resolve) => { finish = resolve; }), local: { askSite: 'claude' } });
+    const now = jest.spyOn(Date, 'now');
+    let at = 1e12;
+    now.mockImplementation(() => at);
+    const tables = async (done) => { at += 600; chrome.runtime.onMessage.addListener.mock.calls.forEach(([hear]) => hear({ type: MSG.EXPORT_PROGRESS, stage: 'tables', done, total: 30 }, { tab: { id: 1 } })); await wait(1); };
+    document.querySelector('[data-ask="method"]').click();
+    await wait(20);
+    expect(ui.$('ask').classList.contains('is-counted')).toBe(false); // 还不知道有多少：不画
+    ui.$('ask-cancel').focus();
+    for (let i = 1; i <= 7; i += 1) await tables(i);
+    expect(ui.$('ask').classList.contains('is-counted')).toBe(true);
+    expect(Number(ui.$('ask').style.getPropertyValue('--done'))).toBeCloseTo(7 / 30);
+    expect(document.querySelector('.ask-after').textContent).toMatch(/^约还要 15 秒 · 关掉弹窗会停下/);
+    expect(document.activeElement).toBe(ui.$('ask-cancel'));
+    now.mockRestore();
+    finish({ ok: false, error: 'unknown' });
+    await wait(20);
+    expect(ui.$('ask').classList.contains('is-counted')).toBe(false);
+    expect(document.querySelector('.ask-after').textContent).not.toContain('约还要');
+  });
+
   describe('没问成的问题，回来还在', () => {
     const ID = '10.1038/x';
     const left = (what) => chrome.storage.session.set({ unasked: [{ ids: [ID], at: Date.now(), others: [], ...what }] });

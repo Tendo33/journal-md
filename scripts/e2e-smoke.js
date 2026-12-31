@@ -509,6 +509,21 @@ async function main() {
   check('popup: a question is copied for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await ep.textContent('.ask-hint')), await ep.textContent('.ask-hint'));
   const row = await ep.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(); return { said: document.querySelector('.asks .is-asked')?.textContent || '', asks: box('#ask').top, options: box('#options').bottom }; });
   check('popup: the result is said on the question that was clicked, and the export options stay with the export', /去 AI 里粘贴|Paste it into your AI chat/.test(row.said) && row.options < row.asks, JSON.stringify(row));
+  // 进度条：真浏览器里确实按比例画出来（只看画法，进度由别的用例走）
+  const bar = await ep.evaluate(() => {
+    const box = document.querySelector('#ask');
+    box.classList.add('is-counted');
+    box.style.setProperty('--done', '0.5');
+    const button = document.querySelector('.asks .is-asked') || document.querySelector('.asks button');
+    const had = button.classList.contains('is-asked');
+    button.classList.add('is-asked');
+    const { content, scale, transitionDuration } = window.getComputedStyle(button, '::before');
+    box.classList.remove('is-counted');
+    box.style.removeProperty('--done');
+    if (!had) button.classList.remove('is-asked');
+    return { content, scale, moves: transitionDuration };
+  });
+  check('popup: the progress bar is drawn behind the question', bar.content === '""' && /^0(\.\d+)? 1$|^0\.5 1$/.test(bar.scale), JSON.stringify(bar));
   // 连同打开的另一篇一起问：只留 PMC 那一篇，合成一份、编好号
   await ep.evaluate(() => { for (const name of ['write', 'writeText']) { const real = window.navigator.clipboard[name].bind(window.navigator.clipboard); window.navigator.clipboard[name] = async (what) => { const text = typeof what === 'string' ? what : await (await what[0].getType('text/plain')).text(); window.__copied = text; return real(what); }; } });
   await ep.waitForSelector('#together', { state: 'visible', timeout: 5000 });
