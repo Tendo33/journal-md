@@ -57,6 +57,14 @@ function extractAbstract(parser, am) {
   }
   const loose = parser.blocks(kids(main).filter((k) => !['sec', 'title'].includes(ln(k))));
   if (loose.length) parser.ir.abstract.unshift({ title: null, blocks: loose, children: [] });
+  // 作者写的通俗摘要（PLOS 的 Author summary、eLife 的 digest）：有自己的标题，接在摘要后面
+  for (const a of abs) {
+    const title = kids(a, 'title')[0];
+    if (a === main || !title || SKIP_ABSTRACT_TYPES.has(attr(a, 'abstract-type')) || attr(a, 'xml:lang') !== attr(main, 'xml:lang')) continue;
+    const sec = parser.section(a);
+    const blocks = [...sec.blocks, ...sec.children.flatMap((c) => parser.flattenSection(c))];
+    if (blocks.length) parser.ir.abstract.push({ title: sec.title, blocks, children: [] });
+  }
 }
 
 /** article-meta 里的基金、利益冲突、数据可用性 */

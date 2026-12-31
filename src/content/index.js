@@ -32,12 +32,18 @@ function fetchElsevier({ doi, pii }) {
   return chrome.runtime.sendMessage({ type: MSG.FETCH_ELSEVIER, doi, pii });
 }
 
+/** 这篇文章自己的表格页（Springer / Nature：…/tables/1） */
+function fetchTablePage(url) {
+  const base = `${location.pathname.replace(/\/$/, '')}/tables/`;
+  return fetchPageHtml(url, (path) => path.startsWith(base) && /^\d+$/.test(path.slice(base.length)));
+}
+
 /** 出版商同站 XML（Frontiers citation_xml_url）：只取和当前页同源的地址，在页面里请求（带用户自己的 Cookie，不经过第三方） */
-/** 本页的服务器 HTML（MDPI）：只取和当前页同源、同路径的地址，不跟着跳到别的站 */
-async function fetchPageHtml(url) {
+/** 本页的服务器 HTML（MDPI、eLife）：只取和当前页同源、同路径的地址，不跟着跳到别的站 */
+async function fetchPageHtml(url, allowed = (path) => path === location.pathname) {
   let target;
   try { target = new URL(url, location.href); } catch (_) { return { ok: false, reason: 'invalid_id' }; }
-  if (target.origin !== location.origin || target.pathname !== location.pathname) return { ok: false, reason: 'invalid_id' };
+  if (target.origin !== location.origin || !allowed(target.pathname)) return { ok: false, reason: 'invalid_id' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SITE_XML_TIMEOUT_MS);
   try {
@@ -89,7 +95,7 @@ export function waitForDomSettled(doc, { quietMs = 400, maxMs = 3000 } = {}) {
 const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
 async function exportOnce(settings, allowAbstract, wantImages = false) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
 async function withImages(result) {

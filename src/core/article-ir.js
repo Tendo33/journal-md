@@ -26,7 +26,7 @@
 //   { type: 'quote', blocks } / { type: 'code', text }
 // Inline:
 //   { t: 'text', v } | { t: 'em'|'strong'|'sup'|'sub'|'underline', c: Inline[] } | { t: 'code', v }
-//   { t: 'link', href, c } | { t: 'math', tex } | { t: 'mathImage', src } | { t: 'cite', rid, c } | { t: 'br' }
+//   { t: 'link', href, c } | { t: 'math', tex } | { t: 'mathImage', src } | { t: 'mathMissing' } | { t: 'cite', rid, c } | { t: 'br' }
 // Figure = { id, label, caption: Block[], src, alt }
 // Table  = { id, label, caption: Block[], rows: [{ cells: [Cell] }], foot: Block[], src, href }
 //          只有图片的表：rows 为空、src 有值；内容在单独页面的表（Springer）：rows 为空、href 是完整表格页

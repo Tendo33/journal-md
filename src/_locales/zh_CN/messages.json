@@ -131,6 +131,12 @@
   "noticeEquationImage": {
     "message": "部分公式只有图片，已保留为图片链接。"
   },
+  "noticeFormulaMissing": {
+    "message": "有 {count} 个公式没取到，正文里标着 [formula missing]。刷新页面再导出一次。"
+  },
+  "noticeTableMissing": {
+    "message": "有 {count} 张表格没取到，正文里留了完整表格的链接。稍后再导出一次。"
+  },
   "err_unsupported_page": {
     "message": "请打开 PMC、Europe PMC、PubMed、Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 或 ScienceDirect 上的文章页。"
   },

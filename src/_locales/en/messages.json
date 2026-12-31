@@ -131,6 +131,12 @@
   "noticeEquationImage": {
     "message": "Some equations only exist as images and were kept as image links."
   },
+  "noticeFormulaMissing": {
+    "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]; reload the page and export again."
+  },
+  "noticeTableMissing": {
+    "message": "Tables that couldn’t be fetched: {count}. The note links to them instead; try exporting again later."
+  },
   "err_unsupported_page": {
     "message": "Open an article on PMC, Europe PMC, PubMed, Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis or ScienceDirect."
   },

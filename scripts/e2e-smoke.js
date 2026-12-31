@@ -22,7 +22,14 @@ const NATURE_URL = 'https://www.nature.com/articles/s41586-021-03819-2';
 const ELIFE_URL = 'https://elifesciences.org/articles/09560';
 // 同一篇 Nature 文章去掉 CC 许可：当作非开放获取（PDF 解析要先确认）
 const NATURE_CLOSED_URL = `${NATURE_URL}?e2e=closed`;
+// 同一篇文章加一个还没画出来的公式和一张内容在单独网页上的表格：Europe PMC 没有结果时也要存全
+const NATURE_TABLE_URL = `${NATURE_URL}?e2e=table`;
+const FORMULA_AND_TABLE = `<p>With <span class="mathjax-tex">\\(\\varvec{\\tau }=1\\)</span>.</p><div class="c-article-table" id="table-1"><figure>
+  <figcaption class="c-article-table__figcaption"><b>Table 1 Errors</b></figcaption><a data-test="table-link" href="/articles/s41586-021-03819-2/tables/1">Full size table</a></figure></div>`;
+const TABLE_PAGE = '<main><div class="c-article-table-container"><table><thead><tr><th>Method</th><th>Error</th></tr></thead><tbody><tr><td>PINN</td><td>0.51</td></tr></tbody></table></div></main>';
 const ROUTES = {
+  [NATURE_TABLE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => m + FORMULA_AND_TABLE) },
+  [`${NATURE_URL}/tables/1`]: { type: 'text/html', body: TABLE_PAGE },
   [PMC_URL]: { type: 'text/html', body: fixture('html/pmc-article.html') },
   [PUBMED_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html') },
   [NATURE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html') },
@@ -262,6 +269,16 @@ async function main() {
   check('Nature export: DOI looked up once, page DOM used', nr && nr.ok && nr.route === 'dom-nature' && searchHits.length === 1 && /doi%3A%2210.1038%2Fs41586-021-03819-2/i.test(searchHits[0]), JSON.stringify(nr && { ok: nr.ok, route: nr.route, error: nr.error }));
   check('Nature export: figures and footnotes', nr && nr.markdown.includes('> **Fig. 1** **AlphaFold produces highly accurate structures**') && (nr.markdown.match(/^\[\^\d+\]: /gm) || []).length === 84);
   check('page button shown on the publisher page', await nat.locator('#journal-md-page-button .ball').isVisible());
+
+  // 公式还是原文、表格在另一页：都要进正文
+  const full = await ctx.newPage();
+  await full.goto(NATURE_TABLE_URL);
+  await full.waitForTimeout(500);
+  const fullTab = await sw.evaluate(async (url) => (await chrome.tabs.query({})).find((x) => x.url === url).id, NATURE_TABLE_URL);
+  const fr = await sw.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'JMD_EXPORT', action: 'none' }), fullTab);
+  check('Nature export: undrawn formulas and separate table pages are in the note', fr && fr.ok && fr.markdown.includes('With $\\boldsymbol{\\tau }=1$.') && fr.markdown.includes('| PINN | 0.51 |')
+    && !fr.notices.some((n) => /missing/.test(n.code)), JSON.stringify(fr && { ok: fr.ok, notices: fr.notices, error: fr.error }));
+  await full.close();
 
   // eLife：弹窗打开「图片存到本地」后导出 → ZIP（笔记 + images/）
   const eli = await ctx.newPage();

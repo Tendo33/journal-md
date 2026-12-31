@@ -82,6 +82,7 @@ export function cleanLatexFormula(latex) {
 
   result = result.replace(/\\mbox\s*\{([^}]*)\}/g, '\\text{$1}');
   result = result.replace(/\\textsc\b/g, '\\text');
+  result = result.replace(/\\varvec(?![a-zA-Z])/g, '\\boldsymbol'); // Springer 自己的粗斜体命令
   result = result.replace(/~?\\(?:eqref|ref|autoref|cref|Cref|label)\s*\{[^}]*\}/g, '');
   result = result.replace(/\\begin\{(array|tabular)\}\s*\[\s*\]/g, '\\begin{$1}');
   result = splitDollarsInTextGroups(result);

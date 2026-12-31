@@ -38,6 +38,8 @@ const SPRINGER_NATURE = {
   refLabel: '',
   supp: '.c-article-supplementary__item',
   suppCaption: '.c-article-supplementary__description',
+  // 表格在单独的网页上（…/tables/1）：那一页里放表格的容器
+  tablePage: '.c-article-table-container',
   remove: ['.c-article-section__figure-link', '.c-article-recommendations', '.app-explore-related-subjects', '.c-article-equation__number'],
   selectors: {
     figure: 'figure:not(.c-article-table figure)',
@@ -45,6 +47,7 @@ const SPRINGER_NATURE = {
     formula: '.c-article-equation',
     label: 'b[data-test="figure-caption-text"]',
     caption: '.c-article-section__figure-description, .c-article-table__figcaption',
+    tableFoot: '.c-article-table-footer',
   },
 };
 

@@ -73,9 +73,9 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 ### Install
 
-- **Chrome / Edge**: download `journal-md-v<version>-chrome.zip` from [GitHub Releases](https://github.com/Tendo33/journal-md/releases), unzip it, enable Developer mode in `chrome://extensions` (`edge://extensions`), and choose **Load unpacked**. Requires Chrome 121+.
+- **Chrome**: install from the [Chrome Web Store](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo). Requires Chrome 121 or later.
+- **Edge, or to install by hand**: download `journal-md-v<version>-chrome.zip` from [GitHub Releases](https://github.com/Tendo33/journal-md/releases), unzip it, enable Developer mode in `chrome://extensions` (`edge://extensions`), and choose **Load unpacked**.
 - **Firefox (140+)**: download `journal-md-v<version>-firefox.zip` from the same page (this section will point to AMO once the signed add-on is listed).
-- Chrome Web Store and Edge Add-ons listings are in preparation.
 
 ### Usage
 

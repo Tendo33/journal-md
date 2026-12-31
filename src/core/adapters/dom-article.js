@@ -174,6 +174,16 @@ function suppItems(conv, root, cfg, baseUrl) {
   return out;
 }
 
+/** 单独的表格页 → Table；页面上没有表格时返回 null */
+export function extractTablePage(doc, url, cfg, refs = []) {
+  const el = first(doc, cfg.tablePage);
+  if (!el) return null;
+  const ir = createArticle();
+  const conv = new HtmlConverter(ir, { baseUrl: url, refIds: new Set(refs.map((r) => r.id)), selectors: cfg.selectors, hooks: cfg.hooks || {} });
+  conv.table(el);
+  return ir.tables[0] || null;
+}
+
 /**
  * @param {Document} doc
  * @param {string} url

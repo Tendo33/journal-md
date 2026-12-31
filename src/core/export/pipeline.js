@@ -14,9 +14,11 @@ import { isElsevierDoi } from '../elsevier/client';
 import { extractPmc } from '../adapters/pmc';
 import { extractEuropePmc } from '../adapters/europepmc';
 import { extractPubmed } from '../adapters/pubmed';
-import { PUBLISHER_ADAPTERS } from '../adapters/publishers';
+import { PUBLISHER_ADAPTERS, PUBLISHER_CONFIGS } from '../adapters/publishers';
+import { extractTablePage } from '../adapters/dom-article';
 import { detectSite } from '../sites/registry';
 import { renderMarkdown } from '../render/markdown';
+import { escapeMarkdown, MISSING_FORMULA } from '../render/inline';
 import { buildFilename } from '../filename';
 import { normalizeExportSettings } from '../export-options';
 import { ERR, NOTICE } from '../errors';
@@ -127,6 +129,11 @@ function finish(ir, settings, notices, now, format = 'md') {
     appendBibtex: settings.appendBibtex,
   });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
+  // 缺了什么按最后写出来的内容数，不按解析时的提示数
+  const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
+  if (formulas) notices.push({ code: NOTICE.FORMULA_MISSING, count: formulas });
+  const tables = ir.tables.filter((x) => !x.rows.length && !x.src).length;
+  if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
   return {
     ok: true,
@@ -206,20 +213,45 @@ export function domAssetResolver(doc, url) {
   };
 }
 
-/** Reuse the article extraction that confirms the server DOM has a body. */
+/**
+ * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在公式画出来后取不到内容时用（eLife）：
+ * 服务器的 HTML 里还是 MathML 或 TeX 原文。拿不到就用当前页面。
+ */
 async function extractPage(det, doc, url, services) {
   const extract = (page) => DOM_ADAPTERS[det.site.id](page, url, det.ids);
-  if (det.site.serverHtml && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
+  const current = det.site.serverHtml ? null : extract(doc);
+  const lost = !!current && current.notices.includes(NOTICE.FORMULA_MISSING);
+  if ((det.site.serverHtml || lost) && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
     const res = await callService(services.fetchPageHtml, url.split('#')[0]);
     if (res.ok && res.html) {
       try {
         const parsed = new DOMParser().parseFromString(res.html, 'text/html');
         const ir = extract(parsed);
-        if (hasBody(ir)) return { doc: parsed, ir };
+        if (hasBody(ir) && !(lost && ir.notices.includes(NOTICE.FORMULA_MISSING))) return { doc: parsed, ir };
       } catch (_) { /* The current page remains available. */ }
     }
   }
-  return { doc, ir: extract(doc) };
+  return { doc, ir: current || extract(doc) };
+}
+
+const TABLE_REQUESTS = 3;
+
+/** 本页只放了「完整表格」链接的表（Springer / Nature）：到同一篇文章的表格页把内容取回来，取不到的保留链接 */
+async function fillTables(ir, url, siteId, services) {
+  const cfg = PUBLISHER_CONFIGS[siteId];
+  const queue = ir.tables.filter((x) => !x.rows.length && !x.src && x.href);
+  if (!queue.length || !cfg || !cfg.tablePage || !services.fetchTablePage || typeof DOMParser === 'undefined') return;
+  const worker = async () => {
+    for (let table = queue.shift(); table; table = queue.shift()) {
+      const res = await callService(services.fetchTablePage, table.href);
+      if (!res.ok) continue;
+      try {
+        const got = extractTablePage(new DOMParser().parseFromString(res.html, 'text/html'), url, cfg, ir.refs);
+        if (got && got.rows.length) Object.assign(table, { rows: got.rows, foot: got.foot, href: '' });
+      } catch (_) { /* 保留链接 */ }
+    }
+  };
+  await Promise.all(Array.from({ length: TABLE_REQUESTS }, worker));
 }
 
 async function callService(fn, ...args) {
@@ -233,9 +265,10 @@ async function callService(fn, ...args) {
 /** 本页正文已经完整时，最多等 Europe PMC 这么久，再等就先用本页 */
 export const STRUCTURED_BUDGET_MS = 3000;
 
-/** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式不是图片 */
+/** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式都取到了、不是图片 */
 export function pageIsComplete(ir) {
-  return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0) && !ir.notices.includes(NOTICE.EQUATION_IMAGE);
+  return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0)
+    && ![NOTICE.EQUATION_IMAGE, NOTICE.FORMULA_MISSING].some((n) => ir.notices.includes(n));
 }
 
 /**
@@ -374,7 +407,7 @@ async function openVersion(dom, url, services, notices) {
 
 /**
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date,
- *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>,
+ *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>, fetchTablePage?:(url:string)=>Promise<object>,
  *     findOpenVersion?:(doi:string)=>Promise<object>, fetchElsevier?:(ids:{doi:string,pii:string})=>Promise<object> },
  *   format?:'md'|'zip', allowAbstract?:boolean, budgetMs?:number }} args
  */
@@ -447,5 +480,6 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       return abstractOnlyFailure(dom, notices, open.links);
     }
   }
+  await fillTables(dom, url, det.site.id, services);
   return finish(dom, settings, notices, now, format);
 }

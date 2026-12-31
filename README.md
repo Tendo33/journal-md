@@ -73,9 +73,9 @@
 
 ### 安装
 
-- **Chrome / Edge**：在 [GitHub Releases](https://github.com/Tendo33/journal-md/releases) 下载 `journal-md-v<版本>-chrome.zip`，解压后打开 `chrome://extensions`（Edge 为 `edge://extensions`），开启开发者模式并选择「加载已解压的扩展程序」。需要 Chrome 121+。
+- **Chrome**：从 [Chrome 应用商店](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) 安装。需要 Chrome 121 或更高版本。
+- **Edge 或手动安装**：在 [GitHub Releases](https://github.com/Tendo33/journal-md/releases) 下载 `journal-md-v<版本>-chrome.zip`，解压后打开 `chrome://extensions`（Edge 为 `edge://extensions`），开启开发者模式并选择「加载已解压的扩展程序」。
 - **Firefox（140 及以上）**：同一页面下载 `journal-md-v<版本>-firefox.zip`（正式签名版本上架 AMO 后将更新此处）。
-- Chrome Web Store 与 Edge 加载项上架准备中。
 
 ### 使用方式
 

@@ -45,6 +45,10 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       notes.push(t(lang, 'noticePubmedFulltext', { pmcid: (result.meta && result.meta.pmcid) || '' }));
     } else if (n.code === 'equation_image') {
       notes.push(t(lang, 'noticeEquationImage'));
+    } else if (n.code === 'formula_missing') {
+      notes.push(t(lang, 'noticeFormulaMissing', { count: n.count }));
+    } else if (n.code === 'table_missing') {
+      notes.push(t(lang, 'noticeTableMissing', { count: n.count }));
     } else if (n.code === 'elsevier_fulltext') {
       notes.push(t(lang, 'noticeElsevierFulltext'));
     } else if (n.code === 'elsevier_fallback') {

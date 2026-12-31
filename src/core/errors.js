@@ -19,6 +19,8 @@ export const NOTICE = Object.freeze({
   ABSTRACT_ONLY: 'abstract_only',
   PUBMED_FULLTEXT: 'pubmed_fulltext', // PubMed 页通过 Europe PMC 拿到了全文
   EQUATION_IMAGE: 'equation_image',
+  FORMULA_MISSING: 'formula_missing', // 页面上画出来了、但取不到内容的公式；正文里留了标记，count 是个数
+  TABLE_MISSING: 'table_missing', // 表格在单独的网页上，没有取到；正文里留了链接，count 是个数
   ELSEVIER_FULLTEXT: 'elsevier_fulltext', // 全文来自 Elsevier 全文接口（用户的 Key + 机构网络）
   ELSEVIER_FALLBACK: 'elsevier_fallback', // Elsevier 接口没给全文；reason: auth / not_entitled / not_found / quota / mismatch / parse / timeout / network / http
   OPEN_VERSION: 'open_version', // 本页只有摘要，全文来自别处的免费版本；kind / version / server / url
