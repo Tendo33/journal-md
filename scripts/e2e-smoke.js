@@ -277,8 +277,8 @@ async function main() {
   // 进行中：不能点的都一样暗，并说明关掉弹窗会怎样
   const during = await lack.evaluate(async () => {
     document.querySelector('[data-ask="method"]').click();
-    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
-    const dim = (e) => { let all = 1; for (let x = e; x; x = x.parentElement) all *= Number(getComputedStyle(x).opacity); return all.toFixed(2); };
+    await new Promise((resolve) => { window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)); });
+    const dim = (e) => { let all = 1; for (let x = e; x; x = x.parentElement) all *= Number(window.getComputedStyle(x).opacity); return all.toFixed(2); };
     return { said: document.querySelector('.ask-hint').textContent, dims: [...new Set(['#save', '#copy', '#preview', '[data-ask="trust"]', '#settings'].map((x) => dim(document.querySelector(x))))].join(), cancel: dim(document.querySelector('#ask-cancel')) };
   });
   check('while asking: what closing does is said, and all that waits is equally dim', /关掉弹窗会停下|Closing this stops it/.test(during.said) && during.dims === '0.45' && during.cancel === '1.00', JSON.stringify(during));
