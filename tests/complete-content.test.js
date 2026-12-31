@@ -149,7 +149,7 @@ describe('what the user is told', () => {
     expect(whole.notices).toEqual([{ code: 'jats_fallback', reason: 'http' }]);
     expect(describeResult(whole, 'zh', 'download').notes).toEqual([]);
     const lost = await exportArticle({ ...failing, url: ELIFE, services: { lookupDoi }, doc: elife(DRAWN) });
-    expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 返回了错误。已改为从当前页面导出。$/);
+    expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 暂时出错了。改用本页内容。$/);
   });
 
   test('a human check is named, in the popup and on export; an article about one is not', async () => {

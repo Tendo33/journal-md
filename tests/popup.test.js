@@ -34,6 +34,11 @@ test('文章页：期刊名、标题、编号、全文从哪来，一个主按�
   expect(ui.asked.some((m) => m.type === MSG.FETCH_JATS)).toBe(false); // 打开弹窗不联网
 });
 
+test('图片勾选框写明只管导出；存进 Obsidian 时图片只在下载 .md 时有用', async () => {
+  expect((await open()).$('images').parentElement.textContent).toBe('图片存到本地（仅导出）');
+  expect((await open({ settings: { obsidianVault: 'Notes' } })).$('images').parentElement.textContent).toBe('图片存到本地（仅下载）');
+});
+
 test('保存：一次点击，结果就在按钮的位置，带文件名', async () => {
   const ui = await open();
   await ui.click('save');
@@ -240,7 +245,7 @@ describe('问 AI', () => {
 
   test.each([
     ['PubMed 页，全文来自 Europe PMC', { route: 'jats-europepmc', notices: [{ code: 'pubmed_fulltext' }] }],
-    ['本页只有摘要，全文是作者接收稿', { route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }],
+    ['本页只有摘要，全文是录用稿', { route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }],
     ['全文来自 Elsevier 接口', { route: 'xml-elsevier', notices: [{ code: 'elsevier_fulltext' }] }],
     ['出版商自己的 XML', { route: 'jats-plos', notices: [] }],
   ])('只是换了来源、没少内容：直接打开，不说不完整（%s）', async (_name, result) => {
@@ -280,7 +285,7 @@ describe('问 AI', () => {
     const notices = [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }];
     const ui = await open({ read: () => ({ ...read(), notices }), local: { askSite: 'none' } });
     await ask(ui, 'trust');
-    expect(ui.text('ask')).toMatch(/去 AI 里粘贴。本页只有摘要，全文来自 PubMed Central 上的作者接收稿/);
+    expect(ui.text('ask')).toMatch(/去 AI 里粘贴。本页只有摘要，全文来自 PubMed Central 上的录用稿/);
     expect(ui.text('problem')).toBe(null);
     await ui.click('copy');
     expect(ui.$('problem').className).toContain('is-good');
@@ -301,7 +306,7 @@ describe('问 AI', () => {
     let ui = await open({ read: ({ allowAbstract }) => (allowAbstract ? { ...read(), markdown: '# 摘要', abstractOnly: true, notices: [{ code: 'abstract_only' }] } : free) });
     await ask(ui, 'trust');
     expect(label(ui)).toBe('打开 DeepSeek 和免费全文');
-    expect(ui.text('problem')).toContain('「站得住吗」还没问出去');
+    expect(ui.text('problem')).toContain('「结论可靠吗」还没问出去');
     expect(ui.text('ways')).not.toContain(zh('btnExportAbstract'));
     await ui.click('save');
     expect(copied()).toMatch(/^这篇的结论站得住吗[\s\S]*全文在附件里[\s\S]*# 摘要/);
@@ -447,7 +452,7 @@ describe('问 AI', () => {
         const lost = (error) => go({ 2: short() }, { fast: () => ({ ok: false, error }) });
         let ui = await lost('pdf_no_text');
         expect(copied()).toContain('只有摘要');
-        expect(ui.text('problem')).toMatch(/已复制，但不完整「Second」：只有摘要：找过了，没找到免费的全文。PDF 没读出来：这份 PDF 没有文字层/);
+        expect(ui.text('problem')).toMatch(/已复制，但不完整「Second」：只有摘要：找过了，没找到免费的全文。PDF 没读出来：这份 PDF 里没有文字/);
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('打开 Claude 和 PDF');
         ui = await lost('pdf_network');
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取一遍');

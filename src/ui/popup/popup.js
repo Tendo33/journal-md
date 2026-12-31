@@ -116,7 +116,8 @@ async function main() {
     if (!page?.notice || page.notice.tone === 'good' || onlyAbstract(result)) return;
     const from = (result.notices || []).find((n) => n.code === 'open_version');
     const near = (result.notices || []).find((n) => n.code === 'open_tab');
-    app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: near ? openTabText(lang, near) : from ? openVersionText(lang, from) : describeResult(result, lang).route } };
+    const said = describeResult(result, lang);
+    app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: near ? openTabText(lang, near) : from ? openVersionText(lang, from) : said.route || said.notes[0] } };
   }
 
   function notice(info, near) {

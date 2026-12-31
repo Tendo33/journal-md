@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Plainer words in the popup and the page card. “Quick PDF parse” is now “Save the PDF’s text”, “Is it solid?” is “Is it reliable?”, Europe PMC is introduced as a free full-text library, and the source of the text is said only once. The images option says it is for exports only, and the page card names the question it is preparing.
 - The popup shows a progress bar while it copies or asks, not only while it saves. When the pace is steady, the popup and the page also say about how long it will still take; when nobody can tell, they say nothing.
 - The popup and the page now say before the AI site opens that pasting is up to you. When a PDF, a free full text or images go along, the steps are listed in order (paste, save the PDF, drag it in) together with what the file adds.
 - Saving or copying from the page button now goes on when the page has no full text but a PDF can be read, the article's own or a free version. One click on the card takes its text, shows which page it is on, can be cancelled, and says where the text comes from. Only the popup could do this before.

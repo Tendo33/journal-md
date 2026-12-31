@@ -205,6 +205,26 @@ describe('本页没有全文但有 PDF：存或复制它的文字', () => {
   });
 });
 
+test('问 AI 进行中：卡片写着正在备的是哪个问题，自己写的长问题只留开头', async () => {
+  const page = await open();
+  let finish;
+  mockExport.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  const panel = page.root.querySelector('.panel');
+  const show = async () => { page.root.querySelector('[data-act="ask"]').dispatchEvent(new MouseEvent('mouseenter')); await wait(150); };
+  await show();
+  await page.press(panel.querySelector('[data-ask="method"]'));
+  expect(page.tone()).toBe('working');
+  expect(page.card().textContent).toContain('「怎么做的」备好后到');
+  finish({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] });
+  await wait(50);
+  await show();
+  panel.querySelector('#question').value = '这篇文章里用到的统计检验方法是不是适合这么小的样本量，有没有更合适的';
+  await page.press(panel.querySelector('form'), 'submit');
+  expect(page.card().textContent).toContain('「这篇文章里用到的统计检验方法是不是适合这么小的样…」备好后到');
+  finish({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] });
+  await wait(50);
+});
+
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {
   const page = await open();
   await page.press(page.root.querySelector('[data-act="hide"]'));

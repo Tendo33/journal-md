@@ -86,24 +86,25 @@ test('the name of another open article leaves out the site', () => {
 describe('describeResult', () => {
   test('download success via JATS', () => {
     expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [] }, 'en', 'download'))
-      .toEqual({ status: 'Saved a.md', notes: [], route: 'Source: Europe PMC (structured full text).' });
+      .toEqual({ status: 'Saved a.md', notes: [], route: 'Text from Europe PMC, a free full-text library.' });
   });
   test('timeout fallback and abstract-only notes', () => {
     const r = describeResult({ ok: true, filename: 'a.md', route: 'dom-pmc', notices: [{ code: 'jats_fallback', reason: 'timeout' }] }, 'en', 'download');
-    expect(r.notes).toEqual(['Europe PMC did not respond in time. Exported from this page instead.']);
+    expect(r.notes).toEqual(['Europe PMC, a free full-text library, did not respond in time. The text of this page was used instead.']);
     const a = describeResult({ ok: true, abstractOnly: true, markdown: 'abc', route: 'dom-pubmed', notices: [{ code: 'jats_fallback', reason: 'not_available' }, { code: 'abstract_only' }] }, 'zh', 'copy');
     expect(a.status).toBe('已复制 3 个字符。');
-    expect(a.notes).toEqual(['Europe PMC 上没有这篇文章的开放获取全文。', '只有摘要，没有正文。']); // 没找过，不说「没有」
+    expect(a.notes).toEqual(['免费全文库 Europe PMC 没有收这一篇。', '只有摘要，没有正文。']); // 没找过，不说「没有」
     const said = (n) => describeResult({ ok: true, abstractOnly: true, notices: [{ code: 'abstract_only', ...n }] }, 'zh').notes[0];
     expect(said({ looked: 'yes' })).toBe('只有摘要：找过了，没找到免费的全文。');
     expect(said({ looked: 'network' })).toContain('没连上');
-    expect(said({ looked: 'yes', openVersions: [{ kind: 'pdf', url: 'https://www.repo.example.edu/x', version: 'acceptedVersion' }] })).toBe('只有摘要。免费的全文在 repo.example.edu · 作者接收稿。');
+    expect(said({ looked: 'yes', openVersions: [{ kind: 'pdf', url: 'https://www.repo.example.edu/x', version: 'acceptedVersion' }] })).toBe('只有摘要。免费的全文在 repo.example.edu · 录用稿（未排版）。');
   });
   test('full text from a free version elsewhere', () => {
     const r = describeResult({ ok: true, filename: 'a.md', route: 'jats-preprint', notices: [{ code: 'open_version', kind: 'preprint', server: 'medrxiv', version: '3' }] }, 'zh', 'download');
-    expect(r.route).toBe('来源：bioRxiv / medRxiv 预印本（结构化全文）。');
+    expect(r.route).toBe(''); // 上面那句已经说了来自哪里
+    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-preprint', notices: [] }, 'zh', 'download').route).toBe('内容来自 bioRxiv / medRxiv 预印本。');
     expect(r.notes).toEqual(['本页只有摘要，全文来自 medRxiv 预印本 v3，可能与正式发表的版本不同。']);
-    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }, 'en', 'download').notes[0]).toContain('author manuscript in PubMed Central');
+    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }, 'en', 'download').notes[0]).toContain('accepted manuscript in PubMed Central');
   });
   test('errors', () => {
     expect(describeResult({ ok: false, error: 'download_failed' }, 'en', 'download').status).toBe(t('en', 'err_download_failed'));
@@ -116,7 +117,7 @@ describe('paywall: next steps, most workable first', () => {
   test('a free version comes before anything that needs access; abstract is last', () => {
     const r = { openVersions: [free], meta: { doi: '10.1016/j.cell.1' }, fullTextUrl: 'https://doi.org/x', notices: [] };
     expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['open', 'key', 'pdf-fast', 'open', 'abstract']);
-    expect(paywallSteps('zh', r)[0].desc).toBe('repo.example.edu · 作者接收稿');
+    expect(paywallSteps('zh', r)[0].desc).toBe('repo.example.edu · 录用稿（未排版）');
     const pmc = { openVersions: [{ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/', pdfUrl: '' }], meta: {} };
     expect(paywallSteps('zh', pmc, { provider: 'mineru' })[0]).toMatchObject({ kind: 'open', desc: t('zh', 'stepOpenPmcDesc') });
     expect(paywallReason('zh', pmc)).toBe(t('zh', 'paywallDescPmc')); // 在那里能导出，不说「没法转换」

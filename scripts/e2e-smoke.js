@@ -376,7 +376,14 @@ async function main() {
   await ball.hover();
   await page.locator('#journal-md-page-button [data-act="ask"]').hover();
   await page.locator('#journal-md-page-button [data-ask="method"]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.evaluate(() => {
+    const card = document.querySelector('#journal-md-page-button').shadowRoot?.querySelector('.card');
+    window.__cardSaid = [];
+    if (card) new window.MutationObserver(() => window.__cardSaid.push(card.textContent)).observe(card, { childList: true, subtree: true, characterData: true, attributes: true });
+  });
   await page.locator('#journal-md-page-button [data-ask="method"]').click();
+  await page.waitForFunction(() => window.__cardSaid.some((x) => /「怎么做的」|“Method”/.test(x)), null, { timeout: 5000 }).catch(() => {});
+  check('page button: the card names the question it is preparing', await page.evaluate(() => window.__cardSaid.some((x) => /「怎么做的」|“Method”/.test(x))));
   await page.locator('#journal-md-page-button .card:not([data-tone="working"])').waitFor({ timeout: 20000 }).catch(() => {});
   const askedTone = await page.locator('#journal-md-page-button .card').getAttribute('data-tone');
   // 这篇有公式只是图片，AI 读不到：先说清楚，点了按钮才打开；有 PDF 就连 PDF 一起
@@ -623,6 +630,7 @@ async function main() {
 
   // 快速解析 PDF：下载到一半能取消，什么都不写；再来一次真的读出文字层
   const quick = await openPopup(natTab, NATURE_URL);
+  check('popup: the images option says it is for exports only', /仅导出|on export/.test(await quick.locator('label:has(#images)').textContent()));
   const beforePdf = (await finished()).length;
   const plainPdf = articlePdf;
   pdfHangs = true;

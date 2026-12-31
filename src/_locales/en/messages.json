@@ -21,7 +21,7 @@
     "message": "Copy this page as Markdown"
   },
   "routeJatsDeferred": {
-    "message": "Open-access version first"
+    "message": "Tries the free public version first"
   },
   "routeAbstract": {
     "message": "Abstract"
@@ -42,13 +42,13 @@
     "message": "Copied {count} characters."
   },
   "routeUsedJats": {
-    "message": "Source: Europe PMC (structured full text)."
+    "message": "Text from Europe PMC, a free full-text library."
   },
   "routeUsedDom": {
-    "message": "Source: this page."
+    "message": "Text from this page."
   },
   "routeUsedElsevier": {
-    "message": "Source: Elsevier full-text API (structured full text)."
+    "message": "Text from Elsevier’s full-text API."
   },
   "noticeElsevierFulltext": {
     "message": "This page only shows the abstract; the full text comes from the Elsevier full-text API (your key and institution's network)."
@@ -69,7 +69,7 @@
     "message": "The Elsevier full-text API did not return the full text."
   },
   "routeUsedPreprint": {
-    "message": "Source: bioRxiv / medRxiv preprint (structured full text)."
+    "message": "Text from the bioRxiv / medRxiv preprint."
   },
   "noticeOpenPreprint": {
     "message": "This page only shows the abstract; the full text comes from the {server} preprint{version} and may differ from the published version."
@@ -78,13 +78,13 @@
     "message": "This page only shows the abstract; the full text comes from a free copy in PubMed Central."
   },
   "noticeOpenPmcAccepted": {
-    "message": "This page only shows the abstract; the full text comes from the author manuscript in PubMed Central and may differ from the published version."
+    "message": "This page only shows the abstract; the full text comes from the accepted manuscript in PubMed Central (peer reviewed, not yet typeset) and may differ from the published version."
   },
   "openVersion_submittedVersion": {
     "message": "preprint"
   },
   "openVersion_acceptedVersion": {
-    "message": "accepted manuscript"
+    "message": "accepted, not typeset"
   },
   "openVersion_publishedVersion": {
     "message": "published version"
@@ -108,34 +108,34 @@
     "message": "Full text"
   },
   "noticeJats_timeout": {
-    "message": "Europe PMC did not respond in time."
+    "message": "Europe PMC, a free full-text library, did not respond in time."
   },
   "noticeJats_slow": {
-    "message": "Europe PMC was slow, so the export did not wait for it. Export again in a moment to get its full version."
+    "message": "Europe PMC, a free full-text library, was slow, so the export did not wait for it. Export again in a moment: formulas and tables may be fuller."
   },
   "noticeJats_not_available": {
-    "message": "Europe PMC has no open-access full text for this article."
+    "message": "Europe PMC, a free full-text library, does not have this article."
   },
   "noticeJats_network": {
-    "message": "Could not reach Europe PMC."
+    "message": "Could not reach Europe PMC, a free full-text library."
   },
   "noticeJats_http": {
-    "message": "Europe PMC returned an error."
+    "message": "Europe PMC, a free full-text library, had an error."
   },
   "noticeJats_parse": {
-    "message": "Europe PMC returned XML that could not be read."
+    "message": "What Europe PMC, a free full-text library, sent could not be read."
   },
   "noticeJats_invalid_id": {
-    "message": "The PMCID on this page looks invalid."
+    "message": "The PMC number on this page is wrong, so the full text could not be looked up."
   },
   "noticeJats_mismatch": {
-    "message": "The Europe PMC full text belongs to a different article."
+    "message": "Europe PMC, a free full-text library, sent a different article, so it was not used."
   },
   "noticeFallbackDom": {
-    "message": "Exported from this page instead."
+    "message": "The text of this page was used instead."
   },
   "noticePubmedFulltext": {
-    "message": "Full text found through Europe PMC ({pmcid})."
+    "message": "This page only shows the abstract; the full text comes from Europe PMC, a free full-text library ({pmcid})."
   },
   "readAgain": {
     "message": "Read it again"
@@ -183,7 +183,7 @@
     "message": "Export the abstract only"
   },
   "abstractOnlyToastHint": {
-    "message": "Open the extension from the toolbar to look for a free version or parse the PDF."
+    "message": "Open the extension from the toolbar to look for a free version or read the PDF."
   },
   "err_content_unreachable": {
     "message": "Cannot read this tab. Reload the page and try again."
@@ -219,16 +219,16 @@
     "message": "Saved"
   },
   "optPrivacy": {
-    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Parse PDF; the PDF (or its link) and your key are sent.\nQuick PDF parse stays on the page."
+    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Convert PDF; the PDF (or its link) and your key are sent.\n“Save the PDF’s text” stays on the page."
   },
   "err_page_changed": {
     "message": "The page is still switching to another article. Wait until it finishes loading, then try again."
   },
   "routeUsedSiteXml": {
-    "message": "Source: the publisher's XML (structured full text)."
+    "message": "Text from the publisher’s own full-text file."
   },
   "noticeJats_not_found": {
-    "message": "Europe PMC has no full text for this DOI."
+    "message": "Europe PMC, a free full-text library, does not have this article."
   },
   "optShowFab": {
     "message": "Button on article pages"
@@ -237,10 +237,10 @@
     "message": "At the bottom right of supported articles: one click saves, with copy and hide next to it."
   },
   "pdfButton": {
-    "message": "Parse PDF with {provider}"
+    "message": "Convert PDF with {provider}"
   },
   "pdfButtonTitle": {
-    "message": "Send this article's PDF link to {provider} and download the result as a ZIP"
+    "message": "Give this article’s PDF to {provider} to turn into Markdown: fuller formulas and tables, and it can read scans. Downloads as a ZIP"
   },
   "popupTables": {
     "message": "Getting tables {done}/{total}"
@@ -249,19 +249,19 @@
     "message": "Getting the tables"
   },
   "btnPdfFast": {
-    "message": "Quick PDF parse"
+    "message": "Save the PDF’s text"
   },
   "btnPdfFastTitle": {
-    "message": "Download the PDF on this page and convert its text layer to Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
+    "message": "Download this article’s PDF and save its text as Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
   },
   "pdfFastWorking": {
-    "message": "Reading the PDF's text layer on this page…"
+    "message": "Reading the text of the PDF…"
   },
   "pdfFastPage": { "message": "Reading the PDF: page {done} of {total}" },
   "lackAim": { "message": "Only looking. Closing this stops it" },
   "lackStopped": { "message": "Canceled, stopped looking" },
   "pdfFastDone": {
-    "message": "Saved {filename} ({pages} pages, from the PDF text layer)."
+    "message": "Saved {filename} ({pages} pages, from the text of the PDF)."
   },
   "pdfFastErr_pdf_http": {
     "message": "Could not download the PDF: you may not have access to this article."
@@ -282,7 +282,7 @@
     "message": "The PDF address is not https; nothing was downloaded."
   },
   "pdfFastErr_pdf_no_text": {
-    "message": "This PDF has no text layer (probably a scan). Quick parse cannot read it; use PaddleOCR instead."
+    "message": "This PDF has no text in it, so it is probably a scan. PaddleOCR can read it, with your own key."
   },
   "pdfFastErr_pdf_parse": {
     "message": "Could not parse the PDF."
@@ -357,7 +357,7 @@
     "message": "PDF parsing"
   },
   "optPdfHelp": {
-    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). For text only, \"Quick PDF parse\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Parse PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
+    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). For text only, \"Save the PDF’s text\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Convert PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
   },
   "optSectionPublisher": {
     "message": "Publisher full-text APIs"
@@ -465,7 +465,7 @@
     "message": "Open the free version"
   },
   "stepParseFree": {
-    "message": "Parse the free version’s PDF"
+    "message": "Convert the free version’s PDF"
   },
   "stepFillKey": {
     "message": "Add an Elsevier API key"
@@ -491,7 +491,7 @@
   "routeAbstractHere": { "message": "Only the abstract is on this page" },
   "routeNothingHere": { "message": "No text on this page" },
   "btnRetry": { "message": "Retry" },
-  "pdfFastPages": { "message": "{pages} pages from the PDF’s text layer; formulas, tables and figures may be incomplete" },
+  "pdfFastPages": { "message": "{pages} pages, from the text of the PDF; formulas, tables and figures may be incomplete" },
   "optPdfDefault": { "message": "Default, with a free quota" },
   "pageSaved": { "message": "Saved" },
   "pageAbstract": { "message": "Save the abstract" },
@@ -550,7 +550,7 @@
   "stepSignInDesc": { "message": "You come back to this article. Then export it from there" },
   "askAfterSignIn": { "message": "You come back to this article. Your question is kept: click the extension icon to ask it" },
   "cardAfterSignIn": { "message": "If your institution subscribes, sign in and come back to ask. Your question is kept." },
-  "askScanned": { "message": "This PDF has no text layer, so it is probably a scan. Give the AI the file: most can read scanned pages." },
+  "askScanned": { "message": "This PDF has no text in it, so it is probably a scan. Give the AI the file: most can read scanned pages." },
   "stepUsePdf": { "message": "Use the PDF’s text instead" },
   "stepReadFree": { "message": "Read the free PDF" },
   "pdfReadFailed": { "message": "The PDF could not be read" },

@@ -40,7 +40,7 @@
 - **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑章节」，在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的章节，或一键去掉参考文献和附录，再复制或保存；token 数实时更新。
 - **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
-- **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「快速解析 PDF」，网页按钮取不到全文时也会给出「存下 PDF 里的文字」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
+- **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「存下 PDF 里的文字」，网页按钮取不到全文时也会给出「存下 PDF 里的文字」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
 - **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
 - **直接存进笔记库** — 在设置里选一次笔记文件夹，之后点「保存到 …」就把 `.md` 和图片写进去，图片放在 `images/`。浏览器收回权限时，弹窗里点一下即可恢复。Firefox 等不支持直接写文件夹的浏览器可以填 Obsidian 库名，用「存入 Obsidian」新建笔记，图片改用 ZIP 下载。
 - **图片存到本地** — 图片和正文一起保存，直接下载时打成 ZIP（正文用论文标题命名）；Springer / BMC / Nature、Oxford Academic 与 PLOS 的跨站图片由后台抓取。下载后弹窗提供「在文件夹中显示」。
@@ -86,12 +86,12 @@
 | 入口 | 说明 |
 | --- | --- |
 | **页面按钮** | 文章页右下角 **M↓**：点一下保存，右键复制，可拖动；悬停时出现复制、问 AI 和隐藏，指到「问 AI」就列出现成的问题，点一个就复制好并打开你选的 AI 网站，也可在设置里关闭 |
-| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、快速解析 PDF；填好 Key 后显示云端「解析 PDF」 |
+| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、存下 PDF 里的文字；填好 Key 后显示云端「用 … 转换 PDF」 |
 | **快捷键** | 导出 `Alt+Shift+J`（macOS 为 `Option+Shift+J`）；复制默认不设，可在 `chrome://extensions/shortcuts` 指定 |
 | **右键菜单** | 「导出本页为 Markdown」「复制本页为 Markdown」 |
 
 > [!TIP]
-> 碰到只有 PDF 或受限于页面排版时，先试弹窗里的 **快速解析 PDF**（本地 `pdf.js`，秒出且无需 Key）；只有扫描件或需要高精度还原复杂公式/表格时再配置 PaddleOCR 或 MinerU。
+> 碰到只有 PDF 或受限于页面排版时，先试弹窗里的 **存下 PDF 里的文字**（本地 `pdf.js`，秒出且无需 Key）；只有扫描件或需要高精度还原复杂公式/表格时再配置 PaddleOCR 或 MinerU。
 
 ---
 
@@ -226,7 +226,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 - MDPI 的 XML 下载有人机验证，所以不用，走 Europe PMC 或页面。
 - eLife 页面会把较长的图注折叠成「see more」，只从页面导出时图注可能不完整（走 Europe PMC 时完整）。
 - 用 MinerU 解析时只把 PDF 链接交给它自己下载，需要登录或订阅才能下载的 PDF 通常会失败；PaddleOCR 由浏览器先下载再上传，没有这个问题（单个文件上限 50 MB）。
-- 本地 `pdf.js` 快速解析仅读取 PDF 文字层，公式、表格与图片可能不完整；扫描版 PDF 没有文字层，请使用云端 PDF 解析。
+- 本地 `pdf.js` 仅读取 PDF 文字层，公式、表格与图片可能不完整；扫描版 PDF 没有文字层，请使用云端 PDF 解析。
 
 </details>
 

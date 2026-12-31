@@ -96,6 +96,8 @@ export function bareNote({ title = '', doi = '' } = {}) {
 /** 上面那种情况的标题；别处有免费版本就先说这个 */
 export const noFullTextTitle = (lang, result) => t(lang, result.pdfError ? 'pdfReadFailed' : (result.openVersions || []).length ? 'paywallTitleFree' : result.locked ? 'paywallTitleLocked' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
 
+const SAYS_SOURCE = new Set(['open_tab', 'open_version', 'pubmed_fulltext', 'elsevier_fulltext']);
+
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}, { onPage }), notes: [] };
@@ -103,13 +105,16 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (action === 'download' || result.saved) status = t(lang, 'statusSaved', { filename: result.filename });
   else if (action === 'copy' || result.copied) status = t(lang, 'statusCopied', { count: result.markdown.length.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en') });
   const notes = [];
+  let sourceSaid = false; // 说明里已经写了内容来自哪里
   const lost = []; // 缺了什么、怎么补，放在最前面
   if (result.failedImages) notes.push(saveText(lang)('imagesFailed', { failed: result.failedImages }));
   for (const n of result.notices || []) {
     if (n.code === 'jats_fallback') {
       if (result.complete) continue; // 本页的正文、公式、表格都齐了：换了来源，用户什么也没少
       const reason = t(lang, `noticeJats_${n.reason}`);
-      notes.push(!result.abstractOnly && /^dom-/.test(result.route || '') ? `${reason}${lang === 'zh' ? '' : ' '}${t(lang, 'noticeFallbackDom')}` : reason);
+      const fromPage = !result.abstractOnly && /^dom-/.test(result.route || '');
+      notes.push(fromPage ? `${reason}${lang === 'zh' ? '' : ' '}${t(lang, 'noticeFallbackDom')}` : reason);
+      sourceSaid ||= fromPage;
     } else if (n.code === 'pubmed_fulltext') {
       notes.push(t(lang, 'noticePubmedFulltext', { pmcid: (result.meta && result.meta.pmcid) || '' }));
     } else if (n.code === 'equation_image') {
@@ -135,7 +140,7 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
     }
   }
   let route = t(lang, 'routeUsedDom');
-  if ((result.notices || []).some((n) => n.code === 'open_tab')) route = ''; // 上面已经说了来自哪个标签页
+  if (sourceSaid || (result.notices || []).some((n) => SAYS_SOURCE.has(n.code))) route = '';
   else if (result.route === 'jats-preprint') route = t(lang, 'routeUsedPreprint');
   else if (result.route === 'xml-elsevier') route = t(lang, 'routeUsedElsevier');
   else if (result.route === 'jats-europepmc') route = t(lang, 'routeUsedJats');
