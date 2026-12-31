@@ -632,6 +632,33 @@ async function main() {
   const filesBefore = (await finished()).length;
   const letter = await askInPopup(PDF_ONLY_URL);
   check('no full text but a PDF: asking reads it in the page and takes the text along', /PDF/.test(letter.got.offered) && letter.got.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(letter.got.text), JSON.stringify({ ...letter.got, text: letter.got.text.slice(0, 200) }));
+  // 几篇一起问：当前这篇有全文，另一个标签页只有 PDF，在它自己的页面里读出来（它在后台，不在最前面）
+  const many = await ctx.newPage();
+  await many.goto(PMC_URL);
+  await many.waitForTimeout(500);
+  const manyPop = await openPopup(await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u })).at(-1).id, PMC_URL), PMC_URL);
+  await manyPop.evaluate(() => {
+    window.close = () => {};
+    window.__opened = [];
+    chrome.tabs.create = async (t) => { window.__opened.push(t.url); return {}; };
+    window.navigator.clipboard.write = async ([item]) => { window.__text = await (await item.getType('text/plain')).text(); };
+  });
+  await manyPop.waitForSelector('#together', { state: 'visible', timeout: 5000 });
+  await manyPop.check('#together');
+  if (await manyPop.isVisible('#ask-pick')) {
+    await manyPop.click('#ask-pick');
+    const boxes = manyPop.locator('#ask-with label');
+    for (let i = 0; i < await boxes.count(); i += 1) await boxes.nth(i).locator('input').setChecked((await boxes.nth(i).getAttribute('title')).startsWith('A letter'));
+    await manyPop.click('#ask-pick');
+  }
+  await manyPop.click('[data-ask="compare"]');
+  await manyPop.waitForSelector('#problem:not([hidden])', { timeout: 30000 }).catch(() => {});
+  const manySaid = await manyPop.textContent('#problem');
+  await manyPop.click('#open-ai').catch(() => {});
+  const manyGot = await manyPop.evaluate(() => ({ opened: window.__opened, text: window.__text || '' }));
+  check('asking about two articles: the PDF of the one in the other tab is read there and comes along', /===== (?:Text 2 of 2|第 2 篇，共 2 篇)[\s\S]*Page 12 line 40 says/.test(manyGot.text) && /12 (?:页|pages)/.test(manySaid) && manyGot.opened.join() === 'https://claude.ai/new', JSON.stringify({ manySaid, opened: manyGot.opened, text: manyGot.text.slice(0, 200) }));
+  await manyPop.close();
+  await many.close();
   const ownBall = letter.tab.locator('#journal-md-page-button');
   await letter.tab.bringToFront();
   await letter.tab.mouse.move(5, 5);

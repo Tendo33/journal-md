@@ -259,16 +259,20 @@ describe('问 AI', () => {
       { id: 4, url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC77/', title: 'Third', status: 'complete' },
       { id: 5, url: 'https://example.com/', title: 'Mail', status: 'complete' },
     ];
-    const openMany = (byTab = {}, options = {}) => {
+    const openMany = (byTab = {}, { fast = () => ({ ok: false, error: 'pdf_http' }), inspect = INFO, ...options } = {}) => {
       const said = [];
+      const pdfs = [];
+      const stops = [];
       return open({ ...options, chrome: { tabs: {
         query: async ({ active }) => (active ? TABS.slice(0, 1) : TABS), get: async (id) => TABS.find((x) => x.id === id),
         sendMessage: async (id, m) => {
-          if (m.type === MSG.INSPECT) return INFO;
+          if (m.type === MSG.INSPECT) return inspect;
+          if (m.type === MSG.PDF_FAST) { pdfs.push([id, m.pdfUrl, m.keep]); return fast(m, id); }
+          if (m.type === 'stopReading') { stops.push(id); return true; }
           said.push([id, m.allowAbstract]);
           return byTab[id] || { ...read(), markdown: LONG.replace('# T', `# Paper ${id}`) };
         },
-      } } }).then((ui) => ({ ...ui, said }));
+      } } }).then((ui) => ({ ...ui, said, pdfs, stops }));
     };
     const questions = () => [...document.querySelectorAll('[data-ask]')].map((x) => x.dataset.ask);
 
@@ -321,6 +325,88 @@ describe('问 AI', () => {
       await wait(20);
       expect(ui.text('problem')).toContain('另外几个标签页都没读到');
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    describe('别的标签页没有全文，但有 PDF', () => {
+      const free = { kind: 'arxiv', url: 'https://arxiv.org/abs/1', pdfUrl: '', textUrl: 'https://arxiv.org/pdf/1', version: 'submittedVersion', repository: 'arXiv' };
+      const short = (openVersions = []) => ({ ok: true, markdown: '# Paper 2\n\n只有摘要', filename: 'b.md', abstractOnly: true, notices: [{ code: 'jats_fallback', reason: 'not_found' }, { code: 'abstract_only', looked: 'yes', openVersions }] });
+      const nothing = { ok: false, error: 'no_content', meta: META, notices: [], looked: 'yes', openVersions: [], pdfUrl: INFO.pdf.url };
+      const pdf = () => ({ ok: true, markdown: '# Paper 2\n\nPDF 里的正文', filename: 'b (PDF).md', pages: 12 });
+      const go = async (byTab, options) => {
+        const ui = await openMany(byTab, { local: { askSite: 'claude' }, ...options });
+        ui.$('together').click();
+        await ask(ui, 'compare');
+        await wait(30);
+        return ui;
+      };
+
+      test('免费版本的 PDF 读出来一起带上；说明来历，点一下就去问', async () => {
+        const ui = await go({ 2: short([free]) }, { fast: pdf });
+        expect(ui.pdfs).toEqual([[2, free.textUrl, true]]);
+        expect(chrome.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 2 }, files: ['pdf-fast.js'] });
+        expect(copied()).toContain('PDF 里的正文');
+        expect(copied()).not.toContain('只有摘要');
+        expect(ui.text('problem')).toMatch(/问题和 3 篇的文字已复制，粘贴就能问「Second」：用的是免费全文 PDF 里的文字（arXiv · 预印本，12 页）/);
+        expect(ui.text('problem')).toContain(zh('askManyDiffers'));
+        expect(ui.$('problem').className).toContain('is-good');
+        await ui.click('open-ai');
+        expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://claude.ai/new']);
+      });
+
+      test('没有免费版本就读那一页自己的；连摘要也没有的不再整篇丢掉', async () => {
+        for (const result of [short(), nothing]) {
+          const ui = await go({ 2: result }, { fast: pdf });
+          expect(ui.pdfs).toEqual([[2, INFO.pdf.url, true]]);
+          expect(copied()).toContain('PDF 里的正文');
+          expect(ui.text('problem')).not.toContain('没带上');
+        }
+      });
+
+      test('免费版本读不出来，再试那一页自己的', async () => {
+        const ui = await go({ 2: short([free]) }, { fast: (m) => (m.pdfUrl === free.textUrl ? { ok: false, error: 'pdf_timeout' } : pdf()) });
+        expect(ui.pdfs.map(([, url]) => url)).toEqual([free.textUrl, INFO.pdf.url]);
+        expect(copied()).toContain('PDF 里的正文');
+      });
+
+      test('都没读出来：照旧带摘要，说原因；扫描版交给 AI，断线先重取，没有权限的不让人白开', async () => {
+        const lost = (error) => go({ 2: short() }, { fast: () => ({ ok: false, error }) });
+        let ui = await lost('pdf_no_text');
+        expect(copied()).toContain('只有摘要');
+        expect(ui.text('problem')).toMatch(/已复制，但不完整「Second」：只有摘要：找过了，没找到免费的全文。PDF 没读出来：这份 PDF 没有文字层/);
+        expect(ui.$('problem').querySelector('.btn').textContent).toBe('打开 Claude 和 PDF');
+        ui = await lost('pdf_network');
+        expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取一遍');
+        ui = await lost('pdf_http');
+        expect(ui.text('problem')).not.toContain('打开 Claude 和 PDF');
+        ui = await go({ 2: nothing }, { fast: () => ({ ok: false, error: 'pdf_no_text' }) });
+        expect(copied()).toContain(`# ${META.title}`);
+        expect(ui.text('problem')).toContain('打开 Claude 和 PDF');
+      });
+
+      test('换个问题再问，读过的 PDF 不用再读', async () => {
+        const ui = await go({ 2: short([free]) }, { fast: pdf });
+        await ui.click('open-ai');
+        await ask(ui, 'first');
+        await wait(30);
+        expect(ui.pdfs.length).toBe(1);
+        expect(copied()).toContain('PDF 里的正文');
+      });
+
+      test('读到第几页看得见；取消马上停，那一页里也停', async () => {
+        const ui = await go({ 2: short([free]) }, { fast: () => new Promise(() => {}) });
+        for (const [f] of chrome.runtime.onMessage.addListener.mock.calls) f({ type: MSG.EXPORT_PROGRESS, stage: 'pages', done: 5, total: 12 }, { tab: { id: 2 } });
+        expect(ui.text('ask')).toContain('已读好 2/3 个标签页 · 读 PDF 5/12 页');
+        await ui.click('ask-cancel');
+        expect(ui.stops).toContain(2);
+        expect(ui.text('problem')).toBe(null);
+        expect(chrome.tabs.create).not.toHaveBeenCalled();
+      });
+
+      test('当前这篇读不到：马上说，不等别的标签页读完 PDF', async () => {
+        const ui = await go({ 1: nothing, 2: short([free]) }, { fast: () => new Promise(() => {}) });
+        expect(ui.text('problem')).toContain(zh('paywallTitleNone'));
+        expect(ui.stops).toContain(2);
+      });
     });
 
     test('只开着这一篇时不多占地方', async () => {

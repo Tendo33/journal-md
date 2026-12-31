@@ -532,6 +532,13 @@
   "askReadCopy": { "message": "读出 PDF 的文字，和问题一起复制" },
   "askReadFreeDesc": { "message": "来自 {where}，粘贴就能问；公式、表格可能不全" },
   "askHandToo": { "message": "公式、图片也要时用：粘贴问题，再把 PDF 拖进去" },
+  "askManyPdf": {
+    "message": "用的是 PDF 里的文字（{pages} 页），公式、表格可能不全。"
+  },
+  "askManyFreePdf": {
+    "message": "用的是免费全文 PDF 里的文字（{where}，{pages} 页），公式、表格可能不全。"
+  },
+  "askManyDiffers": { "message": "内容可能和正式发表的版本有出入。" },
   "askScanned": { "message": "这份 PDF 没有文字层，多半是扫描版。把文件交给 AI，它多半能自己认字。" },
   "stepUsePdf": { "message": "改用 PDF 里的文字" },
   "stepReadFree": { "message": "读出免费版 PDF 的文字" },

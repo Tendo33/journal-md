@@ -532,6 +532,13 @@
   "askReadCopy": { "message": "Copy the question with the PDF’s text" },
   "askReadFreeDesc": { "message": "From {where}, ready to paste. Formulas and tables may be incomplete" },
   "askHandToo": { "message": "For formulas and figures too: paste the question, then drag the PDF in" },
+  "askManyPdf": {
+    "message": "Uses the text of its PDF ({pages} pages). Formulas and tables may be incomplete."
+  },
+  "askManyFreePdf": {
+    "message": "Uses the text of the free PDF ({where}, {pages} pages). Formulas and tables may be incomplete."
+  },
+  "askManyDiffers": { "message": "It may differ from the published version." },
   "askScanned": { "message": "This PDF has no text layer, so it is probably a scan. Give the AI the file: most can read scanned pages." },
   "stepUsePdf": { "message": "Use the PDF’s text instead" },
   "stepReadFree": { "message": "Read the free PDF" },

@@ -12,7 +12,7 @@ import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { remedies } from '../../utils/remedy';
 import { sentence } from '../../utils/ui-dom';
-import { bareNote, describeResult, errorText, fixFor, lacksFullText, lacksText, lookupFailed, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
+import { bareNote, describeResult, errorText, fixFor, freeVersionLabel, lacksFullText, lacksText, lookupFailed, noFullTextTitle, openVersionText, pdfFailText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
@@ -49,6 +49,13 @@ async function main() {
   }
   let parsing = false; // 上一个弹窗开始、还在读的 PDF 也会报页数，和现在做的事无关
   const STEPS = { tables: tablesStep, pages: (message) => (parsing ? pagesStep(message) : null) };
+
+  /** 听某个标签页里的脚本报进度 */
+  function hearSteps(tab, heard) {
+    const hear = (message, sender) => { if (message?.type === MSG.EXPORT_PROGRESS && sender?.tab?.id === tab.id) heard(message.stage, message); };
+    chrome.runtime.onMessage.addListener(hear);
+    return () => chrome.runtime.onMessage.removeListener(hear);
+  }
 
   /** 取不到全文：第一条路当主按钮，其余的列在下面 */
   function paywall(result, { page, openPage }, again, copying) {
@@ -138,19 +145,44 @@ async function main() {
     };
   }
 
+  const readBefore = new Map(); // 别的标签页里读过的 PDF：换个问题、重试时不用再读一遍
+
+  /** 几篇一起问时，别的标签页没有全文：读免费版本的 PDF，没有再读那一页自己的。读不出来就照旧只带摘要，并说明原因 */
+  async function readOtherPdf(result, { tab, signal, tell }) {
+    const info = await sendToTab(tab.id, { type: MSG.INSPECT }).catch(() => null);
+    const versions = result.openVersions || onlyAbstract(result)?.openVersions || [];
+    const own = result.pdfUrl || info?.pdf?.url || '';
+    const free = versions.filter((l) => l.textUrl).map((l) => ({ url: l.textUrl, where: freeVersionLabel(lang, l), differs: ['submittedVersion', 'acceptedVersion'].includes(l.version) }));
+    let error = '';
+    for (const { url, where, differs } of [...free, own && !free.some((l) => l.url === own) && { url: own }].filter(Boolean)) {
+      const name = `${tab.url} ${url}`;
+      const got = readBefore.get(name) || await readPdf(url, { keep: true, tab, signal, meta: info?.meta || result.meta || {}, tell });
+      tell(null);
+      if (got?.ok) {
+        readBefore.set(name, got);
+        const notes = [t(lang, where ? 'askManyFreePdf' : 'askManyPdf', { where, pages: got.pages || 0 }), differs && t(lang, 'askManyDiffers')].filter(Boolean);
+        return { ok: true, markdown: got.markdown, filename: got.filename, tone: 'warn', notes, fix: { what: 'pdf', urls: [url], enough: true } };
+      }
+      if (isCanceled({ code: got?.error })) throw canceledError();
+      error = got?.error || 'pdf_parse';
+    }
+    return error ? { error, own } : null;
+  }
+
   /** 把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层（不经过第三方）；keep 时把文字拿回来，否则由页面保存 */
-  async function readPdf(url, { keep = false } = {}) {
-    const { page, tab, signal } = app;
-    parsing = true;
+  async function readPdf(url, { keep = false, tab = app.tab, signal = app.signal, meta = app.page.meta, tell = null } = {}) {
+    if (!tell) parsing = true;
+    const stopHearing = tell ? hearSteps(tab, (stage, message) => { if (stage === 'pages') tell(pagesStep(message)); }) : () => {};
     try {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf-fast.js'] });
       stopIfCanceled(signal);
       // 等页面自己回话：取消时它可能已经在写文件了，那就照实说存好了
-      return await askToRead((message) => chrome.tabs.sendMessage(tab.id, message), { type: MSG.PDF_FAST, pdfUrl: url, meta: page.meta, ...(keep && { keep }) }, signal, { wait: !keep });
+      return await askToRead((message) => chrome.tabs.sendMessage(tab.id, message), { type: MSG.PDF_FAST, pdfUrl: url, meta, ...(keep && { keep }) }, signal, { wait: !keep });
     } catch (e) {
       return { ok: false, error: isCanceled(e) ? e.code : 'content_unreachable' };
     } finally {
-      parsing = false;
+      stopHearing();
+      if (!tell) parsing = false;
     }
   }
 
@@ -216,7 +248,7 @@ async function main() {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab, page, other, signal }, { allowAbstract = false, files, pdf: file }, again) {
+    async read({ tab, page, other, signal, tell }, { allowAbstract = false, files, pdf: file }, again) {
       if (file && !allowAbstract) {
         const got = await readPdf(file.url, { keep: true });
         if (got?.ok) return { ok: true, markdown: got.markdown, filename: got.filename, tone: 'info', notes: [t(lang, 'pdfFastPages', { pages: got.pages || 0 })] };
@@ -228,18 +260,24 @@ async function main() {
         return { ok: false, error: 'content_unreachable' };
       });
       if (files?.length && result && lacksFullText(result)) return { ok: true, markdown: bareNote(result.meta), filename: '', notes: [] }; // 全文由用户拖进去
-      if (!result || !result.ok) return outcome(result, again, true);
+      const lost = other && result && (result.ok ? result.abstractOnly : lacksFullText(result)) ? await readOtherPdf(result, { tab, signal, tell }) : null;
+      if (lost?.ok) return lost;
+      if (!result || (!result.ok && !lost)) return outcome(result, again, true);
       if (!other) found(result);
-      const { notes } = describeResult(result, lang);
+      // 几篇的说明要挤在一起：只有摘要时，怎么找的就不细说了
+      const { notes } = describeResult(other && result.abstractOnly ? { ...result, notices: [onlyAbstract(result)].filter(Boolean) } : result, lang);
+      if (lost) {
+        const why = `${t(lang, 'pdfReadFailed')}${lang === 'zh' ? '：' : ': '}${pdfFailText(lang, lost.error, { asking: true })}`;
+        const found = fixFor(result, '');
+        const fix = { ...found, again: found.again || ['pdf_network', 'pdf_timeout'].includes(lost.error) }; // 断线、超时，再取一次多半就有
+        // 连摘要也没有的，至少留下题目，把 PDF 交给 AI
+        return { ok: true, markdown: result.ok ? result.markdown : bareNote(result.meta), filename: result.filename || '', tone: 'warn', notes: [...(result.ok ? notes : []), why], fix: fix.urls?.length || !lost.own || lost.error === 'pdf_http' ? fix : { again: fix.again, what: 'pdf', urls: [lost.own] } }; // 没有权限的，打开也看不到
+      }
       return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result), fix: fixFor(result, other ? '' : page.pdf?.url) };
     },
     progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
     /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */
-    steps({ tab }, tell) {
-      const hear = (message, sender) => { if (message?.type === MSG.EXPORT_PROGRESS && sender?.tab?.id === tab.id) { const step = STEPS[message.stage]?.(message); if (step) tell(step); } };
-      chrome.runtime.onMessage.addListener(hear);
-      return () => chrome.runtime.onMessage.removeListener(hear);
-    },
+    steps: ({ tab }, tell) => hearSteps(tab, (stage, message) => { const step = STEPS[stage]?.(message); if (step) tell(step); }),
     fromJob: (job, _app, again) => outcome(jobResult(job), again),
     quiet: ({ page }) => [
       page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },

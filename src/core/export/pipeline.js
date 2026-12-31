@@ -379,7 +379,7 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
 /** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
 function noFullText(ir, notices, openVersions = [], looked = '') {
   const m = ir.meta;
-  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions: openVersions.map((l) => ({ ...l, textUrl: readablePdf(l) })), looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**
@@ -465,6 +465,7 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
     if (open.ir) return finish(open.ir, settings, notices, now, format);
     // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
     if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
+    open.links = open.links.map((l) => ({ ...l, textUrl: readablePdf(l) }));
     if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links });
     return noFullText(dom, notices, open.links, open.looked);
   };
