@@ -1,9 +1,10 @@
 // 右键菜单和快捷键：让当前标签页的 content script 执行导出 / 复制。
 // 标签页在安装前就打开、还没有 content script 时，用 scripting 注入一次再重试（activeTab + 已授权 host）。
-import { MSG } from '../utils/messages';
+import { ACTIONS, MSG } from '../utils/messages';
 import { isSavePending } from '../utils/save-panel';
 import { paintBadge } from '../utils/toolbar';
 import { detectSite } from '../core/sites/registry';
+import { showsPdf } from '../utils/open-pdf';
 
 const BADGE_CLEAR_MS = 4000;
 
@@ -28,7 +29,7 @@ export function pageNotice(text) {
   setTimeout(() => host.remove(), 10000);
 }
 
-export function createActionRunner({ tabs, scripting, action, timers = globalThis, log = () => {}, describeError = null }) {
+export function createActionRunner({ tabs, scripting, action, timers = globalThis, log = () => {}, describeError = null, exportPdf = null }) {
   async function notice(tabId, error) {
     if (!describeError || !scripting || !scripting.executeScript) return;
     try {
@@ -53,10 +54,20 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
     }
   }
 
+  /** 打开着的 PDF：那一页上没有提示卡，由后台存好，徽标说结果，没存成再说原因 */
+  async function runPdf(tab) {
+    badge(tab.id, 'running');
+    const result = await exportPdf(tab).catch(() => null) || { ok: false, error: 'content_unreachable' };
+    badge(tab.id, result.ok ? 'success' : isSavePending(result.error) ? '' : 'error');
+    if (!result.ok && !isSavePending(result.error)) await notice(tab.id, result.error);
+    return result;
+  }
+
   /** @returns {Promise<object>} content script 的导出结果 */
   async function run(tab, actionName) {
     if (!tab || tab.id == null) return { ok: false, error: 'content_unreachable' };
     const det = detectSite(tab.url || '');
+    if (exportPdf && actionName === ACTIONS.DOWNLOAD && !det.isArticle && /^https?:/.test(tab.url || '') && await showsPdf(tab.id, scripting)) return runPdf(tab);
     if (!det.supported) {
       badge(tab.id, 'error');
       const error = det.site ? 'site_planned' : 'unsupported_page';

@@ -94,7 +94,7 @@ If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bri
 
 | Permission | Why |
 | --- | --- |
-| `activeTab`, `scripting` | Read the current tab's address when you click the toolbar icon, and inject the converter into an article tab that was open before the extension was installed |
+| `activeTab`, `scripting` | Read the current tab's address when you click the toolbar icon or use the shortcut, read the text of a PDF open in that tab when you save, copy or ask, and inject the converter into an article tab that was open before the extension was installed |
 | `storage` | Save settings, PDF keys and the last PDF task (see above) |
 | `downloads` | Save `.md`, `.zip` and PDF parsing results |
 | `offscreen` | Chrome / Edge only: open a hidden local extension page to trigger Blob downloads with their intended filenames so other extensions cannot reset exported filenames to `download.md` |

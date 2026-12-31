@@ -5,6 +5,7 @@ import { saveErrorText, saveText } from './save-panel';
 export function errorText(lang, error, extra = {}, { onPage = false } = {}) {
   const saving = saveErrorText(lang, error, extra.folder, { onPage });
   if (saving) return `${saving[0]}${lang === 'zh' ? '。' : '. '}${saving[1]}`;
+  if (/^pdf_/.test(error || '')) return pdfFailText(lang, error);
   const key = `err_${error || 'unknown'}`;
   const text = t(lang, key, { site: extra.siteName || '' });
   return text === key ? t(lang, 'err_unknown') : text;
@@ -96,7 +97,7 @@ export function bareNote({ title = '', doi = '' } = {}) {
 /** 上面那种情况的标题；别处有免费版本就先说这个 */
 export const noFullTextTitle = (lang, result) => t(lang, result.pdfError ? 'pdfReadFailed' : (result.openVersions || []).length ? 'paywallTitleFree' : result.locked ? 'paywallTitleLocked' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
 
-const SAYS_SOURCE = new Set(['open_tab', 'open_version', 'pubmed_fulltext', 'elsevier_fulltext']);
+const SAYS_SOURCE = new Set(['pdf_text', 'open_tab', 'open_version', 'pubmed_fulltext', 'elsevier_fulltext']);
 
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
@@ -135,6 +136,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       notes.push(openTabText(lang, n));
     } else if (n.code === 'open_version') {
       notes.push(openVersionText(lang, n));
+    } else if (n.code === 'pdf_text') {
+      notes.push(t(lang, 'pdfFastPages', { pages: n.pages }));
     } else if (n.code === 'abstract_only') {
       notes.push(abstractText(lang, n));
     }

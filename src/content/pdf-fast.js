@@ -11,6 +11,7 @@ import { loadSettings } from '../config/settings';
 import { isSupportedHost } from '../core/sites/registry';
 import { MSG } from '../utils/messages';
 import { bytesFromBase64 } from '../utils/base64';
+import { doiInText, pdfName } from '../utils/open-pdf';
 import { STOP_READING, canceledError, isCanceled, orStopped, reading, stopIfCanceled, stopReading } from '../utils/cancel';
 
 // 不另开 worker（content script 不能从扩展地址创建 worker）：pdf.js 发现 globalThis.pdfjsWorker 就在当前线程里运行
@@ -22,7 +23,8 @@ export const PDF_TEXT_ROUTE = 'pdf-text';
 
 async function downloadPdf(url, signal) {
   const target = new URL(url, location.href);
-  if (target.protocol !== 'https:') return { ok: false, error: 'pdf_not_https' };
+  const open = target.href === location.href; // 用户正看着的那一份：浏览器里已经有了
+  if (!open && target.protocol !== 'https:') return { ok: false, error: 'pdf_not_https' };
   // 免费版本常在另一家受支持的出版商那里：页面读不到，由已有权限的后台取
   if (target.origin !== location.origin && isSupportedHost(target.hostname)) {
     const got = await orStopped(chrome.runtime.sendMessage({ type: MSG.FETCH_PDF, url: target.href }), signal);
@@ -34,7 +36,7 @@ async function downloadPdf(url, signal) {
   signal?.addEventListener('abort', stop, { once: true });
   try {
     // 同站的 PDF 带 Cookie（和用户点开 PDF 一样）；别的站点的 PDF 要对方允许跨站读取
-    const res = await fetch(target.href, { credentials: target.origin === location.origin ? 'include' : 'omit', signal: controller.signal });
+    const res = await fetch(target.href, { credentials: target.origin === location.origin ? 'include' : 'omit', ...(open && { cache: 'force-cache' }), signal: controller.signal });
     if (!res.ok) return { ok: false, error: 'pdf_http', status: res.status };
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf.length > PDF_FAST_MAX_BYTES) return { ok: false, error: 'pdf_too_large' };
@@ -77,18 +79,26 @@ export async function readPdf(req, signal, onPage = report) {
   const r = layoutPdfText(pages);
   // 扫描版 PDF 没有文字层：每页不到 100 个字就当没有
   if (r.chars < Math.max(200, r.pages * 100)) return { ok: false, error: 'pdf_no_text', pages: r.pages };
-  const meta = req.meta && typeof req.meta === 'object' ? req.meta : {};
+  const target = new URL(req.pdfUrl, location.href);
+  const open = target.href === location.href; // 直接在 PDF 上点的：没有文章页可看，题录可能也没有
+  const meta = { ...(req.meta && typeof req.meta === 'object' ? req.meta : {}) };
+  const known = Boolean(meta.title);
+  if (open && !known) {
+    meta.title = r.title || pdfName({ url: location.href, title: document.title });
+    meta.doi ||= doiInText((pages[0]?.items || []).map((x) => x.str).join(' '));
+  }
   const settings = await loadSettings();
-  const fm = renderFrontMatter({ ...meta, url: location.href }, { sourceRoute: PDF_TEXT_ROUTE, exported: formatExported(new Date()) });
+  const fm = renderFrontMatter({ ...meta, url: (open && meta.url) || location.href }, { sourceRoute: PDF_TEXT_ROUTE, exported: formatExported(new Date()), frontMatterStyle: settings.frontMatterStyle, customTags: settings.customTags });
   const head = [`# ${meta.title || document.title}`];
   if (meta.authors && meta.authors.length) head.push(`**Authors:** ${meta.authors.map((a) => a.name || a).join(', ')}`);
+  else if (open && !known && r.byline.length) head.push(r.byline.join('  \n')); // 没有题录，就留着 PDF 上印的作者和单位
   head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete.');
-  if (new URL(req.pdfUrl, location.href).origin !== location.origin) head.push(`**PDF:** <${req.pdfUrl}>`); // 免费版本可能和正式发表的不同
+  if (target.origin !== location.origin || (open && meta.url)) head.push(`**PDF:** <${req.pdfUrl}>`); // 免费版本可能和正式发表的不同
   const markdown = `${fm}\n\n${head.join('\n\n')}\n\n${r.markdown}\n`;
   const filename = buildFilename(meta, settings.filenameTemplate).replace(/\.md$/, ' (PDF).md');
   await breathe(); // 排版是一口气做完的，期间点的「取消」到这里才收得到
   stopIfCanceled(signal);
-  return { ok: true, markdown, filename, pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn };
+  return { ok: true, markdown, filename, title: meta.title || '', pages: r.pages, headings: r.headings, refs: r.refs, twoColumn: r.twoColumn };
 }
 
 /** 弹窗点「快速解析 PDF」：读完存下来；req.keep 时只把文字交回去 */

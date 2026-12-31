@@ -120,10 +120,10 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     return result;
   }
 
-  /** 页面里的脚本报告取到第几张表、第几张图 */
+  /** 页面里的脚本报告取到第几张表、第几张图、PDF 的第几页 */
   function onPageProgress(tabId, { stage, done, total }) {
     const report = progressByTab.get(tabId);
-    if (report) report({ stage: stage === 'tables' ? 'tables' : 'images', done, total });
+    if (report) report({ stage: ['tables', 'pages'].includes(stage) ? stage : 'images', done, total });
   }
 
   return { exportPage, cancel: jobs.cancel, deliver, onPageProgress };

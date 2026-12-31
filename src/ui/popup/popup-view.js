@@ -1,7 +1,8 @@
 // popup 的纯展示逻辑（不碰 chrome.*，便于测试）。
 import { t } from '../../config/i18n';
-import { SITES, detectSite } from '../../core/sites/registry';
+import { SITES, detectSite, noteIds } from '../../core/sites/registry';
 import { errorText, describeResult, fileOf, freeVersionLabel, lookedText, pdfFailText, readPdfLabel } from '../../utils/result-text';
+import { doiInUrl, pdfName, worthOpening } from '../../utils/open-pdf';
 
 /** 只看 URL 和设置就能判断的失败（不用等 content script） */
 export function quickCheck(url, settings) {
@@ -21,6 +22,20 @@ export function siblingOf(tab, settings) {
   const key = String(ids.doi || ids.pmcid || ids.pmid || JSON.stringify(ids)).toLowerCase();
   const title = String(tab.title || '').replace(/(?: - Abstract)? - (?:PubMed|PMC|Europe PMC)\s*$/, '').trim(); // 网站名占地方，不说明是哪一篇
   return { key, title: title || url };
+}
+
+/** 打开着的 PDF：题录从文章页带过来的就写上，没有就只说这是 PDF */
+export function pdfPage(lang, { tab, trail, siteName = '' }) {
+  const meta = trail?.meta || {};
+  const doi = meta.doi || doiInUrl(tab.url);
+  let host = '';
+  try { host = new URL(tab.url).hostname.replace(/^www\./, ''); } catch (_) { /* 不写 */ }
+  return {
+    kind: 'note', type: 'pdf', title: meta.title || pdfName(tab), masthead: meta.journal || siteName || host,
+    facts: [doi && [{ code: doi }], [t(lang, 'pdfOpenHere')]].filter(Boolean),
+    ids: [...new Set([...(trail?.ids || []), ...noteIds({ ...meta, doi })])],
+    meta: meta.title ? meta : null, images: false, pdf: { url: tab.url },
+  };
 }
 
 export function emptyText(lang, check) {
@@ -64,6 +79,7 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
     else if (l.kind === 'pmc') steps.push({ kind: 'open', label: `${t(lang, 'stepOpenFree')} · PubMed Central`, desc: t(lang, 'stepOpenPmcDesc'), href: l.url });
     else if (l.pdfUrl && provider) steps.push({ kind: 'parse', label: t(lang, 'stepParseFree'), desc: freeVersionLabel(lang, l), pdfUrl: l.pdfUrl, href: l.url });
     else if (l.textUrl && !result.pdfError) steps.push({ kind: 'pdf-fast', label: t(lang, 'stepReadFree'), desc: freeVersionLabel(lang, l), pdfUrl: l.textUrl, href: l.url });
+    else if (l.pdfUrl && (!l.textUrl || worthOpening(result.pdfError))) steps.push({ kind: 'visit', label: t(lang, 'stepOpenFreePdf'), desc: t(lang, copying ? 'copyVisit' : 'saveVisit'), pdfUrl: l.pdfUrl, href: l.url });
     else steps.push({ kind: 'open', label: t(lang, 'stepOpenFree'), desc: freeVersionLabel(lang, l), href: l.url });
   }
   const { locked } = result;
@@ -75,6 +91,7 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
     steps.push({ kind: 'key', label: t(lang, 'stepFillKey'), desc: t(lang, 'stepFillKeyDesc') });
   }
   if (pdfUrl && !locked && !result.pdfError) steps.push({ kind: 'pdf-fast', label: t(lang, copying ? 'stepUsePdf' : 'btnPdfFast'), desc: t(lang, 'stepPdfFastDesc'), pdfUrl });
+  else if (pdfUrl && !locked && worthOpening(result.pdfError)) steps.push({ kind: 'visit', label: t(lang, 'openPdf'), desc: t(lang, copying ? 'copyVisit' : 'saveVisit'), pdfUrl });
   if ((SITES.find((x) => x.id === siteId) || {}).publisher) steps.push({ kind: 'reload', label: t(lang, 'stepReload'), desc: t(lang, 'stepReloadDesc') });
   else if (result.fullTextUrl) steps.push({ kind: 'open', label: t(lang, 'stepOpenPublisher'), desc: t(lang, 'stepOpenPublisherDesc'), href: result.fullTextUrl });
   if (result.error !== 'no_content') steps.push({ kind: 'abstract', label: t(lang, 'btnExportAbstract'), desc: '' });
@@ -91,18 +108,23 @@ export function askSteps(lang, result, { pdfUrl = '', siteId = '', site = '' } =
     if (l.kind === 'pmc') return [{ kind: 'open', label: `${t(lang, 'stepOpenFree')} · PubMed Central`, desc: t(lang, 'askInPmc'), href: l.url }];
     const url = result.pdfError ? '' : l.textUrl;
     const where = freeVersionLabel(lang, l);
+    const file = !url && (l.pdfUrl || l.kind === 'arxiv') && (!l.textUrl || worthOpening(result.pdfError)) && fileOf(l);
     return [
+      file && { kind: 'visit', label: t(lang, 'stepOpenFreePdf'), desc: t(lang, 'askVisit'), pdfUrl: file },
       url && { kind: 'read', label: readPdfLabel(lang, site, true), desc: t(lang, 'askReadFreeDesc', { where }), pdfUrl: url },
-      { kind: 'hand', what: 'fulltext', files: [fileOf(l)], desc: url ? t(lang, 'askHandToo') : where },
+      { kind: 'hand', what: 'fulltext', files: [fileOf(l)], desc: url ? t(lang, 'askHandToo') : file ? t(lang, 'askHandSelf') : where },
     ].filter(Boolean);
   });
   const signIn = paywallSteps(lang, { ...result, openVersions: [] }, { siteId }).find((step) => step.signIn);
   if (signIn) steps.push({ ...signIn, desc: t(lang, 'askAfterSignIn') });
   if (result.locked) pdfUrl = ''; // 要登录才给全文的，PDF 也打不开
   const readable = pdfUrl && !result.pdfError;
-  if (readable) steps.push({ kind: 'read', label: readPdfLabel(lang, site, false), desc: t(lang, 'askReadPdfDesc'), pdfUrl });
+  const read = readable && { kind: 'read', label: readPdfLabel(lang, site, false), desc: t(lang, 'askReadPdfDesc'), pdfUrl };
+  if (read && steps[0]?.kind === 'visit') steps.unshift(read); // 免费版本要换一页去点图标，本页的 PDF 点一下就能试
+  else if (read) steps.push(read);
+  else if (pdfUrl && !versions.length && worthOpening(result.pdfError)) steps.push({ kind: 'visit', label: t(lang, 'openPdf'), desc: t(lang, 'askVisit'), pdfUrl });
   // 免费版本已经能交给 AI 时，不再多给一份可能打不开的
-  if (pdfUrl && !(readable && steps.some((step) => step.kind === 'hand'))) steps.push({ kind: 'hand', what: 'pdf', files: [pdfUrl], desc: t(lang, readable ? 'askHandToo' : 'askPdfDesc') });
+  if (pdfUrl && !(readable && steps.some((step) => step.kind === 'hand'))) steps.push({ kind: 'hand', what: 'pdf', files: [pdfUrl], desc: t(lang, readable ? 'askHandToo' : worthOpening(result.pdfError) ? 'askHandSelf' : 'askPdfDesc') });
   if (result.error !== 'no_content') steps.push({ kind: 'abstract', label: t(lang, 'askAbstract'), desc: t(lang, 'askAbstractDesc') });
   for (const step of paywallSteps(lang, { ...result, openVersions: [] }, { siteId })) {
     if (step.kind === 'key') steps.push(step);
@@ -118,6 +140,7 @@ export function paywallReason(lang, result, how = {}) {
   const elsevier = (result.notices || []).find((n) => n.code === 'elsevier_fallback' && n.reason !== 'auth');
   if (elsevier) return describeResult({ ok: true, notices: [elsevier] }, lang).notes[0];
   const free = result.openVersions || [];
+  if (free[0]?.pdfUrl && !free[0].textUrl && !free.some((l) => l.kind === 'pmc')) return `${freeVersionLabel(lang, free[0])}${lang === 'zh' ? '。' : '. '}${t(lang, 'paywallDescFreeVisit')}`;
   if (free.length) return t(lang, free.some((l) => l.kind === 'pmc') ? 'paywallDescPmc' : free[0].textUrl ? 'paywallDescFreePdf' : 'paywallDescFree');
   const why = t(lang, result.locked ? 'paywallDescLocked' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
   return result.looked === 'network' ? lookedText(lang, result) : [lookedText(lang, result), why].filter(Boolean).join(lang === 'zh' ? '' : ' ');

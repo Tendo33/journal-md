@@ -267,7 +267,7 @@
     "message": "Could not download the PDF: you may not have access to this article."
   },
   "pdfFastErr_pdf_not_pdf": {
-    "message": "The site sent a page instead of the PDF, probably a sign-in or bot check. Open the PDF once in the browser, then try again."
+    "message": "The site sent a page instead of the PDF, probably a sign-in or bot check."
   },
   "pdfFastErr_pdf_too_large": {
     "message": "The PDF is too large and was not read."
@@ -563,5 +563,20 @@
   "cardCopyAbstract": { "message": "Copy the abstract" },
   "cardPdfDesc": { "message": "You can use the text of this page’s PDF instead; formulas and tables may be incomplete." },
   "pdfTextSaved": { "message": "Saved the text of the PDF" },
-  "pdfTextCopied": { "message": "Copied the text of the PDF" }
+  "pdfTextCopied": { "message": "Copied the text of the PDF" },
+  "askVisit": { "message": "Once open, click the toolbar icon to go on asking" },
+  "saveVisit": { "message": "Once open, click the toolbar icon to save its text" },
+  "copyVisit": { "message": "Once open, click the toolbar icon to copy its text" },
+  "stepOpenFreePdf": { "message": "Open the free full text" },
+  "paywallDescFreeVisit": { "message": "The PDF on that site can only be read once you open it." },
+  "pdfOpenHere": { "message": "A PDF: its text will be read" },
+  "pdfGone": { "message": "This PDF could not be fetched again; your sign-in may have expired. Refresh, and try again once the PDF shows." },
+  "scanTitle": { "message": "This PDF is a scan, so there is no text to read" },
+  "scanHint": { "message": "Its text has to be recognised before it can be saved." },
+  "scanNeedsKey": { "message": "PaddleOCR or MinerU can read scans. Add your own key in Settings." },
+  "scanConvert": { "message": "Recognises the scanned pages and saves the text" },
+  "scanAsk": { "message": "Give the AI the file: most can read scanned pages." },
+  "scanGo": { "message": "Copy the question, open {site}" },
+  "scanCopy": { "message": "Copy the question" },
+  "askHandSelf": { "message": "You save the PDF and drag it into the chat yourself" }
 }

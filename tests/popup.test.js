@@ -305,19 +305,22 @@ describe('问 AI', () => {
     const free = { ...none, openVersions: [{ kind: 'pdf', url: 'https://repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' }] };
     let ui = await open({ read: ({ allowAbstract }) => (allowAbstract ? { ...read(), markdown: '# 摘要', abstractOnly: true, notices: [{ code: 'abstract_only' }] } : free) });
     await ask(ui, 'trust');
-    expect(label(ui)).toBe('打开 DeepSeek 和免费全文');
+    expect(label(ui)).toBe(zh('askReadPdf', { site: 'DeepSeek' })); // 本页的 PDF 点一下就能试
+    expect(ui.text('way-visit')).toContain(zh('stepOpenFreePdf'));
+    expect(ui.text('way-visit')).toContain(zh('askVisit'));
+    expect(ui.text('problem')).toContain('repo.example.edu · 录用稿');
+    expect(ui.text('way-hand-fulltext')).toContain('打开 DeepSeek 和免费全文');
     expect(ui.text('problem')).toContain('「结论可靠吗」还没问出去');
     expect(ui.text('ways')).not.toContain(zh('btnExportAbstract'));
-    await ui.click('save');
+    await ui.click('way-hand-fulltext');
     expect(copied()).toMatch(/^这篇的结论站得住吗[\s\S]*全文在附件里[\s\S]*# 摘要/);
     expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://repo.example.edu/x.pdf', 'https://chat.deepseek.com/']);
 
     chrome.tabs.create.mockClear();
     ui = await open({ read: () => ({ ...none, error: 'no_content', openVersions: free.openVersions }), local: { askSite: 'none' } }); // 连摘要也没有，也不打开网站
     await ask(ui, 'trust');
-    expect(label(ui)).toBe('打开免费全文');
     expect(ui.$('way-abstract')).toBeNull();
-    await ui.click('save');
+    await ui.click('way-hand-fulltext');
     expect(copied()).toContain(`# ${META.title}`);
     expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://repo.example.edu/x.pdf']);
 
@@ -516,7 +519,7 @@ describe('只有摘要', () => {
     await ui.click('save');
     expect(ui.text('problem')).toContain(zh('paywallTitleFree'));
     expect(ui.$('problem').className).toContain('is-warn');
-    expect(label(ui)).toBe(zh('stepOpenFree'));
+    expect(label(ui)).toBe(zh('stepOpenFreePdf'));
     for (const id of ['way-key', 'way-pdf-fast', 'way-abstract', 'back']) expect([id, usable(ui, id)]).toEqual([id, true]);
     expect(usable(ui, 'try-again')).toBe(false); // 找过了：再找也一样
     await ui.click('way-abstract');
@@ -531,7 +534,7 @@ describe('只有摘要', () => {
     expect(ui.text('problem')).toBeNull();
     await ui.click('save');
     await ui.click('save');
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://repo.example.edu/x' });
+    expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://repo.example.edu/x.pdf', active: false }));
   });
 });
 
@@ -598,7 +601,8 @@ describe('没有全文但有 PDF：读出文字接着做', () => {
     expect(ui.text('problem')).toContain(zh('pdfReadFailed'));
     expect(ui.text('problem')).toContain(zh('pdfFastErr_pdf_not_pdf'));
     expect(ui.text('problem')).toContain('还没问出去');
-    expect(label(ui)).toBe('打开 DeepSeek 和 PDF');
+    expect(label(ui)).toBe(zh('openPdf'));
+    expect(ui.text('way-hand-pdf')).toContain('打开 DeepSeek 和 PDF');
     expect(ui.$('way-read')).toBeNull();
     await ui.click('back');
     error = 'pdf_no_text';

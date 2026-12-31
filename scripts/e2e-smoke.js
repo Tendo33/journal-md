@@ -706,6 +706,29 @@ async function main() {
   const cardSays = await ownBall.locator('.card').textContent();
   check('the same from the button on the page', /12/.test(cardSays) && (await sw.evaluate(() => globalThis.opened)).join() === 'https://claude.ai/new', cardSays);
   await letter.tab.close();
+  // 打开着的 PDF：浏览器自己的阅读器里点图标，读得到文字；从文章页打开过弹窗的，题录跟着过去
+  const pdfUrl = await sw.evaluate(async () => (await chrome.storage.session.get('pdfTrail')).pdfTrail?.[0]?.urls[0] || '');
+  check('opening the popup on an article remembers which article its PDF belongs to', /\.pdf$/.test(pdfUrl), pdfUrl);
+  const viewer = await ctx.newPage();
+  await viewer.goto(pdfUrl).catch(() => {});
+  await viewer.waitForTimeout(1500);
+  const viewerTab = await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0]?.id ?? null, pdfUrl);
+  const onPdf = await openPopup(viewerTab, pdfUrl);
+  await onPdf.waitForSelector('#title', { timeout: 10000 }).catch(() => {});
+  const pdfNoteSays = await onPdf.textContent('#note');
+  check('a PDF open in the browser is recognised, with the title of its article', /这是一份 PDF|A PDF:/.test(pdfNoteSays) && !/\.pdf/.test(await onPdf.textContent('#title')), pdfNoteSays);
+  await onPdf.evaluate(() => {
+    window.close = () => {};
+    window.__opened = [];
+    chrome.tabs.create = async (t) => { window.__opened.push(t.url); return {}; };
+    window.navigator.clipboard.write = async ([item]) => { window.__text = await (await item.getType('text/plain')).text(); };
+  });
+  await onPdf.click('[data-ask="method"]').catch(() => {});
+  await onPdf.waitForFunction(() => window.__opened.length > 0 || document.querySelector('#problem:not([hidden])'), null, { timeout: 30000 }).catch(() => {});
+  const onPdfGot = await onPdf.evaluate(() => ({ opened: window.__opened, text: window.__text || '', problem: document.querySelector('#problem').textContent }));
+  check('asking on the open PDF takes its text along', onPdfGot.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(onPdfGot.text), JSON.stringify({ ...onPdfGot, text: onPdfGot.text.slice(0, 200) }));
+  await onPdf.close();
+  await viewer.close();
   const copyElsewhere = await askInPopup(PUBMED_FREE_URL);
   check('a free PDF on another supported site is fetched by the background and read', copyElsewhere.got.opened.join() === 'https://claude.ai/new' && /Page 12 line 40 says/.test(copyElsewhere.got.text), JSON.stringify({ ...copyElsewhere.got, text: copyElsewhere.got.text.slice(0, 200) }));
   await copyElsewhere.tab.close();

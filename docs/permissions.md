@@ -40,6 +40,8 @@
 
 `scripting` 另一个用途：点「快速解析 PDF」时把 `pdf-fast.js`（pdf.js，扩展包内文件）注入当前文章页，在页面里读 PDF 文字层，不发任何第三方请求。
 
+`activeTab` 还用来读用户正打开着的 PDF（任何网站）：点图标或按快捷键后，先问这个标签页是不是 PDF（`document.contentType`），是才注入 `content.js` 和 `pdf-fast.js` 读它自己的文字。
+
 前三个和出版商域名主要服务于 `content_scripts`（在文章页注入脚本、读取当前页 DOM，审查 N-E）。content script 的 matches 尽量收窄到文章路径（`/articles/*`、`/article/*` 等），MDPI、PLOS 的文章地址没有固定前缀，只能整站匹配；脚本加载时只读扩展自己的设置，不发请求，也不读页面内容。
 
 ZIP 打包时，页面里按 CORS 取不到的图片，如果图片在上表的站点上（含两个图片 CDN），后台会代取（只取 https 的 `image/*`，不带 Cookie）。其他图片域名没有权限；取不到的图片（任何原因）照样生成 ZIP，在 article.md 里保留原网址，结果里有提示。

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Click the icon on any PDF that is open in the browser, on whichever site: its text can be saved, copied, previewed or asked about. When the publisher sends a sign-in page instead of the PDF, or the free copy is on a university's site, the main button now opens that PDF; the question, the title and the authors are waiting there. A scan says so and leads to what can read it. No new permission. The PDF's text now follows the front matter style and tags from Settings.
 - Plainer words in the popup and the page card. “Quick PDF parse” is now “Save the PDF’s text”, “Is it solid?” is “Is it reliable?”, Europe PMC is introduced as a free full-text library, and the source of the text is said only once. The images option says it is for exports only, and the page card names the question it is preparing.
 - The popup shows a progress bar while it copies or asks, not only while it saves. When the pace is steady, the popup and the page also say about how long it will still take; when nobody can tell, they say nothing.
 - The popup and the page now say before the AI site opens that pasting is up to you. When a PDF, a free full text or images go along, the steps are listed in order (paste, save the PDF, drag it in) together with what the file adds.

@@ -15,7 +15,7 @@ import { fetchPlosXml } from './plos-xml';
 import { paintBadge } from '../utils/toolbar';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
-import { isTrustedSender, isExtensionPageSender } from './message-guards';
+import { isTrustedSender, isExtensionPageSender, isPageReader } from './message-guards';
 import { createPdfRunner } from './pdf-task';
 import { createPdfRegistry } from '../pdf/providers';
 import { downloadPagePdf, passPdf } from '../pdf/page-pdf';
@@ -30,6 +30,7 @@ import { CANCEL_EXPORT } from '../utils/cancel';
 import { createJobRunner } from '../utils/export-jobs';
 import { recordRecent, titleFromFilename } from '../utils/recent-exports';
 import { shareWithPages } from '../utils/unasked';
+import { pdfName } from '../utils/open-pdf';
 import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
@@ -50,6 +51,7 @@ const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.ru
 const runner = createActionRunner({
   tabs: chrome.tabs, scripting: chrome.scripting, action: chrome.action, log,
   describeError: async (error) => errorText(await getLanguage(), error),
+  exportPdf: ({ id, url, title }) => exporter.exportPage({ tabId: id, url, title: pdfName({ url, title }) }),
 });
 const mcpBridge = createMcpBridge({
   logger: { info: log, warn: log },
@@ -126,7 +128,7 @@ const pdf = createPdfRunner({
 
 export function handleMessage(message, sender) {
   // 只接受本扩展自己的页面和支持站点上的 content script（审查 N-4）
-  if (!message || !isTrustedSender(sender, chrome.runtime.id)) return null;
+  if (!message || !(isTrustedSender(sender, chrome.runtime.id) || isPageReader(sender, chrome.runtime.id, message))) return null;
   if (message.action === 'mcpGetStatus' || message.type === MSG.MCP_GET_STATUS) {
     return isExtensionPageSender(sender, chrome.runtime.id)
       ? Promise.resolve({ ok: true, status: mcpBridge.getStatus() })

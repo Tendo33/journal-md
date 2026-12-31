@@ -116,8 +116,8 @@ describe('paywall: next steps, most workable first', () => {
   const free = { url: 'https://www.repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' };
   test('a free version comes before anything that needs access; abstract is last', () => {
     const r = { openVersions: [free], meta: { doi: '10.1016/j.cell.1' }, fullTextUrl: 'https://doi.org/x', notices: [] };
-    expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['open', 'key', 'pdf-fast', 'open', 'abstract']);
-    expect(paywallSteps('zh', r)[0].desc).toBe('repo.example.edu · 录用稿（未排版）');
+    expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['visit', 'key', 'pdf-fast', 'open', 'abstract']);
+    expect(paywallReason('zh', { ...r, error: 'abstract_only' })).toBe(`repo.example.edu · 录用稿（未排版）。${t('zh', 'paywallDescFreeVisit')}`);
     const pmc = { openVersions: [{ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/', pdfUrl: '' }], meta: {} };
     expect(paywallSteps('zh', pmc, { provider: 'mineru' })[0]).toMatchObject({ kind: 'open', desc: t('zh', 'stepOpenPmcDesc') });
     expect(paywallReason('zh', pmc)).toBe(t('zh', 'paywallDescPmc')); // 在那里能导出，不说「没法转换」

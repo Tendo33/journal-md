@@ -87,6 +87,7 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 | --- | --- |
 | **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy, Ask AI and Hide (point at Ask AI for ready-made questions; one click copies the text and opens your AI site), or turn it off in Settings |
 | **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Save the PDF's text; cloud "Convert PDF" once a key is set |
+| **An open PDF** | Open a PDF from any site in the browser and click the toolbar icon to save it, copy it or ask an AI, using the text inside the PDF; coming from an article page, its title, authors and any unasked question come along |
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |
 

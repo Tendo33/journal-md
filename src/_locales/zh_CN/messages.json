@@ -267,7 +267,7 @@
     "message": "下载 PDF 失败：可能没有这篇文章的访问权限。"
   },
   "pdfFastErr_pdf_not_pdf": {
-    "message": "拿到的不是 PDF（可能是登录页或人机验证页）。请先在浏览器里打开一次 PDF，确认能看到再试。"
+    "message": "拿到的不是 PDF，多半是登录页或人机验证页。"
   },
   "pdfFastErr_pdf_too_large": {
     "message": "PDF 太大，没有读。"
@@ -563,5 +563,20 @@
   "cardCopyAbstract": { "message": "只复制摘要" },
   "cardPdfDesc": { "message": "可以改用本页 PDF 里的文字；公式、表格可能不全。" },
   "pdfTextSaved": { "message": "已保存 PDF 里的文字" },
-  "pdfTextCopied": { "message": "已复制 PDF 里的文字" }
+  "pdfTextCopied": { "message": "已复制 PDF 里的文字" },
+  "askVisit": { "message": "看到 PDF 后点工具栏图标，问题还在那里" },
+  "saveVisit": { "message": "看到 PDF 后点工具栏图标，就能存下文字" },
+  "copyVisit": { "message": "看到 PDF 后点工具栏图标，就能复制文字" },
+  "stepOpenFreePdf": { "message": "打开免费全文" },
+  "paywallDescFreeVisit": { "message": "那个网站上的 PDF 要先打开，才读得到。" },
+  "pdfOpenHere": { "message": "这是一份 PDF，会读出里面的文字" },
+  "pdfGone": { "message": "这份 PDF 没能再取一次，可能是登录过期了。刷新页面，看到 PDF 后再试。" },
+  "scanTitle": { "message": "这份 PDF 是扫描的图片，读不出文字" },
+  "scanHint": { "message": "要先识别出文字，才能存下来。" },
+  "scanNeedsKey": { "message": "PaddleOCR 或 MinerU 能识别扫描版，要在设置里填自己的 Key。" },
+  "scanConvert": { "message": "把扫描页识别成文字，存成文件" },
+  "scanAsk": { "message": "把文件交给 AI，它多半能自己认字。" },
+  "scanGo": { "message": "复制问题，打开 {site}" },
+  "scanCopy": { "message": "复制问题" },
+  "askHandSelf": { "message": "要自己下载 PDF，再拖进对话" }
 }
