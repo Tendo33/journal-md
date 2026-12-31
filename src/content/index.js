@@ -39,6 +39,11 @@ function fetchTablePage(url) {
   return fetchPageHtml(url, (path) => path.startsWith(base) && /^\d+$/.test(path.slice(base.length)));
 }
 
+/** 这篇文章自己的附图页（eLife：…/figures） */
+function fetchFiguresPage(url) {
+  return fetchPageHtml(url, (path) => path === `${location.pathname.replace(/\/$/, '')}/figures`);
+}
+
 /** 出版商同站 XML（Frontiers citation_xml_url）：只取和当前页同源的地址，在页面里请求（带用户自己的 Cookie，不经过第三方） */
 /** 本页的服务器 HTML（MDPI、eLife）：只取和当前页同源、同路径的地址，不跟着跳到别的站 */
 async function fetchPageHtml(url, allowed = (path) => path === location.pathname) {
@@ -99,7 +104,7 @@ const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 const report = (stage) => (done, total) => { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage, done, total })).catch(() => {}); };
 
 async function exportOnce(settings, allowAbstract, wantImages = false) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables'), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables'), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, fetchFiguresPage, findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
 async function withImages(result) {

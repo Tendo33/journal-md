@@ -8,6 +8,7 @@ import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids
 import { normalizeLicense } from '../license';
 import { textOf, resolveUrl } from '../parsers/dom-utils';
 import { isPermissiveLicense } from '../oa/open-access';
+import { NOTICE } from '../errors';
 
 const REF_LINK_NOISE = /^(DOI|PubMed|PMC free article|Google Scholar|CrossRef|Crossref|Article|CAS|PubMed Central|Europe PMC|Free full text|Abstract|Full Text)$/i;
 const DROP_SECTION = /^(references?|literature cited|bibliography|associated data|supplementary (information|materials?|data)|additional files?|electronic supplementary material|citations?( (&|and) impact)?|cited by|similar articles|related articles|articles citing this|author information|authors? and affiliations|ethics declarations|additional information|rights and permissions|about this article|cite this article|share this article|comments|statements|authors[’'] original submitted files for images|peer review( information)?|publisher[’']s note|reprints and permissions|metrics|article and author information|download links|copyright)$/i;
@@ -174,6 +175,26 @@ function suppItems(conv, root, cfg, baseUrl) {
   return out;
 }
 
+/** 正文提到、但本页没有的附图 */
+function missingFigures(body, cfg) {
+  if (!cfg.extraFigures) return [];
+  const ids = all(body, cfg.extraFigures.link).map((a) => a.getAttribute('href').split('#')[1]).filter((id) => cfg.extraFigures.id.test(id));
+  return [...new Set(ids)].filter((id) => !body.querySelector(`[id="${id}"]`));
+}
+
+/** 把 from 里的附图放到 doc 里各自的主图后面，按原来的顺序；doc 里已有的不动 */
+export function addExtraFigures(doc, from, cfg) {
+  const last = new Map();
+  for (const el of all(from, cfg.extraFigures.item)) {
+    const parent = el.getAttribute(cfg.extraFigures.parent);
+    const after = last.get(parent) || doc.getElementById(parent);
+    if (!after || doc.getElementById(el.id)) continue;
+    const copy = doc.importNode(el, true);
+    after.after(copy);
+    last.set(parent, copy);
+  }
+}
+
 /** 单独的表格页 → Table；页面上没有表格时返回 null */
 export function extractTablePage(doc, url, cfg, refs = []) {
   const el = first(doc, cfg.tablePage);
@@ -278,6 +299,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
   } else {
     body = root.cloneNode(true);
   }
+  for (let n = all(body, cfg.cut).length + missingFigures(body, cfg).length; n > 0; n--) ir.notices.push(NOTICE.FIGURE_CUT);
   removeAll(body, [cfg.abstract, cfg.refList, cfg.supp, cfg.keywords, ...(cfg.remove || [])]);
   if (cfg.abstractByHeading) { const a = abstractByHeading(body); if (a) a.remove(); }
   if (cfg.hooks && cfg.hooks.prepareBody) cfg.hooks.prepareBody(body);
@@ -317,6 +339,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
       if (pruned.blocks.length || pruned.children.length) ir.sections.push(pruned);
     }
   }
+  ir.lost = ir.notices.filter((n) => n === NOTICE.FORMULA_MISSING || n === NOTICE.FIGURE_CUT).length;
   ir.notices = [...new Set(ir.notices)];
   return ir;
 }

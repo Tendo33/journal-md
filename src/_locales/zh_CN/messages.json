@@ -134,6 +134,9 @@
   "noticeFormulaMissing": {
     "message": "有 {count} 个公式没取到，正文里标着 [formula missing]。刷新页面再导出一次。"
   },
+  "noticeFigureCut": {
+    "message": "有些图没取全：缺了附图，或长图注只有开头几句。稍后再导出一次。"
+  },
   "noticeTableMissing": {
     "message": "有 {count} 张表格没取到，正文里留了完整表格的链接。稍后再导出一次。"
   },

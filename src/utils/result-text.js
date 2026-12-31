@@ -29,8 +29,8 @@ function hostOf(u) {
   try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
 }
 
-/** 存下来了，但少了公式、表格或图片：结果用提醒的颜色，不能看着和存全了一样 */
-export const somethingMissing = (result) => !!result.failedImages || (result.notices || []).some((n) => n.code === 'formula_missing' || n.code === 'table_missing');
+/** 存下来了，但少了公式、表格、图片或图注：结果用提醒的颜色，不能看着和存全了一样 */
+export const somethingMissing = (result) => !!result.failedImages || (result.notices || []).some((n) => ['formula_missing', 'table_missing', 'figure_cut'].includes(n.code));
 
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
@@ -54,6 +54,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       lost.push(t(lang, 'noticeFormulaMissing', { count: n.count }));
     } else if (n.code === 'table_missing') {
       lost.push(t(lang, 'noticeTableMissing', { count: n.count }));
+    } else if (n.code === 'figure_cut') {
+      lost.push(t(lang, 'noticeFigureCut'));
     } else if (n.code === 'elsevier_fulltext') {
       notes.push(t(lang, 'noticeElsevierFulltext'));
     } else if (n.code === 'elsevier_fallback') {

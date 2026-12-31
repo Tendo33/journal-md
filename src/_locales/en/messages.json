@@ -134,6 +134,9 @@
   "noticeFormulaMissing": {
     "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]; reload the page and export again."
   },
+  "noticeFigureCut": {
+    "message": "Some figures are incomplete: an extra figure is missing, or a long caption is cut short. Try exporting again later."
+  },
   "noticeTableMissing": {
     "message": "Tables that couldn’t be fetched: {count}. The note links to them instead; try exporting again later."
   },

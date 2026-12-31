@@ -291,9 +291,9 @@ export function extractFloatsGroup(parser) {
   const fg = child(parser.article, 'floats-group');
   if (!fg) return;
   for (const k of kids(fg)) {
-    if (ln(k) === 'fig') parser.figure(k);
+    if (ln(k) === 'fig') parser.figures(k);
     else if (ln(k) === 'table-wrap') parser.table(k);
-    else if (ln(k) === 'fig-group') kids(k, 'fig').forEach((f) => parser.figure(f));
+    else if (ln(k) === 'fig-group') kids(k, 'fig').forEach((f) => parser.figures(f));
     else if (ln(k) === 'supplementary-material') parser.supp(k);
   }
   // 没被正文引用到的 box：作为独立小节放在正文末尾

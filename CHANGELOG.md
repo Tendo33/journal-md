@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- eLife: extra figures such as “Figure 2—figure supplement 1” are no longer left out, whether the text comes from the page or from Europe PMC, and long captions the page cuts short are saved in full. If one cannot be fetched, the result says so. The “Request a detailed protocol” link is no longer saved as text.
+- Frontiers: citations link to their references again when the text comes from the page.
 - Formulas that MathJax had not drawn yet (Springer, Nature) or had already drawn (eLife), and tables kept on their own pages (Springer, Nature), are no longer left out when the text comes from the page.
 - Two formulas next to each other no longer run together, which made Obsidian read them as the start of a separate block.
 - A human verification page is named as one, instead of “No article content was found”.

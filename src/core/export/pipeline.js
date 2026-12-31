@@ -15,7 +15,7 @@ import { extractPmc } from '../adapters/pmc';
 import { extractEuropePmc } from '../adapters/europepmc';
 import { extractPubmed } from '../adapters/pubmed';
 import { PUBLISHER_ADAPTERS, PUBLISHER_CONFIGS } from '../adapters/publishers';
-import { extractTablePage } from '../adapters/dom-article';
+import { addExtraFigures, extractTablePage } from '../adapters/dom-article';
 import { detectSite } from '../sites/registry';
 import { renderMarkdown } from '../render/markdown';
 import { escapeMarkdown, MISSING_FORMULA } from '../render/inline';
@@ -26,7 +26,8 @@ import { normalizePmcid } from '../ids';
 import { planAssets, assetAlternates } from './zip-plan';
 import { isOpenAccessPdf } from '../oa/open-access';
 
-const DOM_ADAPTERS = {
+/** 站点 id → 从页面取文章；to-md-mcp 的离线转换也用 */
+export const DOM_ADAPTERS = {
   pmc: extractPmc,
   europepmc: extractEuropePmc,
   pubmed: extractPubmed,
@@ -95,14 +96,14 @@ export function inspectPage(doc, url, rawSettings) {
   };
 }
 
-const FLOAT_KEY = /^\s*(extended data\s+|supplementary\s+)?(fig(?:ure)?|table|box)\.?\s*(S?\d+[A-Za-z]?)\b/i;
+const FLOAT_KEY = /^\s*(extended data\s+|supplementary\s+)?(fig(?:ure)?|table|box)\.?\s*(S?\d+[A-Za-z]?)\b(?:\s*[-–—]\s*(?:figure|table)\s+supplement\s+(\d+))?/i;
 
 /** 「Fig. 1」「Figure 1」「Extended Data Table 2」→ fig:1 / table:2 / extended:table:2，用来对齐 JATS 和页面上的同一张图 */
 export function floatKey(label) {
   const m = String(label || '').match(FLOAT_KEY);
   if (!m) return '';
   const kind = /^fig/i.test(m[2]) ? 'fig' : m[2].toLowerCase();
-  return `${m[1] ? 'extended:' : ''}${kind}:${m[3].toUpperCase()}`;
+  return `${m[1] ? 'extended:' : ''}${kind}:${m[3].toUpperCase()}${m[4] ? `:s${m[4]}` : ''}`;
 }
 
 /**
@@ -142,6 +143,7 @@ function finish(ir, settings, notices, now, format = 'md') {
   const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
   if (formulas) notices.push({ code: NOTICE.FORMULA_MISSING, count: formulas });
   const tables = ir.tables.filter((x) => !x.rows.length && !x.src).length;
+  if (ir.notices.includes(NOTICE.FIGURE_CUT)) notices.push({ code: NOTICE.FIGURE_CUT });
   if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
   if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
   return {
@@ -226,20 +228,28 @@ export function domAssetResolver(doc, url) {
 }
 
 /**
- * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在公式画出来后取不到内容时用（eLife）：
- * 服务器的 HTML 里还是 MathML 或 TeX 原文。拿不到就用当前页面。
+ * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在本页缺了东西时用（eLife：公式画出来后取不到内容、图注被截短）：
+ * 服务器的 HTML 里还是 MathML 或 TeX 原文，图注也是全的；附图在另一页，同时取来。缺的没有变少就用当前页面。
  */
 async function extractPage(det, doc, url, services) {
   const extract = (page) => DOM_ADAPTERS[det.site.id](page, url, det.ids);
   const current = det.site.serverHtml ? null : extract(doc);
-  const lost = !!current && current.notices.includes(NOTICE.FORMULA_MISSING);
-  if ((det.site.serverHtml || lost) && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
-    const res = await callService(services.fetchPageHtml, url.split('#')[0]);
+  if ((det.site.serverHtml || current.lost) && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
+    const page = url.split(/[?#]/)[0].replace(/\/$/, '');
+    const cfg = PUBLISHER_CONFIGS[det.site.id];
+    const extra = cfg?.extraFigures && services.fetchFiguresPage;
+    const [res, figures] = await Promise.all([
+      callService(services.fetchPageHtml, url.split('#')[0]),
+      extra ? callService(services.fetchFiguresPage, page + cfg.extraFigures.page) : null,
+    ]);
     if (res.ok && res.html) {
       try {
-        const parsed = new DOMParser().parseFromString(res.html, 'text/html');
+        const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
+        const parsed = parse(res.html);
+        if (figures?.ok) addExtraFigures(parsed, parse(figures.html), cfg);
+        if (cfg?.extraFigures) addExtraFigures(parsed, doc, cfg);
         const ir = extract(parsed);
-        if (hasBody(ir) && !(lost && ir.notices.includes(NOTICE.FORMULA_MISSING))) return { doc: parsed, ir };
+        if (hasBody(ir) && (!current || ir.lost < current.lost)) return { doc: parsed, ir };
       } catch (_) { /* The current page remains available. */ }
     }
   }
@@ -284,7 +294,7 @@ export const STRUCTURED_BUDGET_MS = 3000;
 /** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式都取到了、不是图片 */
 export function pageIsComplete(ir) {
   return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0)
-    && ![NOTICE.EQUATION_IMAGE, NOTICE.FORMULA_MISSING].some((n) => ir.notices.includes(n));
+    && ![NOTICE.EQUATION_IMAGE, NOTICE.FORMULA_MISSING, NOTICE.FIGURE_CUT].some((n) => ir.notices.includes(n));
 }
 
 /**

@@ -27,7 +27,7 @@ export function floatGraphic(node) {
 }
 
 const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
-const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table']);
+const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table', 'fig']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
 export function parseJatsXml(xmlText, DOMParserImpl = globalThis.DOMParser) {
@@ -265,9 +265,9 @@ class JatsParser {
     case 'disp-formula-group':
       return this.blocks(kids(node, 'disp-formula'));
     case 'fig':
-      return [{ type: 'figure', id: this.figure(node) }];
+      return this.figures(node).map((id) => ({ type: 'figure', id }));
     case 'fig-group':
-      return kids(node, 'fig').map((f) => ({ type: 'figure', id: this.figure(f) }));
+      return kids(node, 'fig').flatMap((f) => this.figures(f)).map((id) => ({ type: 'figure', id }));
     case 'table-wrap':
       return [{ type: 'table', id: this.table(node) }];
     case 'table-wrap-group':
@@ -377,6 +377,11 @@ class JatsParser {
   nodeId(node, prefix) {
     if (!this.nodeIds.has(node)) this.nodeIds.set(node, attr(node, 'id') || this.uid(prefix));
     return this.nodeIds.get(node);
+  }
+
+  /** 图和它里面的附图（eLife 的 Figure 2—figure supplement 1 写在 Figure 2 的 <fig> 里面） */
+  figures(node) {
+    return [node, ...findAll(node, 'fig')].map((f) => this.figure(f));
   }
 
   figure(node) {

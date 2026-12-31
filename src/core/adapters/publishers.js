@@ -85,8 +85,8 @@ export const FRONTIERS_CONFIG = {
     label: '.ArticleTable__title, .ArticleFigure__title',
     caption: '.ArticleTable__description, .ArticleFigure__description, .ArticleTable__caption, .ArticleFigure__caption, figcaption',
     tableFoot: '.ArticleTable__foot',
-    // 正文引用是 <button id="B7-button" class="ArticleReference">，指向 li#B7
-    cite: 'button.ArticleReference',
+    // 正文引用是 <button id="B7-button" class="ArticleReference">（2026-12 起是 <span role="button">），指向 li#B7
+    cite: '.ArticleReference[id$="-button"]',
   },
   hooks: {
     citeRid: (el) => String(el.getAttribute('id') || '').replace(/-button$/, ''),
@@ -98,6 +98,7 @@ export const FRONTIERS_CONFIG = {
         const next = name.nextElementSibling;
         if (next && next.classList.contains('References__name')) name.after(', ');
       });
+      clone.querySelectorAll('.References__source').forEach((source) => source.before(' '));
     },
   },
 };
@@ -205,9 +206,13 @@ export const ELIFE_CONFIG = {
   refLabel: '',
   supp: '',
   suppCaption: '',
-  // 折叠起来的章节（窄窗口会自动折叠）正文也带 visuallyhidden，不能当成隐藏文字删掉
-  remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body)', '.authors-details__heading',
-    '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
+  // 折叠起来的章节（窄窗口会自动折叠）正文、收在主图后面的附图也带 visuallyhidden，不能当成隐藏文字删掉
+  remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body):not(.asset-viewer-inline--supplement)', '.authors-details__heading',
+    '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
+  // 长图注被页面截短成「… see more」，全文只在服务器给的 HTML 里
+  cut: '.caption-text__toggle--see-more',
+  // 附图（Figure 2—figure supplement 1）不在正文页的 HTML 里，页面脚本从 …/figures 取来放到主图后面
+  extraFigures: { page: '/figures', item: '.asset-viewer-inline--supplement', link: 'a[href*="/figures#"]', id: /fig\d+s\d+$/, parent: 'data-parent-asset-id' },
   pdfLink: 'a[href$=".pdf"], a[href*=".pdf?"]',
   hooks: {
     // 参考文献是好几个块：作者列表（每人一个 li）、年份、标题链接、出处。拼成一行：「A, B, C (2006) 标题. 出处」
