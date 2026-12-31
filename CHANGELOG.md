@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
 
 ### Changed
+- “Compare”, “Which first?” and “Conflicts?” bring the sections the question is about. The introduction always comes along, and the results are no longer missing from a comparison. The fewer papers you ask about, the more of each one is included.
 - PLOS articles use PLOS's own XML first, and Europe PMC only when that fails. Formulas and tables no longer depend on Europe PMC being up.
 - A note saved without some of its formulas or tables is shown in the warning color, and says how many are missing.
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
