@@ -341,9 +341,9 @@ async function main() {
     fromJob: (job, _app, again) => outcome(jobResult(job), again),
     quiet: ({ page }) => [
       page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },
-      page.pdf && page.type !== 'pdf' && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), run: () => parseFast() },
+      page.pdf && page.type !== 'pdf' && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), when: t(lang, page.notice && page.notice.tone !== 'good' ? 'pdfFastWhenLack' : 'pdfFastWhen'), run: () => parseFast() },
       page.pdf && provider && {
-        id: 'pdf', label: t(lang, 'pdfButton', { provider: providerLabel(provider) }), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), always: true,
+        id: 'pdf', label: t(lang, 'pdfButton', { provider: providerLabel(provider) }), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), when: t(lang, 'pdfWhen'), always: true,
         run: () => pdf.start(page.pdf, page.meta || { title: page.title }, provider),
       },
     ],

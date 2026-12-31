@@ -249,8 +249,11 @@
     "message": "Getting the tables"
   },
   "btnPdfFast": {
-    "message": "Save the PDF’s text"
+    "message": "Save PDF text only"
   },
+  "pdfFastWhen": { "message": "less than Export" },
+  "pdfFastWhenLack": { "message": "if no full text" },
+  "pdfWhen": { "message": "If the export lacks formulas or tables" },
   "btnPdfFastTitle": {
     "message": "Download this article’s PDF and save its text as Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
   },
@@ -357,7 +360,7 @@
     "message": "PDF parsing"
   },
   "optPdfHelp": {
-    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). For text only, \"Save the PDF’s text\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Convert PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
+    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). To get just the text, \"Save PDF text only\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Convert PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
   },
   "optSectionPublisher": {
     "message": "Publisher full-text APIs"
@@ -556,7 +559,7 @@
   "pdfReadFailed": { "message": "The PDF could not be read" },
   "pdfReadShort": { "message": "PDF page {done}/{total}" },
   "paywallDescFreePdf": { "message": "You can use the text of its PDF; formulas and tables may be incomplete." },
-  "cardSavePdf": { "message": "Save the PDF’s text" },
+  "cardSavePdf": { "message": "Save PDF text only" },
   "cardSaveFree": { "message": "Save the free version’s text" },
   "cardCopyPdf": { "message": "Copy the PDF’s text" },
   "cardCopyFree": { "message": "Copy the free version’s text" },

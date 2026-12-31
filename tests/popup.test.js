@@ -672,6 +672,13 @@ describe('本页没有全文，点之前就说清楚', () => {
   });
 });
 
+test('「只存 PDF 里的文字」旁边写明什么时候用：有全文时一般不用，没有时是退路', async () => {
+  const pdf = { url: 'https://example.org/a.pdf' };
+  const beside = async (info) => (await open({ info: { ...INFO, pdf, ...info } })).$('pdf-fast').nextSibling.textContent;
+  expect(await beside({ routes: { dom: true } })).toBe(zh('pdfFastWhen'));
+  expect(await beside({ siteId: 'pubmed', routes: { open: true, abstract: true } })).toBe(zh('pdfFastWhenLack'));
+});
+
 test('「先找找看」能取消：马上停，说的是没有再找；写明这一步不保存', async () => {
   const ui = await open({ info: { ...INFO, siteId: 'pubmed', routes: { open: true, abstract: true } }, read: () => new Promise(() => {}) });
   await ui.click('look');

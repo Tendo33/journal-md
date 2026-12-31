@@ -40,7 +40,7 @@
 - **Look Before You Save** — "View & pick parts" in the popup opens the rendered article in a new tab. Untick the sections you don't need, open anything left out to read it first, watch the token count, then copy or save just that selection.
 - **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
 - **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
-- **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Save the PDF's text" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
+- **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Save PDF text only" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
 - **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config).
 - **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
 - **Save images locally** — Images are kept with the note, or packed in a ZIP (the note is named after the article) when you download. Cross-site figures from Springer / BMC / Nature, Oxford Academic, and PLOS are fetched in the background. After a download, the popup offers "Show in folder".
@@ -86,13 +86,13 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 | Entry point | What it does |
 | --- | --- |
 | **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy, Ask AI and Hide (point at Ask AI for ready-made questions; one click copies the text and opens your AI site), or turn it off in Settings |
-| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Save the PDF's text; cloud "Convert PDF" once a key is set |
+| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Save PDF text only; cloud "Convert PDF" once a key is set |
 | **An open PDF** | Open a PDF from any site in the browser and click the toolbar icon to save it, copy it or ask an AI, using the text inside the PDF; coming from an article page, its title, authors and any unasked question come along |
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |
 
 > [!TIP]
-> When an article only exposes a PDF, try **Save the PDF's text** first—it runs locally via `pdf.js` in seconds with no API key required. Use PaddleOCR or MinerU when dealing with scanned PDFs or complex formulas and tables.
+> When an article only exposes a PDF, try **Save PDF text only** first—it runs locally via `pdf.js` in seconds with no API key required. Use PaddleOCR or MinerU when dealing with scanned PDFs or complex formulas and tables.
 
 ---
 
@@ -227,7 +227,7 @@ Changes save automatically. "Restore defaults" resets options only; it keeps you
 - MDPI's XML download sits behind a bot check, so MDPI uses Europe PMC or the page.
 - eLife folds long figure captions behind "see more"; a page-only export may carry the shortened caption (Europe PMC JATS has the full one).
 - MinerU gets only the PDF link and downloads it itself, so PDFs that need a login or subscription usually fail there; PaddleOCR gets the file downloaded by your browser and does not have this problem (50 MB per file).
-- "Save the PDF's text" (local `pdf.js`) reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
+- "Save PDF text only" (local `pdf.js`) reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
 
 </details>
 

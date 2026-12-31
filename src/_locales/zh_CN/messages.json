@@ -249,8 +249,11 @@
     "message": "正在取表格"
   },
   "btnPdfFast": {
-    "message": "存下 PDF 里的文字"
+    "message": "只存 PDF 里的文字"
   },
+  "pdfFastWhen": { "message": "不如导出的全" },
+  "pdfFastWhenLack": { "message": "找不到全文时用" },
+  "pdfWhen": { "message": "导出缺公式、表格时用" },
   "btnPdfFastTitle": {
     "message": "下载这篇的 PDF，把里面的文字存成 Markdown：几秒完成，不发给任何服务；公式、表格、图片可能不全"
   },
@@ -357,7 +360,7 @@
     "message": "PDF 解析"
   },
   "optPdfHelp": {
-    "message": "页面没有可用全文时，可以用你自己的 Key 让第三方服务解析文章 PDF（排版完整，较慢）；只要文字的话，弹窗里的「存下 PDF 里的文字」不需要 Key、不发给任何服务。填好 Key 后，弹窗会在带 PDF 的文章页显示「用 … 转换 PDF」，点击后直接把 PDF 和 Key 发给所选服务，不再确认，所以只用于你有权分享给该服务的 PDF。"
+    "message": "页面没有可用全文时，可以用你自己的 Key 让第三方服务解析文章 PDF（排版完整，较慢）；只要文字的话，弹窗里的「只存 PDF 里的文字」不需要 Key、不发给任何服务。填好 Key 后，弹窗会在带 PDF 的文章页显示「用 … 转换 PDF」，点击后直接把 PDF 和 Key 发给所选服务，不再确认，所以只用于你有权分享给该服务的 PDF。"
   },
   "optSectionPublisher": {
     "message": "出版商全文接口"
@@ -556,7 +559,7 @@
   "pdfReadFailed": { "message": "PDF 没读出来" },
   "pdfReadShort": { "message": "读 PDF {done}/{total} 页" },
   "paywallDescFreePdf": { "message": "可以改用它的 PDF 里的文字；公式、表格可能不全。" },
-  "cardSavePdf": { "message": "存下 PDF 里的文字" },
+  "cardSavePdf": { "message": "只存 PDF 里的文字" },
   "cardSaveFree": { "message": "存下免费版的文字" },
   "cardCopyPdf": { "message": "复制 PDF 里的文字" },
   "cardCopyFree": { "message": "复制免费版的文字" },
