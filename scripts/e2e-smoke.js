@@ -351,6 +351,17 @@ async function main() {
   check('preview: no horizontal scroll at 390px', pvWidth[0] <= pvWidth[1], pvWidth.join(' > '));
   await pv.setViewportSize({ width: 1280, height: 860 });
   await pv.waitForTimeout(300);
+  // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选
+  const pvAll = await pv.locator('nav li input').count();
+  const method = pv.locator('.asks button').nth(1);
+  await method.click();
+  const pvAsked = await pv.locator('nav li input:checked').count();
+  check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
+  await pv.click('#copy');
+  await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
+  check('preview: the copy is meant for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await pv.textContent('#status')), await pv.textContent('#status'));
+  await method.click();
+  check('preview: choosing it again takes the choice back', await pv.locator('nav li input:checked').count() === pvAll);
   await pv.locator('nav .tools button').last().click(); // 全不选
   check('preview: nothing picked → nothing to save', await pv.isDisabled('#copy') && await pv.isDisabled('#download'));
   const figureAt = await pv.evaluate(() => [...document.querySelectorAll('article > section')].slice(1).findIndex((s) => s.querySelector('img')));
