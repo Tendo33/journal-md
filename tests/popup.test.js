@@ -7,12 +7,12 @@ const zh = (key, subs) => t('zh', key, subs);
 const META = { title: 'Genomic prediction', authors: [{ name: 'Wei Li' }], year: 2025, journal: 'Nature', doi: '10.1038/x' };
 const INFO = { ok: true, siteId: 'nature', siteName: 'Nature', title: META.title, ids: { doi: META.doi, pmid: '4' }, routes: { dom: true, jats: true }, meta: META, pdf: { url: 'https://www.nature.com/articles/s41586-021-03819-2.pdf' } };
 
-async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), chrome: extra = {}, ...options } = {}) {
+async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), fast = () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), chrome: extra = {}, ...options } = {}) {
   jest.resetModules();
   const asked = [];
   const answer = {
     [MSG.INSPECT]: () => (typeof info === 'function' ? info() : info), [MSG.EXPORT]: read, [MSG.EXPORT_PAGE]: save, [MSG.PDF_START]: start,
-    [MSG.PDF_FAST]: () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
+    [MSG.PDF_FAST]: fast, mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
   };
   const reply = async (message) => { asked.push(message); return (answer[message.type || message.action] || (() => ({})))(message); };
   const ui = openPage(src('ui/popup/popup.html'), { ...options, chrome: { ...extra, tabs: { sendMessage: async (_id, m) => reply(m), ...extra.tabs }, runtime: { sendMessage: reply } } });
@@ -404,7 +404,40 @@ describe('本页没有全文，点之前就说清楚', () => {
   });
 });
 
+test('「先找找看」能取消：马上停，说的是没有再找；写明这一步不保存', async () => {
+  const ui = await open({ info: { ...INFO, siteId: 'pubmed', routes: { open: true, abstract: true } }, read: () => new Promise(() => {}) });
+  await ui.click('look');
+  expect(ui.text('where')).toContain(zh('lackAim'));
+  await ui.click('cancel');
+  expect(ui.text('problem')).toContain(zh('lackStopped'));
+  const { read } = ui.asked.find((m) => m.type === MSG.EXPORT);
+  expect(ui.asked).toContainEqual(expect.objectContaining({ type: 'stopReading', read }));
+  expect(ui.$('notice').className).toContain('is-warn');
+  expect(label(ui)).toBe('导出 Markdown');
+});
+
 describe('PDF', () => {
+  test('快速解析能取消：等页面停下再说没有保存', async () => {
+    let answer;
+    const ui = await open({ fast: () => new Promise((resolve) => { answer = resolve; }) });
+    await ui.click('pdf-fast');
+    await ui.click('cancel');
+    expect(ui.text('where')).toContain('正在取消');
+    const { read } = ui.asked.find((m) => m.type === MSG.PDF_FAST);
+    expect(ui.asked).toContainEqual(expect.objectContaining({ type: 'stopReading', read }));
+    answer({ ok: false, error: 'canceled' });
+    await wait(10);
+    expect(ui.text('problem')).toContain('已取消，没有保存');
+  });
+  test('取消得太晚，文件已经写好了：照实说存好了', async () => {
+    let answer;
+    const ui = await open({ fast: () => new Promise((resolve) => { answer = resolve; }) });
+    await ui.click('pdf-fast');
+    await ui.click('cancel');
+    answer({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 });
+    await wait(10);
+    expect(ui.text('outcome')).toContain('fast.md');
+  });
   const key = { pdfSettings: { provider: 'mineru', tokens: { mineru: 'fixture' } } };
   test('本机快速解析：不经过第三方，结果写页数', async () => {
     const ui = await open();

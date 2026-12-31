@@ -4,7 +4,7 @@ import { resolveLanguage, t } from '../../config/i18n';
 import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
 import { renderBibtex } from '../../core/render/bibtex';
 import { loadPdfSettings, pdfReady } from '../../pdf/settings';
-import { askToRead, isCanceled } from '../../utils/cancel';
+import { askToRead, isCanceled, stopIfCanceled } from '../../utils/cancel';
 import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
 import { noteIds } from '../../core/sites/registry';
@@ -43,6 +43,12 @@ async function main() {
     const label = t(lang, 'popupTables', { done, total });
     return { label, short: label, say: t(lang, 'popupTablesSay'), value: total ? done / total : null };
   }
+
+  function pagesStep({ done, total }) {
+    return { label: t(lang, 'pdfFastPage', { done, total }), say: t(lang, 'pdfFastWorking'), value: total ? done / total : null };
+  }
+  let parsing = false; // 上一个弹窗开始、还在读的 PDF 也会报页数，和现在做的事无关
+  const STEPS = { tables: tablesStep, pages: (message) => (parsing ? pagesStep(message) : null) };
 
   /** 取不到全文：第一条路当主按钮，其余的列在下面 */
   function paywall(result, { page, openPage }, again) {
@@ -106,11 +112,13 @@ async function main() {
 
   /** 先找全文，不保存也不复制；找到的留在后台缓存里，接着保存或提问不用再等 */
   const lookForText = () => app.run(async () => {
-    const result = await sendToTab(app.tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+    const result = await askToRead((message) => sendToTab(app.tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE }, app.signal)
+      .catch((e) => ({ ok: false, error: isCanceled(e) ? e.code : 'content_unreachable' }));
+    if (isCanceled({ code: result?.error })) return { ok: false, code: result.error, title: t(lang, 'lackStopped') };
     if (!result || !result.ok) return outcome(result, (more) => (more ? app.main(more) : lookForText()));
     found(result);
     return { quiet: true };
-  }, { label: t(lang, 'lackFinding'), route: 'look', again: lookForText });
+  }, { label: t(lang, 'lackFinding'), route: 'look', again: lookForText, stop: true, aim: t(lang, 'lackAim') });
 
   function outcome(result, again) {
     if (!result) return { ok: false, code: 'interrupted' };
@@ -131,19 +139,24 @@ async function main() {
 
   /** 把 pdf-fast.js 注入文章页，在页面里下载 PDF、读文字层、保存 Markdown（不经过第三方） */
   const parseFast = () => app.run(async () => {
-    const { page, tab } = app;
+    const { page, tab, signal } = app;
     let r;
+    parsing = true;
     try {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf-fast.js'] });
-      r = await chrome.tabs.sendMessage(tab.id, { type: MSG.PDF_FAST, pdfUrl: page.pdf.url, meta: page.meta });
+      stopIfCanceled(signal);
+      // 等页面自己回话：取消时它可能已经在写文件了，那就照实说存好了
+      r = await askToRead((message) => chrome.tabs.sendMessage(tab.id, message), { type: MSG.PDF_FAST, pdfUrl: page.pdf.url, meta: page.meta }, signal, { wait: true });
     } catch (_) {
       r = { ok: false, error: 'content_unreachable' };
+    } finally {
+      parsing = false;
     }
     if (r && r.ok) return { ok: true, filename: r.filename, downloadId: r.downloadId, notes: [t(lang, 'pdfFastPages', { pages: r.pages || 0 })] };
-    const error = (r && r.error) || 'pdf_parse';
+    const error = signal.aborted ? 'canceled' : (r && r.error) || 'pdf_parse';
     if (saveErrorText(lang, error)) return { ok: false, code: error, folder: r.folder };
     return { ok: false, code: error, ...sentence(pdfStatusText(lang, { state: 'fast_failed', error })) };
-  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: parseFast });
+  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: parseFast, stop: true, counted: true });
 
   async function copyBibtex(button) {
     const done = await writeClipboard(renderBibtex(app.page.meta), document);
@@ -212,7 +225,7 @@ async function main() {
     progress: (progress) => (progress.stage === 'tables' ? tablesStep(progress) : null),
     /** 复制和提问时没有导出记录可看，直接听页面脚本报的数 */
     steps({ tab }, tell) {
-      const hear = (message, sender) => { if (message?.type === MSG.EXPORT_PROGRESS && message.stage === 'tables' && sender?.tab?.id === tab.id) tell(tablesStep(message)); };
+      const hear = (message, sender) => { if (message?.type === MSG.EXPORT_PROGRESS && sender?.tab?.id === tab.id) { const step = STEPS[message.stage]?.(message); if (step) tell(step); } };
       chrome.runtime.onMessage.addListener(hear);
       return () => chrome.runtime.onMessage.removeListener(hear);
     },

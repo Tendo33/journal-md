@@ -1,17 +1,29 @@
 // pdf.js 文档 → text-layout 需要的文字片段。pdf.js 由调用方传入（扩展里是按需注入的 pdf-fast.js，测试里是 mock）。
+import { stopIfCanceled } from '../utils/cancel';
+
 export const MAX_FAST_PAGES = 300;
 
 // TeX 的粗体：NimbusRomNo9L-Medi、CMBX10、*-Bd；其他：Bold / Black / Heavy / Semibold / Demi
 const BOLD_FONT = /bold|black|heavy|semibold|demi|-medi\b|medium|cmbx|\bbx\d|-bd\b|,bd\b/i;
 
+/** 让一让：pdf.js 和页面在同一个线程里，不让的话「取消」要等全部读完才收得到。setTimeout 在后台标签页里会被拖到一秒一次 */
+export const breathe = () => new Promise((resolve) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); resolve(); };
+  port2.postMessage(0);
+});
+
 /**
  * @param {object} pdf pdf.js 的 PDFDocumentProxy
+ * @param {{ maxPages?: number, signal?: AbortSignal, onPage?: (done: number, total: number) => void }} [options]
  * @returns {Promise<{width:number, height:number, items:object[]}[]>}
  */
-export async function extractPages(pdf, { maxPages = MAX_FAST_PAGES } = {}) {
+export async function extractPages(pdf, { maxPages = MAX_FAST_PAGES, signal, onPage } = {}) {
   const n = Math.min(pdf.numPages, maxPages);
   const pages = [];
   for (let i = 1; i <= n; i++) {
+    await breathe();
+    stopIfCanceled(signal);
     const page = await pdf.getPage(i);
     const viewport = page.getViewport({ scale: 1 });
     const tc = await page.getTextContent();
@@ -39,6 +51,7 @@ export async function extractPages(pdf, { maxPages = MAX_FAST_PAGES } = {}) {
     }
     pages.push({ width: viewport.width, height: viewport.height, items });
     if (page.cleanup) page.cleanup();
+    onPage?.(i, n);
   }
   return pages;
 }

@@ -105,11 +105,13 @@ const RETRY_ERRORS = ['no_content', 'page_changed', 'abstract_only'];
 
 const report = (stage, signal) => (done, total) => { if (signal?.aborted) return; Promise.resolve(chrome.runtime.sendMessage({ type: MSG.EXPORT_PROGRESS, stage, done, total })).catch(() => {}); };
 
-/** 用户取消以后不再取下一张表、下一张附图页 */
-const unless = (signal, get) => (...args) => (signal?.aborted ? Promise.resolve({ ok: false, reason: 'canceled' }) : get(...args));
+/** 用户取消以后，已经发出去的那一个请求不管它，后面的都不再发 */
+const untilCanceled = (signal, services) => Object.fromEntries(Object.entries(services)
+  .map(([name, get]) => [name, (...args) => (signal?.aborted ? Promise.resolve({ ok: false, reason: 'canceled' }) : get(...args))]));
 
 async function exportOnce(settings, allowAbstract, wantImages = false, signal = undefined) {
-  return exportArticle({ doc: document, url: location.href, settings, fetchJats, services: { onTables: report('tables', signal), lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage: unless(signal, fetchTablePage), fetchFiguresPage: unless(signal, fetchFiguresPage), findOpenVersion, fetchElsevier }, format: wantImages ? 'zip' : 'md', allowAbstract });
+  const { fetchJats: jats, ...services } = untilCanceled(signal, { fetchJats, lookupDoi, fetchSiteXml, fetchPageHtml, fetchTablePage, fetchFiguresPage, findOpenVersion, fetchElsevier });
+  return exportArticle({ doc: document, url: location.href, settings, fetchJats: jats, services: { ...services, onTables: report('tables', signal) }, format: wantImages ? 'zip' : 'md', allowAbstract });
 }
 
 async function withImages(result, signal) {
@@ -127,7 +129,7 @@ async function withImages(result, signal) {
 /** 取本页的 Markdown（和图片）；保存由后台做 */
 async function convertPage(settings, allowAbstract, wantImages, planOnly = false, signal = undefined) {
   let result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
-  if (result.ok ? result.abstractOnly && allowAbstract === 'last' : RETRY_ERRORS.includes(result.error)) {
+  if (!signal?.aborted && (result.ok ? result.abstractOnly && allowAbstract === 'last' : RETRY_ERRORS.includes(result.error))) {
     await waitForDomSettled(document);
     result = await exportOnce(settings, allowAbstract, wantImages || planOnly, signal);
   }

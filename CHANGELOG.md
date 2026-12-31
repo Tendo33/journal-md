@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A question that did not get asked is still there when you come back: after closing the popup, signing in, reloading the page, or moving on from PubMed to the publisher's page. One click, or Enter for your own words, goes on with it. It is kept in memory only, for half an hour.
 - The result card no longer covers the questions beside the round button.
 - When something is missing from the text, you can act on it right there: read the page again for tables and formulas that were not fetched, or open the AI site together with the pictures of tables or the PDF.
+- “Look now” and “Quick PDF parse” can be cancelled too, and the quick parse shows which page it is on. After a cancel no further page is read, no further request is sent and nothing is saved.
 - Saving, copying and asking an AI can be cancelled while they run, in the popup and on the page. It stops at once, nothing is saved or copied, and you can start again straight away. Once the file is being written, or the browser is asking where to save it, there is no Cancel.
 - Ask an AI from the page itself, without opening the popup. Point at the round button, then at “Ask AI”: the questions appear, and one click copies the question with the sections it needs and opens the AI site you chose. You can also type your own question. If the text is incomplete, the page says what is missing before opening anything. No new permission is needed. Where only the abstract is available, you are asked whether to go ahead with that.
 - When tables are fetched from their own pages, the popup says how many have arrived, for example “Getting tables 3/8”.
@@ -31,6 +32,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- “Quick PDF parse” failed on every PDF in browsers older than about Chrome 145, although the extension supports Chrome 121 and later.
 - When you ask about several open articles, the ones that show only an abstract now have their full text looked for first. If a free copy exists but can’t be converted from here, one button opens it beside the AI site. The preview and AI tools that use `allow_abstract` do the same.
 - “No open full text was found” is said only after a search. A free page in PubMed Central is no longer reported as “no full text”.
 - Articles without an abstract, such as letters and comments: free versions are now looked up on publisher pages too, and a PubMed page is no longer called “only the abstract” or saved as an empty note.

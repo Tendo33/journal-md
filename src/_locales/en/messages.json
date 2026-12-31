@@ -257,6 +257,9 @@
   "pdfFastWorking": {
     "message": "Reading the PDF's text layer on this page…"
   },
+  "pdfFastPage": { "message": "Reading the PDF: page {done} of {total}" },
+  "lackAim": { "message": "Only looking, nothing is saved" },
+  "lackStopped": { "message": "Canceled, stopped looking" },
   "pdfFastDone": {
     "message": "Saved {filename} ({pages} pages, from the PDF text layer)."
   },

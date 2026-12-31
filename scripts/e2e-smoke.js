@@ -74,6 +74,25 @@ function unzip(buf) {
   return files;
 }
 
+/** 真的有文字层的 PDF：pages 页，每页 40 行 */
+function textPdf(pages) {
+  const objs = ['<</Type/Catalog/Pages 2 0 R>>', '', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  const kids = [];
+  for (let p = 1; p <= pages; p += 1) {
+    const lines = Array.from({ length: 40 }, (_, l) => `(Page ${p} line ${l + 1} says that folded paper keeps its shape) Tj T*`).join('\n');
+    const text = `BT /F1 10 Tf 72 740 Td 14 TL\n${lines}\nET`;
+    objs.push(`<</Length ${text.length}>>stream\n${text}\nendstream`);
+    objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents ${objs.length} 0 R>>`);
+    kids.push(`${objs.length} 0 R`);
+  }
+  objs[1] = `<</Type/Pages/Count ${pages}/Kids[${kids.join(' ')}]>>`;
+  let out = '%PDF-1.4\n';
+  const at = objs.map((body, i) => { const start = out.length; out += `${i + 1} 0 obj${body}endobj\n`; return start; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+
 let failures = 0;
 function check(name, cond, detail = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${!cond && detail ? ` — ${detail}` : ''}`);
@@ -97,6 +116,8 @@ async function main() {
   const searchHits = [];
   const pdfBackendHits = [];
   let imagesHang = false;
+  let pdfHangs = false;
+  let articlePdf = Buffer.from('%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
@@ -124,7 +145,8 @@ async function main() {
     }
     // PaddleOCR 会先在浏览器里下载文章 PDF。fixture 的 Nature PDF 用一段最小 PDF 顶上。
     if (url.startsWith('https://www.nature.com/articles/') && /\.pdf(?:$|\?)/i.test(url)) {
-      return route.fulfill({ status: 200, contentType: 'application/pdf', body: Buffer.from('%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') });
+      if (pdfHangs) return undefined;
+      return route.fulfill({ status: 200, contentType: 'application/pdf', body: articlePdf });
     }
     if (url.startsWith('https://iiif.elifesciences.org/') && ['fetch', 'xhr'].includes(route.request().resourceType())) {
       if (imagesHang) return undefined;
@@ -553,6 +575,27 @@ async function main() {
   const newest = doneAfter.slice().sort((x, y) => String(x.startTime).localeCompare(String(y.startTime))).pop();
   const nmd = newest ? fs.readFileSync(newest.filename, 'utf8') : '';
   check('images unavailable: they keep their remote links in the note', /\]\(https:\/\/media\.springernature\.com\//.test(nmd) && !/\]\(images\//.test(nmd));
+
+  // 快速解析 PDF：下载到一半能取消，什么都不写；再来一次真的读出文字层
+  const quick = await openPopup(natTab, NATURE_URL);
+  const beforePdf = (await finished()).length;
+  const plainPdf = articlePdf;
+  pdfHangs = true;
+  await quick.click('#pdf-fast');
+  await quick.click('#cancel', { timeout: 5000 });
+  await quick.waitForSelector('#problem:not([hidden])', { timeout: 5000 }).catch(() => {});
+  check('quick PDF parse can be cancelled while the file comes in', /Canceled, nothing was saved|已取消，没有保存/.test(await quick.textContent('#problem')), await quick.textContent('body'));
+  pdfHangs = false;
+  articlePdf = textPdf(12);
+  await quick.click('#pdf-fast');
+  await quick.waitForSelector('#outcome:not([hidden]), #problem:not([hidden])', { timeout: 30000 }).catch(() => {});
+  check('quick PDF parse reads the text of the PDF', /\(PDF\)\.md/.test(await quick.textContent('#outcome')) && /12/.test(await quick.textContent('#outcome')), await quick.textContent('body'));
+  await quick.waitForTimeout(500);
+  const pdfNotes = await finished();
+  const pdfNote = pdfNotes.slice().sort((x, y) => String(x.startTime).localeCompare(String(y.startTime))).pop();
+  check('the cancelled parse wrote nothing, the second one wrote one note', pdfNotes.length === beforePdf + 1 && /Page 12 line 40 says/.test(fs.readFileSync(pdfNote.filename, 'utf8')), `${pdfNotes.length - beforePdf}`);
+  articlePdf = plainPdf;
+  await quick.close();
 
   // PDF 解析（Simon 10-30 18:06）：没有启用开关、没有确认、不申请权限——给所选后端填了 Token 就有按钮，点了直接发（发给上面模拟的后端）
   await sw.evaluate(() => chrome.storage.local.set({ pdfSettings: { provider: 'paddleocr', tokens: { paddleocr: 'e2e-placeholder' } } }));

@@ -128,4 +128,24 @@ describe('extractPages (pdf.js wrapper)', () => {
       { str: 'Body text', x: 50, y: 580, w: 45, size: 10, bold: false },
     ]);
   });
+
+  const pages = (n, got = []) => ({
+    numPages: n,
+    getPage: async (i) => { got.push(i); return { getViewport: () => ({ width: 1, height: 1 }), getTextContent: async () => ({ items: [] }), getOperatorList: async () => ({}), commonObjs: { get: () => null } }; },
+  });
+
+  test('says how far it is, page by page', async () => {
+    const seen = [];
+    await extractPages(pages(3), { onPage: (...at) => seen.push(at) });
+    expect(seen).toEqual([[1, 3], [2, 3], [3, 3]]);
+  });
+
+  test('a message can arrive between two pages; after a cancel no further page is read', async () => {
+    const stop = new AbortController();
+    const got = [];
+    const reading = extractPages(pages(50, got), { signal: stop.signal });
+    setTimeout(() => stop.abort(), 0);
+    await expect(reading).rejects.toMatchObject({ code: 'canceled' });
+    expect(got.length).toBeLessThan(50);
+  });
 });

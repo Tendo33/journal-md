@@ -257,6 +257,9 @@
   "pdfFastWorking": {
     "message": "正在本页读取 PDF 文字层…"
   },
+  "pdfFastPage": { "message": "正在读 PDF：{done}/{total} 页" },
+  "lackAim": { "message": "只是先找，不会保存" },
+  "lackStopped": { "message": "已取消，没有再找" },
   "pdfFastDone": {
     "message": "已保存 {filename}（{pages} 页，来自 PDF 文字层）。"
   },
