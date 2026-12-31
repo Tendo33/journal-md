@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Saving or copying from the page button now goes on when the page has no full text but a PDF can be read, the article's own or a free version. One click on the card takes its text, shows which page it is on, can be cancelled, and says where the text comes from. Only the popup could do this before.
 - A question that did not get asked is still there when you come back: after closing the popup, signing in, reloading the page, or moving on from PubMed to the publisher's page. One click, or Enter for your own words, goes on with it. It is kept in memory only, for half an hour.
 - The result card no longer covers the questions beside the round button.
 - When something is missing from the text, you can act on it right there: read the page again for tables and formulas that were not fetched, or open the AI site together with the pictures of tables or the PDF.

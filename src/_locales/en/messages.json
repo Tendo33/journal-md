@@ -556,5 +556,13 @@
   "stepReadFree": { "message": "Read the free PDF" },
   "pdfReadFailed": { "message": "The PDF could not be read" },
   "pdfReadShort": { "message": "PDF page {done}/{total}" },
-  "paywallDescFreePdf": { "message": "It is a PDF. Its text can be read; formulas and tables may be incomplete." }
+  "paywallDescFreePdf": { "message": "You can use the text of its PDF; formulas and tables may be incomplete." },
+  "cardSavePdf": { "message": "Save the PDF’s text" },
+  "cardSaveFree": { "message": "Save the free version’s text" },
+  "cardCopyPdf": { "message": "Copy the PDF’s text" },
+  "cardCopyFree": { "message": "Copy the free version’s text" },
+  "cardCopyAbstract": { "message": "Copy the abstract" },
+  "cardPdfDesc": { "message": "You can use the text of this page’s PDF instead; formulas and tables may be incomplete." },
+  "pdfTextSaved": { "message": "Saved the text of the PDF" },
+  "pdfTextCopied": { "message": "Copied the text of the PDF" }
 }

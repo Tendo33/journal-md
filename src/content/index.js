@@ -5,7 +5,7 @@ import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { CANCEL_EXPORT, STOP_READING, canceledError, isCanceled, orStopped, reading, stopReading } from '../utils/cancel';
-import { writeClipboard } from '../utils/clipboard';
+import { copyTextLater, writeClipboard } from '../utils/clipboard';
 import { bareNote, describeResult, fileOf, fixFor, freeVersionLabel, lacksFullText, lacksText, lookedText, lookupFailed, noFullTextTitle, pdfFailText, readPdfLabel, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
@@ -165,10 +165,38 @@ function tellResult(ui, result, lang, action) {
       actions: lost ? cardFixes(result, lang, () => { runExport(action, true); }) : [] });
     return;
   }
-  tellFailure(ui, result, lang, { again: ({ allowAbstract = false } = {}) => { runExport(action, true, allowAbstract); } });
+  const copying = action === ACTIONS.COPY;
+  tellFailure(ui, result, lang, { copying, again: ({ allowAbstract = false, pdf } = {}) => { if (pdf) takePdfText(ui, pdf, lang, copying); else runExport(action, true, allowAbstract); } });
 }
 
-function tellFailure(ui, result, lang, { again, asking = null }) {
+/** 本页没有全文：卡片上点一下，把 PDF 里的文字存下来或复制走，并写明来自哪里 */
+async function takePdfText(ui, pdf, lang, copying) {
+  const again = () => { takePdfText(ui, pdf, lang, copying); };
+  const stop = new AbortController();
+  const tell = (title, progress) => { if (!stop.signal.aborted) ui.show({ tone: 'working', title, progress, cancel: () => stop.abort(canceledError()) }); };
+  let got;
+  try {
+    const read = async () => { got = await orStopped(readFromPdf(pdf, { settings: await loadSettings(), lang, signal: stop.signal, tell }), stop.signal); return got.markdown; };
+    if (copying) await copyTextLater(read); // 点的那一下就占住剪贴板，读完再写
+    else {
+      await read();
+      ui.show({ tone: 'working', title: t(lang, 'statusWorking') }); // 开始写文件，不能再取消
+      const saved = await chrome.runtime.sendMessage({ type: MSG.SAVE_NOTE, markdown: got.markdown, filename: got.filename });
+      if (!saved?.ok) throw Object.assign(new Error(), { result: { ok: false, error: saved?.error || 'download_failed', folder: saved?.folder } });
+      got.filename = saved.filename;
+    }
+  } catch (e) {
+    if (isCanceled(e)) { ui.show({ tone: 'info', title: saveText(lang)(copying ? 'canceledCopy' : 'canceled') }); return; }
+    if (!e.result) console.error('[journal-md] pdf text failed', e);
+    const result = e.result || { ok: false, error: copying && got ? 'clipboard_failed' : 'unknown' };
+    if (result.pdfError) tellResult(ui, result, lang, copying ? ACTIONS.COPY : ACTIONS.DOWNLOAD);
+    else tellFailure(ui, result, lang, { again });
+    return;
+  }
+  ui.show({ tone: 'good', title: t(lang, copying ? 'pdfTextCopied' : 'pdfTextSaved'), text: copying ? '' : got.filename, more: [pdf.from, ...got.notes.map((note) => `${note}${lang === 'zh' ? '。' : '.'}`), pdf.differs].filter(Boolean).join(lang === 'zh' ? '' : ' ') });
+}
+
+function tellFailure(ui, result, lang, { again, asking = null, copying = false }) {
   const { status, notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
   const { title, hint } = sentence(status);
   const waiting = isSavePending(result.error);
@@ -179,19 +207,29 @@ function tellFailure(ui, result, lang, { again, asking = null }) {
   const [hand] = asking && free && free.kind !== 'pmc' ? remedies({ what: 'fulltext', urls: [fileOf(free)] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   // 免费版本或本页的 PDF 能在这里读出文字：不用下载，也不用拖文件
   const locked = nowhere && !free && result.locked; // 要登录才给全文：PDF 也打不开，不走那条路
-  const pdf = asking && nowhere && !locked && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
+  const pdf = nowhere && !locked && !result.pdfError ? free?.textUrl || (!free && result.pdfUrl) || '' : '';
   const [paper] = asking && nowhere && !locked && !free && result.pdfUrl ? remedies({ what: 'pdf', urls: [result.pdfUrl] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   const give = hand || paper;
+  const end = lang === 'zh' ? '。' : '.';
+  const from = free ? `${freeVersionLabel(lang, free)}${end}` : '';
+  const differs = ['submittedVersion', 'acceptedVersion'].includes(free?.version) ? t(lang, 'askManyDiffers') : '';
+  const flaky = ['pdf_network', 'pdf_timeout'].includes(result.pdfError); // 断线、超时：再读一次多半就好；登录页、人机验证要先打开看看
+  const retryPdf = !asking && (flaky || ['pdf_not_pdf', 'pdf_http'].includes(result.pdfError)) && (free?.textUrl || result.pdfUrl);
+  const gap = lang === 'zh' ? '' : ' ';
+  const reread = { label: pageText(lang).retry, main: flaky, run: () => { again({ pdf: { url: retryPdf, result: { ...result, pdfError: undefined }, from, differs } }); } };
   ui.show({
     tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
-    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: true }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), locked && t(lang, asking && locked.signIn ? 'cardAfterSignIn' : 'paywallDescLocked'), nowhere && !locked && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    text: result.pdfError ? [pdfFailText(lang, result.pdfError, { asking: !!asking }), give && t(lang, 'askHand')].filter(Boolean).join(' ') : pdf && !asking ? [from, t(lang, free ? 'paywallDescFreePdf' : 'cardPdfDesc')].filter(Boolean).join(gap) : pdf ? `${free ? t(lang, 'askReadFreeDesc', { where: freeVersionLabel(lang, free) }) : t(lang, 'askReadPdfDesc')}${lang === 'zh' ? '。' : '.'}` : nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), locked && t(lang, asking && locked.signIn ? 'cardAfterSignIn' : 'paywallDescLocked'), nowhere && !locked && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
     actions: nowhere ? [
       locked?.signIn && { label: t(lang, 'stepSignIn'), main: true, run: () => { window.open(locked.signIn, '_blank', 'noopener'); } },
-      pdf && { label: readPdfLabel(lang, asking.site, Boolean(free)), main: true, run: () => { again({ pdf: { url: pdf, result } }); } },
+      pdf && { label: asking ? readPdfLabel(lang, asking.site, Boolean(free)) : t(lang, `card${copying ? 'Copy' : 'Save'}${free ? 'Free' : 'Pdf'}`), main: true, run: () => { again({ pdf: { url: pdf, result, from, differs } }); } },
+      retryPdf && flaky && reread,
       give && { label: give.label, main: !pdf, run: give.run },
-      free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
+      free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: !pdf && !(retryPdf && flaky), run: () => { window.open(free.url, '_blank', 'noopener'); } },
+      !asking && result.pdfError && !flaky && !free && result.pdfUrl && { label: t(lang, 'openPdf'), main: true, run: () => { window.open(result.pdfUrl, '_blank', 'noopener'); } },
+      retryPdf && !flaky && reread,
       nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: !pdf && !give && !locked?.signIn, run: () => { again(); } },
-      abstract && { label: t(lang, asking ? 'askAbstract' : 'pageAbstract'), run: () => { again({ allowAbstract: true, ...(asking ? { files: [] } : {}) }); } },
+      abstract && { label: t(lang, asking ? 'askAbstract' : copying ? 'cardCopyAbstract' : 'pageAbstract'), run: () => { again({ allowAbstract: true, ...(asking ? { files: [] } : {}) }); } },
     ].filter(Boolean)
       : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],
   });
@@ -286,13 +324,13 @@ function buttonWanted(settings) {
 
 /** 提问时本页没有全文：在这里读出 PDF 的文字。读 PDF 的脚本很大，用到才装进来 */
 async function readFromPdf({ url, result }, { settings, lang, signal, tell }) {
-  tell(t(lang, 'pdfFastWorking'));
+  tell(t(lang, 'pdfFastWorking'), null);
   if (!globalThis.__journalMdReadPdf) await chrome.runtime.sendMessage({ type: MSG.PDF_READER });
   const read = globalThis.__journalMdReadPdf;
   const { meta } = inspectPage(document, location.href, settings);
-  const got = read ? await read({ pdfUrl: url, meta }, signal, (done, total) => tell(t(lang, 'pdfFastPage', { done, total }))) : { ok: false, error: 'content_unreachable' };
+  const got = read ? await read({ pdfUrl: url, meta }, signal, (done, total) => tell(t(lang, 'pdfFastPage', { done, total }), done / total)) : { ok: false, error: 'content_unreachable' };
   if (!got.ok) throw Object.assign(new Error(), { result: { ...result, pdfError: got.error } });
-  return { markdown: got.markdown, notes: [t(lang, 'pdfFastPages', { pages: got.pages })] };
+  return { markdown: got.markdown, filename: got.filename, notes: [t(lang, 'pdfFastPages', { pages: got.pages })] };
 }
 
 /** 按钮旁边的「问 AI」：问题和正文一起复制，再打开选好的 AI 网站 */

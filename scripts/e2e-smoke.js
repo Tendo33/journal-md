@@ -711,6 +711,19 @@ async function main() {
   await abstractTab.close();
   await beside.close();
   check('asking with a PDF saves no file', (await finished()).length === filesBefore);
+  // 网页上的按钮保存同一篇：没有全文，点一下改存 PDF 里的文字
+  const cardTab = await ctx.newPage();
+  await cardTab.goto(PDF_ONLY_URL);
+  const cardBall = cardTab.locator('#journal-md-page-button');
+  await cardBall.locator('.ball').click({ timeout: 15000 });
+  await cardBall.locator('.card .does .main').click({ timeout: 20000 }).catch(() => {});
+  await cardBall.locator('.card[data-tone="good"]').waitFor({ timeout: 30000 }).catch(() => {});
+  const cardSaved = await cardBall.locator('.card').textContent();
+  await cardTab.waitForTimeout(500);
+  const afterCard = await finished();
+  const cardNote = afterCard.slice().sort((x, y) => String(x.startTime).localeCompare(String(y.startTime))).pop();
+  check('saving from the page card takes the text of the PDF', afterCard.length === filesBefore + 1 && /\(PDF\)\.md/.test(cardSaved) && /Page 12 line 40 says/.test(fs.readFileSync(cardNote.filename, 'utf8')), cardSaved);
+  await cardTab.close();
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; return chrome.storage.local.remove('askSite'); });
   articlePdf = plainPdf;
 

@@ -16,14 +16,15 @@ async function open({ save = { ok: true, filename: 'a.md', notices: [] }, ...opt
   jest.spyOn(globalThis, 'setInterval').mockReturnValue(0);
   let hear;
   const sent = [];
-  const ui = openPage('<p>article</p>', { ...options, chrome: { runtime: { sendMessage: async (m) => { sent.push(m); return save; }, onMessage: { addListener: (f) => { hear = f; } } } } });
+  let answer = save;
+  const ui = openPage('<p>article</p>', { ...options, chrome: { runtime: { sendMessage: async (m) => { sent.push(m); return answer; }, onMessage: { addListener: (f) => { hear = f; } } } } });
   require('@/content/index.js');
   await wait(20);
   const host = document.getElementById('journal-md-page-button');
   const root = host && host.shadowRoot;
   const press = async (el, type = 'click') => { const e = new MouseEvent(type, { bubbles: true, cancelable: true }); el.dispatchEvent(e); await wait(20); return e; };
   const card = () => root.querySelector('.card');
-  return { ...ui, sent, host, root, press, card, tone: () => (card().hidden ? '' : card().dataset.tone), hear: (message) => new Promise((resolve) => { hear(message, {}, resolve); }), button: (text) => [...card().querySelectorAll('.does button')].find((b) => b.textContent === text) };
+  return { ...ui, reply: (next) => { answer = next; }, sent, host, root, press, card, tone: () => (card().hidden ? '' : card().dataset.tone), hear: (message) => new Promise((resolve) => { hear(message, {}, resolve); }), button: (text) => [...card().querySelectorAll('.does button')].find((b) => b.textContent === text) };
 }
 beforeEach(() => mockExport.mockReset().mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }));
 afterEach(() => jest.restoreAllMocks());
@@ -139,6 +140,69 @@ test('提问时本页没有全文：在页面里读 PDF，报页数，再打开�
     await wait(600);
     expect(page.sent.at(-1)).toMatchObject({ site: 'deepseek', files: [pdfUrl] });
   } finally { delete globalThis.__journalMdReadPdf; }
+});
+
+describe('本页没有全文但有 PDF：存或复制它的文字', () => {
+  const pdfUrl = 'https://www.nature.com/articles/s41586-021-03819-2.pdf';
+  const none = { ok: false, error: 'no_content', notices: [], looked: 'yes', meta: { title: 'A letter' }, pdfUrl, openVersions: [] };
+  const ball = (page) => page.root.querySelector('.ball');
+  const reads = (read) => { globalThis.__journalMdReadPdf = jest.fn(read); return globalThis.__journalMdReadPdf; };
+  const text = { ok: true, markdown: '# 从 PDF 读的', filename: 'A letter (PDF).md', pages: 12 };
+  afterEach(() => { delete globalThis.__journalMdReadPdf; });
+
+  test('保存：报页数和进度，交给后台存，说清来历', async () => {
+    const page = await open({ save: none });
+    const seen = [];
+    reads(async (_req, _signal, onPage) => { onPage(3, 12); seen.push(page.card().querySelector('b').textContent, page.card().querySelector('[role="progressbar"]').getAttribute('aria-valuenow')); return text; });
+    await page.press(ball(page));
+    expect(page.sent.some((m) => m.type === MSG.SAVE_NOTE)).toBe(false);
+    page.reply({ ok: true, filename: 'A letter (PDF).md' });
+    await page.press(page.button(zh('cardSavePdf')));
+    expect(seen).toEqual(['正在读 PDF：3/12 页', '25']);
+    expect(page.sent.at(-1)).toEqual({ type: MSG.SAVE_NOTE, markdown: text.markdown, filename: text.filename });
+    expect(page.tone()).toBe('good');
+    expect(page.card().textContent).toMatch(new RegExp(`${zh('pdfTextSaved')}.*A letter \\(PDF\\)\\.md.*12 页`));
+  });
+  test('没存进去：说原因，重试时再存一次', async () => {
+    const page = await open({ save: none });
+    const read = reads(async () => text);
+    await page.press(ball(page));
+    page.reply({ ok: false, error: 'folder_permission', folder: 'Notes' });
+    await page.press(page.button(zh('cardSavePdf')));
+    expect(page.tone()).toBe('bad');
+    page.reply({ ok: true, filename: 'x.md' });
+    await page.press(page.button('重试'));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(page.tone()).toBe('good');
+  });
+  test('复制免费版：写明是哪个版本，不存文件；只要摘要时说的是复制', async () => {
+    const page = await open();
+    jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));
+    mockExport.mockResolvedValue({ ...none, error: 'abstract_only', pdfUrl: '', openVersions: [{ kind: 'arxiv', url: 'https://arxiv.org/abs/1911.01234', textUrl: 'https://arxiv.org/pdf/1911.01234', repository: 'arXiv', version: 'submittedVersion' }] });
+    const read = reads(async () => text);
+    await page.press(ball(page), 'contextmenu');
+    await wait(600);
+    expect([...page.card().querySelectorAll('.does button')].map((b) => [b.textContent, b.className])).toEqual([[zh('cardCopyFree'), 'main'], [zh('stepOpenArxiv'), ''], [zh('cardCopyAbstract'), '']]);
+    await page.press(page.button(zh('cardCopyFree')));
+    expect(read.mock.calls[0][0].pdfUrl).toBe('https://arxiv.org/pdf/1911.01234');
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(text.markdown);
+    expect(page.card().textContent).toMatch(/已复制 PDF 里的文字arXiv · 预印本。12 页.*和正式发表的版本有出入/);
+    expect(page.sent.some((m) => m.type === MSG.SAVE_NOTE)).toBe(false);
+  });
+  test('读的时候能取消；断线先重试；登录页先打开 PDF；扫描版不叫人重试', async () => {
+    const page = await open({ save: none });
+    reads(() => new Promise(() => {}));
+    await page.press(ball(page));
+    await page.press(page.button(zh('cardSavePdf')));
+    await page.press(page.root.querySelector('.card .cancel'));
+    expect(page.card().textContent).toContain('已取消，没有保存');
+    const buttons = async (error) => { reads(async () => ({ ok: false, error })); await page.press(ball(page)); await page.press(page.button(zh('cardSavePdf'))); return [...page.card().querySelectorAll('.does button')].map((b) => b.textContent + (b.className ? '*' : '')); };
+    expect(await buttons('pdf_network')).toEqual(['重试*']);
+    expect(page.card().textContent).toContain(zh('pdfFastErr_pdf_network'));
+    expect(await buttons('pdf_not_pdf')).toEqual(['打开 PDF*', '重试']);
+    expect(await buttons('pdf_no_text')).toEqual(['打开 PDF*']);
+    expect(page.sent.some((m) => m.type === MSG.SAVE_NOTE)).toBe(false);
+  });
 });
 
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {

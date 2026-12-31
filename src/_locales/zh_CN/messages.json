@@ -556,5 +556,13 @@
   "stepReadFree": { "message": "读出免费版 PDF 的文字" },
   "pdfReadFailed": { "message": "PDF 没读出来" },
   "pdfReadShort": { "message": "读 PDF {done}/{total} 页" },
-  "paywallDescFreePdf": { "message": "是一份 PDF，能读出文字；公式、表格可能不完整。" }
+  "paywallDescFreePdf": { "message": "可以改用它的 PDF 里的文字；公式、表格可能不全。" },
+  "cardSavePdf": { "message": "存下 PDF 里的文字" },
+  "cardSaveFree": { "message": "存下免费版的文字" },
+  "cardCopyPdf": { "message": "复制 PDF 里的文字" },
+  "cardCopyFree": { "message": "复制免费版的文字" },
+  "cardCopyAbstract": { "message": "只复制摘要" },
+  "cardPdfDesc": { "message": "可以改用本页 PDF 里的文字；公式、表格可能不全。" },
+  "pdfTextSaved": { "message": "已保存 PDF 里的文字" },
+  "pdfTextCopied": { "message": "已复制 PDF 里的文字" }
 }
