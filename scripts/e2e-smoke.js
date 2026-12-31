@@ -288,8 +288,12 @@ async function main() {
   await page.locator('#journal-md-page-button [data-ask="method"]').click();
   await page.locator('#journal-md-page-button .card:not([data-tone="working"])').waitFor({ timeout: 20000 }).catch(() => {});
   const askedTone = await page.locator('#journal-md-page-button .card').getAttribute('data-tone');
+  // 这篇有公式只是图片，AI 读不到：先说清楚，点了「仍然打开」才打开
+  const askedFirst = await sw.evaluate(() => [...globalThis.opened]);
+  await page.locator('#journal-md-page-button .card button', { hasText: 'Open Claude anyway' }).click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
   const askedSites = await sw.evaluate(() => globalThis.opened);
-  check('page button: asking on the page copies the text and opens the chosen site', askedTone === 'good' && askedSites.join() === 'https://claude.ai/new', `${askedTone} ${askedSites} ${await page.locator('#journal-md-page-button .card').textContent()}`);
+  check('page button: asking on the page copies the text, says what an AI cannot read, and opens the chosen site', askedTone === 'warn' && !askedFirst.length && askedSites.join() === 'https://claude.ai/new', `${askedTone} ${askedSites} ${await page.locator('#journal-md-page-button .card').textContent()}`);
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
   await page.bringToFront();

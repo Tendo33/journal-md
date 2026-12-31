@@ -158,11 +158,11 @@ describe('问 AI', () => {
 
     test('勾上：同一篇只算一次，问题换成比较几篇的，合成一份并编号', async () => {
       const ui = await openMany();
-      expect(ui.text('ask')).toContain('连同打开的另外 2 篇一起问');
+      expect(ui.text('ask')).toContain('带上另外 2 个标签页一起问');
       expect(ui.text('ask-with')).toBe(null);
       ui.$('together').click();
       expect(ui.text('ask-with')).toBe(null);
-      expect(ui.$('question').placeholder).toContain('问这 3 篇');
+      expect(ui.$('question').placeholder).toContain('问这 3 个标签页');
       expect(questions()).toEqual(['compare', 'first', 'clash']);
       await ask(ui, 'compare');
       await wait(20);
@@ -179,7 +179,7 @@ describe('问 AI', () => {
       expect(ui.$('question').closest('[hidden]')).toBeTruthy(); // 清单占问题的位置，弹窗不变高
       const [second, third] = ui.$('ask-with').querySelectorAll('input');
       second.click();
-      expect(ui.text('ask')).toContain('连同打开的 1/2 篇一起问');
+      expect(ui.text('ask')).toContain('带上另外 1/2 个标签页一起问');
       await ui.click('ask-pick');
       expect(ui.$('question').closest('[hidden]')).toBe(null);
       await ask(ui, 'first');
@@ -203,7 +203,7 @@ describe('问 AI', () => {
       ui.$('together').click();
       await ask(ui, 'clash');
       await wait(20);
-      expect(ui.text('problem')).toContain('另外几篇都没读到');
+      expect(ui.text('problem')).toContain('另外几个标签页都没读到');
       expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     });
 
