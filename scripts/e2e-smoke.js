@@ -228,6 +228,17 @@ async function main() {
   await lack.click('#look');
   await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
   check('looking for the full text ends in other ways, not in an error', await lack.isVisible('#problem.is-warn') && await lack.isVisible('#way-abstract'), await lack.textContent('#problem'));
+  // 提问时取不到全文：问题留着，只拿摘要也能问出去（不真的打开 AI 网站）
+  await lack.evaluate(() => { window.__opened = []; window.close = () => {}; chrome.tabs.create = async ({ url }) => { window.__opened.push(url); return { id: 99 }; }; });
+  await lack.click('#back');
+  await lack.click('[data-ask="method"]');
+  await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
+  const waitingAsk = await lack.textContent('#problem');
+  check('a question without full text is kept, and the search is named', /还没问出去|has not been asked yet/.test(waitingAsk) && /没找到|found none/.test(waitingAsk) && !(await lack.isVisible('#try-again')), waitingAsk);
+  await lack.click('#save');
+  await lack.waitForFunction(() => window.__opened.length, null, { timeout: 20000 }).catch(() => {});
+  const abstractAsk = await lack.evaluate(() => window.__opened.join());
+  check('asking with the abstract opens the AI site, and only that', /^https:\/\/[^,]+$/.test(abstractAsk) && !/pubmed|doi\.org/.test(abstractAsk), abstractAsk);
   await lack.close();
 
   // options：语言切换即时生效，设置写入 storage
@@ -441,7 +452,7 @@ async function main() {
     await ep.click('#ask-pick');
     const others = ep.locator('#ask-with label');
     const pmcTitle = await sw.evaluate(async (id) => (await chrome.tabs.get(id)).title, tabId);
-    for (let i = 0; i < await others.count(); i += 1) await others.nth(i).locator('input').setChecked((await others.nth(i).getAttribute('title')) === pmcTitle);
+    for (let i = 0; i < await others.count(); i += 1) await others.nth(i).locator('input').setChecked(pmcTitle.startsWith(await others.nth(i).getAttribute('title')));
     await ep.click('#ask-pick');
   }
   await ep.evaluate(() => { window.__copied = ''; });

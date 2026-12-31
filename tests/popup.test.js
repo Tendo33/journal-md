@@ -154,6 +154,37 @@ describe('问 AI', () => {
     expect(ui.saves()).toEqual([]);
   });
 
+  test('取不到全文：问题留着，每条路都把它问完；断了网才能再找一次', async () => {
+    const none = { ok: false, error: 'abstract_only', meta: META, notices: [], looked: 'yes', fullTextUrl: 'https://doi.org/x' };
+    const free = { ...none, openVersions: [{ kind: 'pdf', url: 'https://repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' }] };
+    let ui = await open({ read: ({ allowAbstract }) => (allowAbstract ? { ...read(), markdown: '# 摘要', abstractOnly: true, notices: [{ code: 'abstract_only' }] } : free) });
+    await ask(ui, 'trust');
+    expect(label(ui)).toBe('打开 DeepSeek 和免费全文');
+    expect(ui.text('problem')).toContain('「站得住吗」还没问出去');
+    expect(ui.text('ways')).not.toContain(zh('btnExportAbstract'));
+    await ui.click('save');
+    expect(copied()).toMatch(/^这篇的结论站得住吗[\s\S]*全文在附件里[\s\S]*# 摘要/);
+    expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://repo.example.edu/x.pdf', 'https://chat.deepseek.com/']);
+
+    chrome.tabs.create.mockClear();
+    ui = await open({ read: () => ({ ...none, error: 'no_content', openVersions: free.openVersions }), local: { askSite: 'none' } }); // 连摘要也没有，也不打开网站
+    await ask(ui, 'trust');
+    expect(label(ui)).toBe('打开免费全文');
+    expect(ui.$('way-abstract')).toBeNull();
+    await ui.click('save');
+    expect(copied()).toContain(`# ${META.title}`);
+    expect(chrome.tabs.create.mock.calls.map(([x]) => x.url)).toEqual(['https://repo.example.edu/x.pdf']);
+
+    ui = await open({ read: () => none });
+    await ask(ui, 'trust');
+    expect(ui.text('problem')).toContain(zh('lookedNone'));
+    expect(ui.$('try-again')).toBeNull();
+    ui = await open({ read: () => ({ ...none, looked: 'network' }) });
+    await ask(ui, 'trust');
+    expect(ui.text('problem')).toContain(zh('lookedOffline'));
+    expect(ui.$('try-again')).toBeTruthy();
+  });
+
   describe('连同打开的几篇', () => {
     const TABS = [
       { id: 1, url: 'https://www.nature.com/articles/s41586-021-03819-2', title: 'T', status: 'complete' },
@@ -254,7 +285,8 @@ describe('只有摘要', () => {
     expect(ui.text('problem')).toContain(zh('paywallTitleFree'));
     expect(ui.$('problem').className).toContain('is-warn');
     expect(label(ui)).toBe(zh('stepOpenFree'));
-    for (const id of ['way-key', 'way-pdf-fast', 'way-abstract', 'try-again', 'back']) expect([id, usable(ui, id)]).toEqual([id, true]);
+    for (const id of ['way-key', 'way-pdf-fast', 'way-abstract', 'back']) expect([id, usable(ui, id)]).toEqual([id, true]);
+    expect(usable(ui, 'try-again')).toBe(false); // 找过了：再找也一样
     await ui.click('way-abstract');
     expect(ui.saves().at(-1).allowAbstract).toBe(true);
     expect(ui.$('outcome').className).toContain('is-warn');

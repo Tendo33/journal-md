@@ -61,6 +61,23 @@ export function fixFor(result, pdfUrl = '') {
 /** 认出了文章，但全文取不到：只有摘要，或者连摘要也没有（meta 只在这时带回来）。有下一步可走 */
 export const lacksFullText = (result) => result.error === 'abstract_only' || (result.error === 'no_content' && !!result.meta);
 
+/** 查免费版本或全文时断了网：再找一次可能就有 */
+export const lookupFailed = (result) => result.looked === 'network' || (result.notices || []).some((n) => ['network', 'timeout'].includes(n.reason));
+
+/** 没有免费版本时，说清找过没有 */
+export function lookedText(lang, { looked }) {
+  const key = { yes: 'lookedNone', network: 'lookedOffline', no_doi: 'lackNoWay', off: 'lackOff' }[looked];
+  return key ? t(lang, key) : '';
+}
+
+/** 和问题一起交给 AI 的文件：能直接下载的 PDF 优先，没有就是免费版本的网页 */
+export const fileOf = (l) => (l.kind === 'arxiv' ? l.url.replace('/abs/', '/pdf/') : l.pdfUrl || l.url);
+
+/** 连摘要也没有、全文另附时，和问题一起复制的内容 */
+export function bareNote({ title = '', doi = '' } = {}) {
+  return `# ${title}\n${doi ? `\nhttps://doi.org/${doi}\n` : ''}`;
+}
+
 /** 上面那种情况的标题；别处有免费版本就先说这个 */
 export const noFullTextTitle = (lang, result) => t(lang, (result.openVersions || []).length ? 'paywallTitleFree' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
 

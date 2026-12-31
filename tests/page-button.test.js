@@ -83,7 +83,19 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   await wait(600);
   await page.press(page.button(zh('askAbstract')));
   expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toContain('# 摘要');
-  expect(page.sent.filter((m) => m.site)).toHaveLength(3);
+  expect(page.sent.filter((m) => m.site)).toHaveLength(4); // 自己选了只拿摘要：直接打开，不再说一遍不完整
+
+  // 别处有免费全文：问题照样问出去，全文和 AI 一起打开
+  mockExport.mockResolvedValue({ ok: false, error: 'no_content', notices: [], looked: 'yes', meta: { title: 'A letter', doi: '10.1/x' }, openVersions: [{ kind: 'pdf', url: 'https://repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf' }] });
+  await page.press(page.root.querySelector('.close'));
+  await ask('trust');
+  await wait(600);
+  await page.press(page.button('打开 DeepSeek 和免费全文'));
+  await wait(600); // 重新读一遍页面
+  const text = navigator.clipboard.writeText.mock.calls.at(-1)[0];
+  expect(text).toContain('全文在附件里');
+  expect(text).toContain('# A letter');
+  expect(page.sent.filter((m) => m.site).at(-1)).toMatchObject({ site: 'deepseek', files: ['https://repo.example.edu/x.pdf'] });
 });
 
 test('隐藏：写进设置，能马上恢复；关掉以后快捷键仍然有提示', async () => {

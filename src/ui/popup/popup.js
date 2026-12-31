@@ -9,12 +9,13 @@ import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
+import { remedies } from '../../utils/remedy';
 import { sentence } from '../../utils/ui-dom';
-import { describeResult, errorText, fixFor, lacksFullText, lacksText, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
+import { bareNote, describeResult, errorText, fixFor, lacksFullText, lacksText, lookupFailed, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
-import { articleFacts, emptyText, lackingText, paywallReason, paywallSteps, quickCheck, siblingOf } from './popup-view';
+import { articleFacts, askSteps, emptyText, lackingText, paywallReason, paywallSteps, quickCheck, siblingOf } from './popup-view';
 
 async function sendToTab(tabId, message) {
   try {
@@ -51,13 +52,30 @@ async function main() {
       abstract: () => () => again({ allowAbstract: true }),
       reload: () => () => app.refresh(),
     };
+    const actions = [
+      lookupFailed(result) && { id: 'try-again', label: t(lang, 'lookAgain'), main: true, run: () => again() }, // 找过了没有的，再找也一样
+      { id: 'back', label: t(lang, 'btnBack'), run: () => app.show({ problem: null }) },
+    ].filter(Boolean);
+    const told = { ok: false, code: result.error, tone: 'warn', title: noFullTextTitle(lang, result), actions };
+    if (app.asking) {
+      const { question, site } = app.asking;
+      const steps = askSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, siteId: page.type }).map((step) => {
+        if (step.kind === 'hand') {
+          const [hand] = remedies({ what: step.what, urls: step.files }, { lang, text: '', site, open: (files) => again({ allowAbstract: true, files }) }).actions;
+          return hand && { id: `way-hand-${step.what}`, label: hand.label, desc: step.desc, run: hand.run };
+        }
+        return { id: `way-${step.kind}`, label: step.label, desc: step.desc, href: step.href, run: { abstract: () => again({ allowAbstract: true, files: [] }), key: run.key(), reload: run.reload() }[step.kind] };
+      }).filter(Boolean);
+      const hands = steps.some((step) => step.id.startsWith('way-hand'));
+      const [replace, ...ways] = steps;
+      const waiting = [t(lang, 'askWaiting', { question }), hands && t(lang, 'askHand')].filter(Boolean).join(lang === 'zh' ? '' : ' ');
+      const reason = (result.openVersions || []).some((l) => l.kind !== 'pmc') ? '' : paywallReason(lang, result); // 有免费版本时标题已经说了
+      return { ...told, hint: waiting, notes: [reason], replace, ways };
+    }
     const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider, siteId: page.type }).map((step) => (step.kind === 'open'
       ? { label: step.label, desc: step.desc, href: step.href }
       : { id: `way-${step.kind}`, label: step.label, desc: step.desc, run: run[step.kind](step), more: step.href && { label: t(lang, 'openLinkOpen'), href: step.href } }));
-    return {
-      ok: false, code: result.error, tone: 'warn', title: noFullTextTitle(lang, result), hint: paywallReason(lang, result), replace, ways,
-      actions: [{ id: 'try-again', label: s('retry'), run: () => again() }, { id: 'back', label: t(lang, 'btnBack'), run: () => app.show({ problem: null }) }],
-    };
+    return { ...told, hint: paywallReason(lang, result), replace, ways };
   }
 
   const onlyAbstract = (result) => (result.notices || []).find((n) => n.code === 'abstract_only');
@@ -179,11 +197,12 @@ async function main() {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab, page, other, signal }, { allowAbstract = false }, again) {
+    async read({ tab, page, other, signal }, { allowAbstract = false, files }, again) {
       const result = await askToRead((message) => sendToTab(tab.id, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract: other && allowAbstract ? 'last' : allowAbstract }, signal).catch((e) => {
         if (isCanceled(e)) throw e;
         return { ok: false, error: 'content_unreachable' };
       });
+      if (files?.length && result && lacksFullText(result)) return { ok: true, markdown: bareNote(result.meta), filename: '', notes: [] }; // 全文由用户拖进去
       if (!result || !result.ok) return outcome(result, again);
       if (!other) found(result);
       const { notes } = describeResult(result, lang);

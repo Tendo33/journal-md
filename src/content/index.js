@@ -6,12 +6,13 @@ import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { CANCEL_EXPORT, STOP_READING, canceledError, isCanceled, orStopped, reading, stopReading } from '../utils/cancel';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult, fixFor, freeVersionLabel, lacksFullText, lacksText, noFullTextTitle, somethingMissing } from '../utils/result-text';
+import { bareNote, describeResult, fileOf, fixFor, freeVersionLabel, lacksFullText, lacksText, lookedText, lookupFailed, noFullTextTitle, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
 import { createPageAsk } from '../utils/page-ask';
 import { mountPageButton, pageText } from '../utils/page-ui';
+import { remedies } from '../utils/remedy';
 import { sentence } from '../utils/ui-dom';
 import { detectSite } from '../core/sites/registry';
 import { saveSettings, SETTINGS_KEY } from '../config/settings';
@@ -161,19 +162,23 @@ function tellResult(ui, result, lang, action) {
   tellFailure(ui, result, lang, { again: ({ allowAbstract = false } = {}) => { runExport(action, true, allowAbstract); } });
 }
 
-function tellFailure(ui, result, lang, { again, abstract: abstractLabel = 'pageAbstract' }) {
+function tellFailure(ui, result, lang, { again, asking = null }) {
   const { status, notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
   const { title, hint } = sentence(status);
   const waiting = isSavePending(result.error);
   const nowhere = lacksFullText(result);
   const abstract = result.error === 'abstract_only';
   const free = (result.openVersions || [])[0];
+  // 提问时：问题和摘要一起复制，再把 AI 和免费全文一起打开
+  const [hand] = asking && free && free.kind !== 'pmc' ? remedies({ what: 'fulltext', urls: [fileOf(free)] }, { lang, text: '', site: asking.site, open: (files) => again({ allowAbstract: true, files }) }).actions : [];
   ui.show({
     tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
-    text: nowhere && free ? freeVersionLabel(lang, free) : [!nowhere && hint, ...notes, nowhere && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    text: nowhere && free ? `${freeVersionLabel(lang, free)}${lang === 'zh' ? '。' : '. '}${hand ? t(lang, 'askHand') : ''}` : [!nowhere && hint, ...notes, nowhere && lookedText(lang, result), nowhere && result.looked !== 'yes' && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
     actions: nowhere ? [
-      free && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
-      abstract && { label: t(lang, abstractLabel), run: () => { again({ allowAbstract: true }); } },
+      hand && { label: hand.label, main: true, run: hand.run },
+      free && !hand && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
+      nowhere && !free && lookupFailed(result) && { label: t(lang, 'lookAgain'), main: true, run: () => { again(); } },
+      abstract && { label: t(lang, asking ? 'askAbstract' : 'pageAbstract'), run: () => { again({ allowAbstract: true, ...(asking ? { files: [] } : {}) }); } },
     ].filter(Boolean)
       : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],
   });
@@ -272,18 +277,19 @@ function asker() {
   return createPageAsk({
     kind: () => 'article',
     busy: () => button.busy,
-    async read({ allowAbstract = false, signal }) {
+    async read({ allowAbstract = false, files, signal }) {
       const settings = await loadSettings();
       lang = resolveLanguage(settings.language);
       const result = await convertPage(settings, allowAbstract, false, false, signal);
+      if (files?.length && lacksFullText(result)) return { markdown: bareNote(result.meta) }; // 全文由用户拖进去
       if (!result.ok) throw Object.assign(new Error(), { result });
       const { notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
       return { markdown: result.markdown, ...(lacksText(result) ? { lacking: notes, fix: fixFor(result) } : { notes }) };
     },
     show: (state) => button.show(state),
-    fail(error, again) {
+    fail(error, again, asking) {
       if (!error.result) console.error('[journal-md] ask failed', error);
-      tellFailure(button, error.result || { ok: false, error: 'clipboard_failed' }, lang, { again, abstract: 'askAbstract' });
+      tellFailure(button, error.result || { ok: false, error: 'clipboard_failed' }, lang, { again, asking });
     },
   });
 }

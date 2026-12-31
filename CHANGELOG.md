@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
 
 ### Changed
+- When the full text can’t be read, your question is no longer lost. Every way on finishes it: open the AI site together with the free full text or the PDF, or ask with the abstract. The text says the full text comes as a file.
+- The popup says whether a free version was looked for. “Look again” shows only when the network failed.
 - The preview page no longer strikes through what you left out. Open a left-out part to read it without ticking it, then include it with one click. The line at the top says what is picked and what the whole is, for example “52 of 86 parts · ~31k of ~53k tokens”. In English, the popup now says “View & pick parts” and “Save images”.
 - When a page has only the abstract, or no text at all, the popup says so in a colored block above the export button, before you click anything, and says what will happen. “Look now” searches for a free full text without saving. Once one is found, the block says where it comes from.
 - When no full text can be had, the popup and the card on the page say so, and offer a free version elsewhere directly if there is one. On a publisher's own page you are no longer told to open the publisher's page.

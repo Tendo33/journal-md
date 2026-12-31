@@ -1,7 +1,7 @@
 // popup 的纯展示逻辑（不碰 chrome.*，便于测试）。
 import { t } from '../../config/i18n';
 import { SITES, detectSite } from '../../core/sites/registry';
-import { errorText, describeResult, freeVersionLabel } from '../../utils/result-text';
+import { errorText, describeResult, fileOf, freeVersionLabel, lookedText } from '../../utils/result-text';
 
 /** 只看 URL 和设置就能判断的失败（不用等 content script） */
 export function quickCheck(url, settings) {
@@ -77,8 +77,31 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId 
   return steps;
 }
 
+/**
+ * 提问时取不到全文：每条路都把这个问题接着问完。带 files 的会复制问题、打开 AI，再打开这些；PMC 的网页上能带着全文再问一次
+ * @returns {{ kind: string, label?: string, desc: string, href?: string, files?: string[], what?: string }[]}
+ */
+export function askSteps(lang, result, { pdfUrl = '', siteId = '' } = {}) {
+  const versions = (result.openVersions || []).slice(0, 2);
+  const steps = versions.map((l) => (l.kind === 'pmc'
+    ? { kind: 'open', label: `${t(lang, 'stepOpenFree')} · PubMed Central`, desc: t(lang, 'askInPmc'), href: l.url }
+    : { kind: 'hand', what: 'fulltext', files: [fileOf(l)], desc: freeVersionLabel(lang, l) }));
+  if (pdfUrl) steps.push({ kind: 'hand', what: 'pdf', files: [pdfUrl], desc: t(lang, 'askPdfDesc') });
+  if (result.error !== 'no_content') steps.push({ kind: 'abstract', label: t(lang, 'askAbstract'), desc: t(lang, 'askAbstractDesc') });
+  for (const step of paywallSteps(lang, { ...result, openVersions: [] }, { siteId })) {
+    if (step.kind === 'key') steps.push(step);
+    else if (step.kind === 'reload') steps.push({ ...step, desc: t(lang, 'askAfterReload') });
+    else if (step.kind === 'open') steps.push({ ...step, desc: t(lang, 'askAtPublisher') });
+  }
+  return steps;
+}
+
 /** 标题下面那句「为什么」：Elsevier 接口说过原因就用它的 */
 export function paywallReason(lang, result) {
   const elsevier = (result.notices || []).find((n) => n.code === 'elsevier_fallback' && n.reason !== 'auth');
-  return elsevier ? describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] : t(lang, (result.openVersions || []).some((l) => l.kind === 'pmc') ? 'paywallDescPmc' : (result.openVersions || []).length ? 'paywallDescFree' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
+  if (elsevier) return describeResult({ ok: true, notices: [elsevier] }, lang).notes[0];
+  const free = result.openVersions || [];
+  if (free.length) return t(lang, free.some((l) => l.kind === 'pmc') ? 'paywallDescPmc' : 'paywallDescFree');
+  const why = t(lang, result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
+  return result.looked === 'network' ? lookedText(lang, result) : [lookedText(lang, result), why].filter(Boolean).join(lang === 'zh' ? '' : ' ');
 }

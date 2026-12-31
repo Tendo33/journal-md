@@ -376,9 +376,9 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
 }
 
 /** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
-function noFullText(ir, notices, openVersions = []) {
+function noFullText(ir, notices, openVersions = [], looked = '') {
   const m = ir.meta;
-  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**
@@ -416,7 +416,7 @@ async function elsevierFullText(dom, url, ids, services, notices) {
  * 否则返回链接。PMC 版本的 JATS 必须是同一篇（DOI 一致）；预印本的对应关系来自 bioRxiv 自己，DOI 本来就不同。
  */
 async function openVersion(dom, url, services, notices) {
-  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [], looked: '' };
+  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [], looked: 'no_doi' };
   const res = await callService(services.findOpenVersion, dom.meta.doi);
   const links = Array.isArray(res.links) ? res.links : [];
   const looked = !res.ok && ['network', 'timeout'].includes(res.reason) ? 'network' : 'yes';
@@ -460,12 +460,12 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
   /** 本页没有全文：找别处的免费版本；都取不到时，说好了可以只带摘要的就带摘要 */
   const elsewhere = async () => {
-    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: '' };
+    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: 'off' };
     if (open.ir) return finish(open.ir, settings, notices, now, format);
     // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
     if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
     if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links });
-    return noFullText(dom, notices, open.links);
+    return noFullText(dom, notices, open.links, open.looked);
   };
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);
 
