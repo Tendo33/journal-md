@@ -3,8 +3,8 @@
 // legacy：普通版要用 Chrome 145 前后才有的函数，更早的浏览器里每一份 PDF 都会解析失败
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
-import { breathe, extractPages } from '../pdf/text-extract';
-import { layoutPdfText } from '../pdf/text-layout';
+import { breathe, extractPages } from '@pdf-core/text/extract';
+import { layoutPdfText } from '@pdf-core/text/layout';
 import { renderFrontMatter, formatExported } from '../core/render/frontmatter';
 import { buildFilename } from '../core/filename';
 import { loadSettings } from '../config/settings';

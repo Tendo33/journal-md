@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 // PDF 文字层快速解析的版面算法。输入是构造的文字片段（不用真实 PDF），覆盖单栏、双栏、页眉页脚、标题、断词、图注、参考文献。
-import { segmentsOfPage, orderSegments, layoutPdfText, bodySize } from '@/pdf/text-layout';
-import { extractPages } from '@/pdf/text-extract';
+import { segmentsOfPage, orderSegments, layoutPdfText, bodySize } from '@pdf-core/text/layout';
+import { extractPages } from '@pdf-core/text/extract';
 
 const W = 600;
 const H = 800;

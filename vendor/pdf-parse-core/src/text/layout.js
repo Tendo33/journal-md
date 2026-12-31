@@ -10,7 +10,23 @@ const CAPTION = /^(fig(?:ure)?\.?|table|extended data fig(?:ure)?\.?|supplementa
 const NUMBERED_HEADING = /^((?:\d+\.)*\d+)\.?\s+([A-Z][^.!?]{1,100})$/;
 const KNOWN_HEADING = /^(abstract|introduction|background|results?|discussion|conclusions?|methods?|materials and methods|methods and materials|experimental( section| procedures)?|acknowledge?ments?|funding|author contributions|competing interests|conflicts? of interest|data availability|code availability|supplementary (information|material)|references?|bibliography)$/i;
 
+const AFTER_REFS = /^(appendix|appendices|annex|supplement(ary|al)?|supporting information|附录|补充材料)(?![a-z])/i;
+
 const round = (n) => Math.round(n * 2) / 2;
+
+/** 像一句标题：以大写字母、数字或汉字开头，大半是字母，没有等号。公式行的字号常比正文大，不看这个就会当成标题 */
+export function looksLikeHeading(text) {
+  const t = text.replace(/\s/g, '');
+  const letters = (t.match(/\p{L}/gu) || []).length;
+  return /^[\p{Lu}\d§\u4e00-\u9fff]/u.test(t) && letters >= t.length * 0.6 && !/[=<>∫∑√∂±≤≥≈∈→^{}|]/.test(t) && /[A-Za-z\u00c0-\u024f\u0370-\u04ff]{3}|[\u4e00-\u9fff]{2}/.test(text);
+}
+
+/** 一行的字号：字数最多的那个。行里夹着一个大号的求和、积分号时不算大字 */
+function lineSize(parts) {
+  const by = new Map();
+  for (const p of parts) by.set(round(p.size), (by.get(round(p.size)) || 0) + p.str.replace(/\s/g, '').length);
+  return [...by].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+}
 
 /**
  * 同一页的片段 → 行段：y 相近的放一行；行内两个片段之间空隙超过 2.5 个字宽就拆开。
@@ -57,6 +73,7 @@ export function segmentsOfPage(page) {
       if (p.bold) s.boldChars += n;
     }
     s.text = text.replace(/\s+/g, ' ').trim();
+    s.size = lineSize(s.parts);
     s.bold = s.chars > 0 && s.boldChars / s.chars > 0.6;
     delete s.parts;
   }
@@ -130,10 +147,11 @@ const sameColumn = (a, b, width) => a && b && a.page === b.page && Math.abs(a.x0
 function isHeading(s, body, prev, next, width) {
   const t = s.text;
   if (t.length > HEADING_MAX_CHARS || /[,;]$/.test(t)) return false;
-  if (CAPTION.test(t)) return false;
+  if (CAPTION.test(t) || !looksLikeHeading(t)) return false;
   const bigger = s.size >= body * 1.12;
   const standalone = (!sameColumn(prev, s, width) || prev.y - s.y > s.size * 1.6) && (!sameColumn(next, s, width) || s.y - next.y > s.size * 1.3);
-  if (bigger && t.length <= HEADING_MAX_CHARS && /[A-Za-z一-鿿]/.test(t)) return true;
+  if (bigger) return true;
+  if (REF_HEADING.test(t) && next && /^(\[1\]|1\.)\s/.test(next.text)) return true; // 和正文一样大、紧挨着第一条
   if (KNOWN_HEADING.test(t.replace(/^[\d.\s]+/, '').replace(/[:.]$/, ''))) return s.bold || standalone || s.size >= body * 1.05;
   // 编号标题（「3.2. Identity Mapping」）：粗体、单独成行，或者字号略大于正文（会议论文的小节标题只大一号、字体名看不出粗体）
   if (NUMBERED_HEADING.test(t) && (s.bold || standalone || s.size >= body * 1.05) && t.length <= 90) return true;
@@ -162,6 +180,7 @@ export function layoutPdfText(rawPages) {
     for (const s of p.segs) {
       const inMargin = s.y >= p.height * 0.92 || s.y <= p.height * 0.08;
       if (inMargin && (margin.has(s.text.replace(/\d+/g, '#').toLowerCase()) || /^\d{1,4}$/.test(s.text))) continue;
+      if (s.y <= p.height * 0.12 && s.text === String(s.page + 1)) continue; // 页码印得高一点
       all.push(s);
     }
   }
@@ -186,7 +205,8 @@ export function layoutPdfText(rawPages) {
     const prev = all[i - 1];
     const next = all[i + 1];
     if (isTitleLine(s, i)) continue;
-    if (!inRefs && isHeading(s, body, prev, next, pages[s.page].width)) {
+    const heading = isHeading(s, body, prev, next, pages[s.page].width);
+    if (heading && (!inRefs || s.bold || s.size >= body * 1.12 || AFTER_REFS.test(s.text))) { // 参考文献后面还可能有附录
       // 跨行的大字号标题：和上一行同字号、紧挨着 → 接在一起
       const last = blocks[blocks.length - 1];
       if (!para && last && last.type === 'heading' && prev && Math.abs(prev.size - s.size) < 0.5 && prev.page === s.page && prev.y - s.y < s.size * 1.6 && s.size >= body * 1.12) {
