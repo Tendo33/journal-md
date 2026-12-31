@@ -413,16 +413,17 @@ async function main() {
   await eli.goto(ELIFE_URL);
   await eli.waitForTimeout(800);
   const eliTab = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, ELIFE_URL);
-  const openPopup = async (id, url) => {
+  /** @param {number[]} [others] 只当这几个标签页开着：前面的检查留下了很多 */
+  const openPopup = async (id, url, others = null) => {
     const pp = await ctx.newPage();
     pp.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`popup: ${m.text()}`); });
-    await pp.addInitScript(({ tid, turl }) => {
+    await pp.addInitScript(({ tid, turl, only }) => {
       const orig = chrome.tabs.query.bind(chrome.tabs);
-      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl, index: 0 }] : orig(q));
+      chrome.tabs.query = async (q) => (q && q.active ? [{ id: tid, url: turl, index: 0 }] : (await orig(q)).filter((x) => !only || x.id === tid || only.includes(x.id)));
       // fix2c：使用时不应申请任何权限。万一有调用就记下来（并按「拒绝」返回），检查里要求一次都没有
       window.__permCalls = [];
       chrome.permissions.request = (q) => { window.__permCalls.push(q); return Promise.resolve(false); };
-    }, { tid: id, turl: url });
+    }, { tid: id, turl: url, only: others });
     await pp.setViewportSize({ width: 360, height: 640 });
     await pp.goto(`chrome-extension://${extId}/popup.html`);
     // 不等 #save：刚保存过这一篇时，它的位置上是「已保存」
@@ -636,7 +637,7 @@ async function main() {
   const many = await ctx.newPage();
   await many.goto(PMC_URL);
   await many.waitForTimeout(500);
-  const manyPop = await openPopup(await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u })).at(-1).id, PMC_URL), PMC_URL);
+  const manyPop = await openPopup(await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u })).at(-1).id, PMC_URL), PMC_URL, [await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, PDF_ONLY_URL)]);
   await manyPop.evaluate(() => {
     window.close = () => {};
     window.__opened = [];
@@ -645,12 +646,6 @@ async function main() {
   });
   await manyPop.waitForSelector('#together', { state: 'visible', timeout: 5000 });
   await manyPop.check('#together');
-  if (await manyPop.isVisible('#ask-pick')) {
-    await manyPop.click('#ask-pick');
-    const boxes = manyPop.locator('#ask-with label');
-    for (let i = 0; i < await boxes.count(); i += 1) await boxes.nth(i).locator('input').setChecked((await boxes.nth(i).getAttribute('title')).startsWith('A letter'));
-    await manyPop.click('#ask-pick');
-  }
   await manyPop.click('[data-ask="compare"]');
   await manyPop.waitForSelector('#problem:not([hidden])', { timeout: 30000 }).catch(() => {});
   const manySaid = await manyPop.textContent('#problem');
