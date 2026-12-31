@@ -29,6 +29,9 @@ function hostOf(u) {
   try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
 }
 
+/** 存下来了，但少了公式、表格或图片：结果用提醒的颜色，不能看着和存全了一样 */
+export const somethingMissing = (result) => !!result.failedImages || (result.notices || []).some((n) => n.code === 'formula_missing' || n.code === 'table_missing');
+
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}, { onPage }), notes: [] };
@@ -36,19 +39,21 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (action === 'download' || result.saved) status = t(lang, 'statusSaved', { filename: result.filename });
   else if (action === 'copy' || result.copied) status = t(lang, 'statusCopied', { count: result.markdown.length.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en') });
   const notes = [];
+  const lost = []; // 缺了什么、怎么补，放在最前面
   if (result.failedImages) notes.push(saveText(lang)('imagesFailed', { failed: result.failedImages }));
   for (const n of result.notices || []) {
     if (n.code === 'jats_fallback') {
+      if (result.complete) continue; // 本页的正文、公式、表格都齐了：换了来源，用户什么也没少
       const reason = t(lang, `noticeJats_${n.reason}`);
-      notes.push(result.abstractOnly ? reason : `${reason} ${t(lang, 'noticeFallbackDom')}`);
+      notes.push(result.abstractOnly || somethingMissing(result) ? reason : `${reason} ${t(lang, 'noticeFallbackDom')}`);
     } else if (n.code === 'pubmed_fulltext') {
       notes.push(t(lang, 'noticePubmedFulltext', { pmcid: (result.meta && result.meta.pmcid) || '' }));
     } else if (n.code === 'equation_image') {
       notes.push(t(lang, 'noticeEquationImage'));
     } else if (n.code === 'formula_missing') {
-      notes.push(t(lang, 'noticeFormulaMissing', { count: n.count }));
+      lost.push(t(lang, 'noticeFormulaMissing', { count: n.count }));
     } else if (n.code === 'table_missing') {
-      notes.push(t(lang, 'noticeTableMissing', { count: n.count }));
+      lost.push(t(lang, 'noticeTableMissing', { count: n.count }));
     } else if (n.code === 'elsevier_fulltext') {
       notes.push(t(lang, 'noticeElsevierFulltext'));
     } else if (n.code === 'elsevier_fallback') {
@@ -64,5 +69,5 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
   else if (result.route === 'xml-elsevier') route = t(lang, 'routeUsedElsevier');
   else if (result.route === 'jats-europepmc') route = t(lang, 'routeUsedJats');
   else if (/^jats-/.test(result.route || '')) route = t(lang, 'routeUsedSiteXml');
-  return { status, notes, route };
+  return { status, notes: [...lost, ...notes], route };
 }

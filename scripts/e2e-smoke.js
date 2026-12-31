@@ -27,7 +27,17 @@ const NATURE_TABLE_URL = `${NATURE_URL}?e2e=table`;
 const FORMULA_AND_TABLE = `<p>With <span class="mathjax-tex">\\(\\varvec{\\tau }=1\\)</span>.</p><div class="c-article-table" id="table-1"><figure>
   <figcaption class="c-article-table__figcaption"><b>Table 1 Errors</b></figcaption><a data-test="table-link" href="/articles/s41586-021-03819-2/tables/1">Full size table</a></figure></div>`;
 const TABLE_PAGE = '<main><div class="c-article-table-container"><table><thead><tr><th>Method</th><th>Error</th></tr></thead><tbody><tr><td>PINN</td><td>0.51</td></tr></tbody></table></div></main>';
+// PLOS：页面上的公式只有图片，正文用它自己的 XML（后台去取，页面里会被 CORS 拦）
+const PLOS_URL = 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124';
+const PLOS_XML_URL = 'https://journals.plos.org/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&type=manuscript';
+const PLOS_XML = `<article xmlns:mml="http://www.w3.org/1998/Math/MathML"><front><article-meta><article-id pub-id-type="doi">10.1371/journal.pmed.0020124</article-id><title-group><article-title>Why Most Published Research Findings Are False</article-title></title-group></article-meta></front>
+  <body><sec><title>Modeling</title><p>Let <inline-formula><mml:math><mml:mi>R</mml:mi></mml:math></inline-formula> be the ratio.</p></sec></body></article>`;
+// 网站拦下来的人机验证页：地址还是文章的
+const CHECK_URL = `${NATURE_URL}?e2e=check`;
 const ROUTES = {
+  [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
+  [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
+  [CHECK_URL]: { type: 'text/html', body: '<html><head><title>Just a moment...</title></head><body><h1>Verifying you are human</h1></body></html>' },
   [NATURE_TABLE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => m + FORMULA_AND_TABLE) },
   [`${NATURE_URL}/tables/1`]: { type: 'text/html', body: TABLE_PAGE },
   [PMC_URL]: { type: 'text/html', body: fixture('html/pmc-article.html') },
@@ -279,6 +289,21 @@ async function main() {
   check('Nature export: undrawn formulas and separate table pages are in the note', fr && fr.ok && fr.markdown.includes('With $\\boldsymbol{\\tau }=1$.') && fr.markdown.includes('| PINN | 0.51 |')
     && !fr.notices.some((n) => /missing/.test(n.code)), JSON.stringify(fr && { ok: fr.ok, notices: fr.notices, error: fr.error }));
   await full.close();
+
+  const runOn = async (url, message) => {
+    const p = await ctx.newPage();
+    await p.goto(url);
+    await p.waitForTimeout(500);
+    const id = await sw.evaluate(async (u) => (await chrome.tabs.query({})).find((x) => x.url === u).id, url);
+    const got = await sw.evaluate(([tab, m]) => chrome.tabs.sendMessage(tab, m), [id, message]);
+    await p.close();
+    return got;
+  };
+  const plosSearches = searchHits.length;
+  const plos = await runOn(PLOS_URL, { type: 'JMD_EXPORT', action: 'none' });
+  check('PLOS export: its own XML through the background, Europe PMC not asked', plos && plos.ok && plos.route === 'jats-plos' && plos.markdown.includes('Let $R$ be the ratio.') && searchHits.length === plosSearches, JSON.stringify(plos && { ok: plos.ok, route: plos.route, notices: plos.notices, error: plos.error }));
+  const blocked = await runOn(CHECK_URL, { type: 'JMD_INSPECT' });
+  check('a human check page is named', blocked && !blocked.ok && blocked.error === 'verification', JSON.stringify(blocked));
 
   // eLife：弹窗打开「图片存到本地」后导出 → ZIP（笔记 + images/）
   const eli = await ctx.newPage();

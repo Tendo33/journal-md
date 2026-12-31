@@ -11,6 +11,7 @@ import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
 import { createBlobDownloader, downloadFilename } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
+import { fetchPlosXml } from './plos-xml';
 import { paintBadge } from '../utils/toolbar';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
@@ -139,6 +140,8 @@ export function handleMessage(message, sender) {
   switch (message.type) {
   case MSG.FETCH_JATS:
     return jats.get(message.pmcid);
+  case MSG.FETCH_PLOS_XML:
+    return fetchPlosXml(message.url);
   case MSG.LOOKUP_DOI:
     return doiLookup.get(message.doi);
   case MSG.FIND_OPEN_VERSION:

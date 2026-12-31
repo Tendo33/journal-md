@@ -57,7 +57,7 @@
 | Nature / Scientific Reports | Europe PMC JATS（按 DOI） | 当前页面 |
 | Frontiers | Frontiers 自己的 XML | Europe PMC JATS → 当前页面 |
 | MDPI | Europe PMC JATS（按 DOI） | 当前页面 |
-| PLOS | Europe PMC JATS（按 DOI） | 当前页面 |
+| PLOS | PLOS 自己的 XML | Europe PMC JATS → 当前页面 |
 | eLife | Europe PMC JATS（按 DOI） | 当前页面 |
 | Wiley Online Library（含 `*.onlinelibrary.wiley.com` 学会期刊） | Europe PMC JATS（按 DOI，开放获取时） | 当前页面（有订阅权限时就是全文） |
 | Cell Press（`cell.com`） | Europe PMC JATS（按 DOI，开放获取时） | 当前页面 |
@@ -208,7 +208,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | 笔记文件夹 | 选一次后直接写入 `.md` 和图片 | 未选择 |
 | 图片存到本地 | 存文件夹时一起保存图片，下载时打成 ZIP；复制保留在线链接 | 存文件夹时开启，下载时关闭 |
 | 在文章页显示 Markdown 按钮 | 右下角 M↓ 按钮 | 开启 |
-| 优先使用结构化全文 | 先取 Europe PMC JATS（Frontiers 用自己的 XML），失败或超时用当前页面 | 开启 |
+| 优先使用结构化全文 | 先取 Europe PMC JATS（Frontiers、PLOS 用自己的 XML），失败或超时用当前页面 | 开启 |
 | 只有摘要时查找免费版本 | 按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（只发 DOI） | 开启 |
 | Elsevier API Key | 填了之后，Elsevier 的文章（ScienceDirect、Cell、Lancet 等，DOI 以 `10.1016/` 开头，包括在 PubMed 上打开的）页面只有摘要时从 Elsevier 全文接口取结构化全文；Elsevier 按你的网络判断订阅。在 [Elsevier 开发者网站](https://dev.elsevier.com/apikey/manage) 免费申请，只存本浏览器、只发给 `api.elsevier.com` | 未填 |
 | 界面语言 | 跟随浏览器 / 中文 / English | 跟随浏览器 |
@@ -223,7 +223,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 <summary><strong>已知限制（Known Limitations）</strong></summary>
 
 - Springer Link / Nature 页面上的表格只有表题和「完整表格」链接（表格内容在单独页面）；能从 Europe PMC 取到 JATS 时表格是完整的。
-- PLOS 的 JATS 下载链接会跳转到没有跨域许可的存储域名，所以 PLOS 走 Europe PMC 或页面；MDPI 的 XML 下载有人机验证，同样不用。
+- MDPI 的 XML 下载有人机验证，所以不用，走 Europe PMC 或页面。
 - eLife 页面会把较长的图注折叠成「see more」，只从页面导出时图注可能不完整（走 Europe PMC 时完整）。
 - 用 MinerU 解析时只把 PDF 链接交给它自己下载，需要登录或订阅才能下载的 PDF 通常会失败；PaddleOCR 由浏览器先下载再上传，没有这个问题（单个文件上限 50 MB）。
 - 本地 `pdf.js` 快速解析仅读取 PDF 文字层，公式、表格与图片可能不完整；扫描版 PDF 没有文字层，请使用云端 PDF 解析。

@@ -13,7 +13,7 @@
 //   refs: [Ref], supp: [Supp],
 //   back: { acknowledgements, dataAvailability, funding, competingInterests, other: [Section] },
 //   notices: [string],              // 解析过程中的提示代码，例如 'equation_image'
-//   sourceRoute,                    // SOURCE_ROUTES：jats-europepmc / jats-frontiers / dom-<site>
+//   sourceRoute,                    // SOURCE_ROUTES：jats-europepmc / jats-frontiers / jats-plos / dom-<site>
 // }
 //
 // Section = { title: Inline[]|null, blocks: Block[], children: Section[], type?: string }
@@ -37,6 +37,7 @@
 export const SOURCE_ROUTES = Object.freeze({
   JATS_EUROPEPMC: 'jats-europepmc',
   JATS_FRONTIERS: 'jats-frontiers', // 出版商同站 XML（citation_xml_url）
+  JATS_PLOS: 'jats-plos', // PLOS 文章页「Download XML」给的 JATS
   JATS_PREPRINT: 'jats-preprint', // bioRxiv / medRxiv 预印本 JATS（页面上只有摘要时找到的免费版本）
   XML_ELSEVIER: 'xml-elsevier', // Elsevier 全文接口（ScienceDirect / Cell 等，用户的 API Key）
   DOM_SCIENCEDIRECT: 'dom-sciencedirect',

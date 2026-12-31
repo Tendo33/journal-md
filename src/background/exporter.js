@@ -98,7 +98,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     });
     return {
       ...saved, saved: true,
-      route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, meta: { pmcid: rest.meta && rest.meta.pmcid },
+      route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, complete: rest.complete, meta: { pmcid: rest.meta && rest.meta.pmcid },
       images: images.length, failedImages: rest.failedImages || 0, tokens: estimateMarkdownStats(markdown).estimatedTokens,
     };
   }

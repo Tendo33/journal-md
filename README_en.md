@@ -57,7 +57,7 @@
 | Nature / Scientific Reports | Europe PMC JATS (by DOI) | the page |
 | Frontiers | Frontiers' own XML | Europe PMC JATS → the page |
 | MDPI | Europe PMC JATS (by DOI) | the page |
-| PLOS | Europe PMC JATS (by DOI) | the page |
+| PLOS | PLOS' own XML | Europe PMC JATS → the page |
 | eLife | Europe PMC JATS (by DOI) | the page |
 | Wiley Online Library (including society journals on `*.onlinelibrary.wiley.com`) | Europe PMC JATS (by DOI, when open access) | the page (full text when you have access) |
 | Cell Press (`cell.com`) | Europe PMC JATS (by DOI, when open access) | the page |
@@ -208,7 +208,7 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 | Notes folder | Pick it once; the `.md` and images are written there | Not set |
 | Save images locally | Save images with the note, or in a ZIP when downloading; copies keep online links | On for a folder, off for downloads |
 | Show the Markdown button on article pages | The M↓ button at the bottom right | On |
-| Prefer structured full text | Try Europe PMC JATS first (Frontiers: its own XML); fall back to the page on failure or timeout | On |
+| Prefer structured full text | Try Europe PMC JATS first (Frontiers, PLOS: their own XML); fall back to the page on failure or timeout | On |
 | Look up free versions when abstract only | Query Unpaywall and bioRxiv / medRxiv by DOI (the DOI is the only thing sent) | On |
 | Elsevier API key | With a key, Elsevier articles (ScienceDirect, Cell, The Lancet, DOIs starting `10.1016/`, including when opened on PubMed) that show only an abstract are fetched as structured full text from the Elsevier API; Elsevier judges your subscription by your network. Request one free at the [Elsevier developer portal](https://dev.elsevier.com/apikey/manage). Stored in this browser only and sent only to `api.elsevier.com` | Not set |
 | Language | Follow browser / 中文 / English | Follow browser |
@@ -223,7 +223,7 @@ Changes save automatically. "Restore defaults" resets options only; it keeps you
 <summary><strong>Known Limitations</strong></summary>
 
 - On Springer Link / Nature pages tables show only their caption and a "full table" link (the table lives on a separate page); with Europe PMC JATS the tables are complete.
-- PLOS's JATS download redirects to a storage host without CORS, and MDPI's XML download sits behind a bot check, so those sites use Europe PMC or the page.
+- MDPI's XML download sits behind a bot check, so MDPI uses Europe PMC or the page.
 - eLife folds long figure captions behind "see more"; a page-only export may carry the shortened caption (Europe PMC JATS has the full one).
 - MinerU gets only the PDF link and downloads it itself, so PDFs that need a login or subscription usually fail there; PaddleOCR gets the file downloaded by your browser and does not have this problem (50 MB per file).
 - Local `pdf.js` Quick PDF parse reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.

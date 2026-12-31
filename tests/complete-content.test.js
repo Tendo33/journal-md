@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 // 公式和表格一个都不能悄悄丢：取得到的取回来，取不到的在正文里留标记、在结果里说明。
-import { exportArticle } from '@core/export/pipeline';
+import { exportArticle, inspectPage } from '@core/export/pipeline';
+import { fetchPlosXml } from '@/background/plos-xml';
 import { parseJats } from '@core/parsers/jats';
 import { renderMarkdown } from '@core/render/markdown';
 import { describeResult } from '../src/utils/result-text';
@@ -87,4 +88,67 @@ test('the author summary follows the abstract', () => {
   const md = renderMarkdown(ir);
   expect(md).toContain('## Abstract\n\nMain.\n\n### Author summary\n\nIn plain words.');
   expect(md).not.toContain('Picture.');
+});
+
+describe('PLOS: the publisher’s own XML comes first', () => {
+  const PLOS = 'https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1013681';
+  const XML = 'https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1013681&type=manuscript';
+  const doc = () => page(`<head><meta name="citation_doi" content="10.1371/journal.pcbi.1013681"><meta name="citation_title" content="T"></head><body><a id="downloadXml" href="/ploscompbiol/article/file?id=10.1371/journal.pcbi.1013681&amp;type=manuscript">XML</a>
+    <img src="/ploscompbiol/article/figure/image?size=inline&amp;id=10.1371/journal.pcbi.1013681.g001"><img src="/ploscompbiol/article/figure/image?size=inline&amp;id=10.1371/journal.pcbi.1013681.g002"></body>`);
+  const jats = (doi) => `<article xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><article-id pub-id-type="doi">${doi}</article-id><title-group><article-title>T</article-title></title-group></article-meta></front>
+    <body><sec><title>R</title><p>Let <inline-formula><mml:math><mml:mi>x</mml:mi></mml:math></inline-formula> be.</p><fig id="g2"><label>Fig 2</label><caption><p>Two.</p></caption><graphic xlink:href="info:doi/10.1371/journal.pcbi.1013681.g002"/></fig></sec></body></article>`;
+
+  test('formulas are kept, each figure gets its own image, Europe PMC is not asked', async () => {
+    const lookup = jest.fn(lookupDoi);
+    const fetchSiteXml = jest.fn(async () => ({ ok: true, xml: jats('10.1371/journal.pcbi.1013681') }));
+    const r = await exportArticle({ ...failing, url: PLOS, services: { lookupDoi: lookup, fetchSiteXml }, doc: doc() });
+    expect(fetchSiteXml).toHaveBeenCalledWith(XML);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ ok: true, route: 'jats-plos', notices: [] });
+    expect(r.markdown).toContain('Let $x$ be.');
+    expect(r.markdown).toContain('id=10.1371/journal.pcbi.1013681.g002)');
+  });
+
+  test('another article’s XML, or none, falls back to Europe PMC', async () => {
+    for (const got of [{ ok: true, xml: jats('10.1371/journal.pcbi.9') }, { ok: false, reason: 'timeout' }]) {
+      const r = await exportArticle({ url: PLOS, fetchJats: async () => ({ ok: true, xml: jats('10.1371/journal.pcbi.1013681') }), services: { lookupDoi: async () => ({ ok: true, pmcid: 'PMC1' }), fetchSiteXml: async () => got }, doc: doc() });
+      expect(r.route).toBe('jats-europepmc');
+    }
+  });
+
+  test('the background only fetches PLOS article XML, and only accepts it from PLOS or its storage', async () => {
+    const reply = (url, body = '<article>x</article>', status = 200) => jest.fn(async () => ({ ok: status < 400, status, url, text: async () => body }));
+    const store = 'https://corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com/x';
+    const good = reply(store);
+    await expect(fetchPlosXml(`${XML}&evil=1`, { fetchImpl: good })).resolves.toEqual({ ok: true, xml: '<article>x</article>' });
+    expect(good.mock.calls[0]).toEqual([XML, expect.objectContaining({ credentials: 'omit' })]);
+    for (const bad of ['https://evil.example/ploscompbiol/article/file?id=10.1371/a', 'https://journals.plos.org/x/article/file?id=10.9999/a', 'https://journals.plos.org/search?id=10.1371/a', '']) {
+      const never = reply(store);
+      await expect(fetchPlosXml(bad, { fetchImpl: never })).resolves.toEqual({ ok: false, reason: 'invalid_id' });
+      expect(never).not.toHaveBeenCalled();
+    }
+    await expect(fetchPlosXml(XML, { fetchImpl: reply('https://evil.example/x') })).resolves.toMatchObject({ ok: false });
+    await expect(fetchPlosXml(XML, { fetchImpl: reply(store, '<html>') })).resolves.toEqual({ ok: false, reason: 'not_available' });
+    await expect(fetchPlosXml(XML, { fetchImpl: async () => { throw new TypeError('x'); } })).resolves.toEqual({ ok: false, reason: 'network' });
+  });
+});
+
+describe('what the user is told', () => {
+  test('nothing about Europe PMC when the page had everything; the reason stays when something is missing', async () => {
+    const whole = await exportArticle({ ...failing, url: NATURE, services: { lookupDoi }, doc: nature('<p>All here.</p>') });
+    expect(whole.notices).toEqual([{ code: 'jats_fallback', reason: 'http' }]);
+    expect(describeResult(whole, 'zh', 'download').notes).toEqual([]);
+    const lost = await exportArticle({ ...failing, url: ELIFE, services: { lookupDoi }, doc: elife(DRAWN) });
+    expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 返回了错误。$/);
+  });
+
+  test('a human check is named, in the popup and on export; an article about one is not', async () => {
+    const check = () => page('<head><title>Just a moment...</title></head><body><h1>Verifying you are human</h1></body>');
+    expect(inspectPage(check(), NATURE)).toMatchObject({ ok: false, error: 'verification' });
+    const r = await exportArticle({ ...failing, url: NATURE, services: { lookupDoi }, doc: check() });
+    expect(r).toMatchObject({ ok: false, error: 'verification' });
+    expect(describeResult(r, 'zh').status).toContain('完成验证');
+    const real = nature('<p>Text.</p>'); real.title = 'Human verification in online surveys';
+    expect(inspectPage(real, NATURE).ok).toBe(true);
+  });
 });

@@ -5,6 +5,7 @@ export const MSG = Object.freeze({
   EXPORT: 'JMD_EXPORT', // popup / background → content：导出；action: none | download | copy
   COLLECT_IMAGES: 'JMD_COLLECT_IMAGES', // 预览页 → content：下载挑中部分里的图片，不重新取文章
   FETCH_JATS: 'JMD_FETCH_JATS', // content → background：取 Europe PMC fullTextXML
+  FETCH_PLOS_XML: 'JMD_FETCH_PLOS_XML', // content → background：PLOS 文章的 XML（会跳到它的存储桶，页面里取不到）
   LOOKUP_DOI: 'JMD_LOOKUP_DOI', // content → background：出版商页面按 DOI 查 Europe PMC 的 PMCID（只在导出时）
   FIND_OPEN_VERSION: 'JMD_FIND_OPEN_VERSION', // content → background：本页只有摘要，按 DOI 找合法的免费全文（Unpaywall、bioRxiv / medRxiv）
   FETCH_ELSEVIER: 'JMD_FETCH_ELSEVIER', // content → background：Elsevier 全文接口（Key 只在后台读取、只发给 api.elsevier.com）

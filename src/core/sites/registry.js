@@ -106,6 +106,9 @@ export const SITES = [
     status: SITE_STATUS.SUPPORTED,
     publisher: true,
     openAccessHosts: ['journals.plos.org'],
+    siteXml: true,
+    xmlRoute: 'jats-plos',
+    xmlLink: 'a#downloadXml', // PLOS 不写 citation_xml_url，只有「Download XML」链接
     hosts: ['journals.plos.org'],
     article: (u) => {
       if (!/^\/[a-z]+\/article\/?$/.test(u.pathname)) return null;

@@ -2,7 +2,7 @@
 //   PMC / Europe PMC 页：有 PMCID 且开启「优先结构化来源」→ Europe PMC fullTextXML；失败或超时 → 当前页 DOM
 //   PubMed 页：DOM 取题录和摘要；有 PMCID → Europe PMC 全文；否则「仅摘要」
 //   出版商页（Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife），开启「优先结构化来源」时：
-//     同站 XML（目前只有 Frontiers 的 citation_xml_url）→ 按 DOI 查 Europe PMC，开放获取就取 fullTextXML → 当前页 DOM
+//     出版商自己的 XML（Frontiers 的 citation_xml_url、PLOS 的 Download XML）→ 按 DOI 查 Europe PMC，开放获取就取 fullTextXML → 当前页 DOM
 // 只剩摘要、是 Elsevier 的文章（10.1016/ 或 ScienceDirect 的 PII）、用户填了 Elsevier API Key 时：先取 Elsevier 全文接口（正式版，按机构网络判断权限）
 // 只剩摘要、开启了「查找免费版本」时：按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（后台），取 PMC 或预印本的 JATS（见 core/oa/open-version.js）
 // 最后只剩摘要时默认不导出（返回 ERR.ABSTRACT_ONLY，带全文 / PDF 链接），用户在弹窗里选「仍导出摘要」才传 allowAbstract
@@ -37,6 +37,14 @@ function fail(error, extra = {}) {
   return { ok: false, error, ...extra };
 }
 
+const VERIFY_TITLE = /^(just a moment|attention required|verify(ing)? (that )?you are (a )?human|are you a (robot|human)|human verification|security (check|verification)|client challenge|请稍候|安全验证)/i;
+
+/** 网站拦下来的人机验证页（Cloudflare 等）：地址还是文章的，内容不是。只在取不到正文时才看 */
+export function isVerificationPage(doc) {
+  return VERIFY_TITLE.test((doc.title || '').trim())
+    || !!doc.querySelector('#challenge-form, #challenge-error-text, #cf-challenge-running, #px-captcha, script[src*="/cdn-cgi/challenge-platform/"][src*="/orchestrate/"]');
+}
+
 /** 页面状态检查（不联网）：popup 显示平台、ID、可用通道 */
 export function inspectPage(doc, url, rawSettings) {
   const settings = normalizeExportSettings(rawSettings);
@@ -54,6 +62,7 @@ export function inspectPage(doc, url, rawSettings) {
   const ir = DOM_ADAPTERS[det.site.id](doc, url, det.ids);
   const m = ir.meta;
   const domFull = det.site.id !== 'pubmed' && hasBody(ir);
+  if (!hasContent(ir) && isVerificationPage(doc)) return { ...base, ok: false, error: ERR.VERIFICATION };
   return {
     ...base,
     ok: !!m.title,
@@ -78,7 +87,7 @@ export function inspectPage(doc, url, rawSettings) {
     routes: {
       // jats：有 PMCID 才可能；是否真的可用（OA）要由后台探测
       jats: det.site.publisher
-        ? settings.preferJats && !!(m.doi || (det.site.siteXml && siteXmlUrl(doc, url)))
+        ? settings.preferJats && !!(m.doi || (det.site.siteXml && siteXmlUrl(doc, url, det.site.xmlLink)))
         : !!m.pmcid && (det.site.id === 'pubmed' || settings.preferJats),
       dom: domFull,
       abstract: (ir.abstract || []).length > 0,
@@ -141,6 +150,7 @@ function finish(ir, settings, notices, now, format = 'md') {
     filename: buildFilename(ir.meta, settings.filenameTemplate),
     route: ir.sourceRoute,
     abstractOnly: !!ir.meta.abstractOnly,
+    complete: pageIsComplete(ir),
     notices,
     meta: {
       title: ir.meta.title,
@@ -179,10 +189,11 @@ export function staleDom(urlIds = {}, pageMeta = {}) {
   return ['pmcid', 'pmid'].some((k) => urlIds[k] && pageMeta[k] && !same(urlIds[k], pageMeta[k]));
 }
 
-/** 页面声明的同站 XML（citation_xml_url）；跨站的不用 */
-export function siteXmlUrl(doc, url) {
+/** 页面声明的同站 XML（citation_xml_url，或 xmlLink 指的下载链接）；跨站的不用 */
+export function siteXmlUrl(doc, url, xmlLink = '') {
   const meta = doc.querySelector('meta[name="citation_xml_url"]');
-  const href = meta && meta.getAttribute('content');
+  const link = xmlLink ? doc.querySelector(xmlLink) : null;
+  const href = (meta && meta.getAttribute('content')) || (link && link.getAttribute('href'));
   if (!href) return '';
   try {
     const x = new URL(href, url);
@@ -194,7 +205,7 @@ export function siteXmlUrl(doc, url) {
 }
 
 /**
- * 出版商 XML 里的图片是相对文件名（fpsyg-04-00863-g001.tif）：到当前页面上找同名的图片 / 文件链接，找不到就不给地址
+ * 出版商 XML 里的图片是相对文件名（fpsyg-04-00863-g001.tif）或 DOI（info:doi/10.1371/journal.pcbi.1.g001，末尾不是扩展名）：到当前页面上找同名的图片 / 文件链接，找不到就不给地址
  */
 export function domAssetResolver(doc, url) {
   const urls = [];
@@ -206,7 +217,8 @@ export function domAssetResolver(doc, url) {
   }
   const links = Array.from(doc.querySelectorAll('a[href]')).map((a) => { try { return new URL(a.getAttribute('href'), url).href; } catch (_) { return ''; } }).filter(Boolean);
   return (href, kind) => {
-    const base = String(href || '').split(/[?#]/)[0].split('/').pop().replace(/\.[a-z0-9]{2,5}$/i, '').toLowerCase();
+    const name = String(href || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
+    const base = /^info:doi\//i.test(href) ? name : name.replace(/\.[a-z0-9]{2,5}$/, '');
     if (!base || base.length < 4) return '';
     const pool = kind === 'image' ? urls : links;
     return pool.find((u) => u.toLowerCase().includes(base)) || '';
@@ -319,10 +331,10 @@ async function tryJats(pmcid, url, fetchJats, notices, verify) {
 /**
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date }} args
  */
-/** 出版商页面：同站 XML → Europe PMC（按 DOI）→ 返回 JATS 的 IR，失败返回 null（原因记进 notices） */
+/** 出版商页面：出版商自己的 XML → Europe PMC（按 DOI）→ 返回 JATS 的 IR，失败返回 null（原因记进 notices） */
 async function publisherJats({ det, dom, doc, url, fetchJats, services, notices }) {
   const sameDoi = (jatsMeta) => !dom.meta.doi || !jatsMeta.doi || same(jatsMeta.doi, dom.meta.doi);
-  const xmlUrl = det.site.siteXml ? siteXmlUrl(doc, url) : '';
+  const xmlUrl = det.site.siteXml ? siteXmlUrl(doc, url, det.site.xmlLink) : '';
   if (xmlUrl && services.fetchSiteXml) {
     const res = await callService(services.fetchSiteXml, xmlUrl);
     if (res.ok) {
@@ -424,6 +436,7 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   const dom = page.ir;
   doc = page.doc;
   // 单页应用换了文章、DOM 还没更新时，URL 里的 ID 和页面上的对不上：不导出旧文章（审查 N-D）
+  if (!hasContent(dom) && isVerificationPage(doc)) return fail(ERR.VERIFICATION);
   if (staleDom(det.ids, dom.meta)) return fail(ERR.PAGE_CHANGED);
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);

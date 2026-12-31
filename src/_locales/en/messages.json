@@ -152,6 +152,9 @@
   "err_no_content": {
     "message": "No article content was found on this page. If it is a sign-in or preview page, check your access and reload."
   },
+  "err_verification": {
+    "message": "The site is checking that you are human, so the article has not loaded yet. Complete the check on the page, then try again once you see the article."
+  },
   "err_abstract_only": {
     "message": "This page only shows the abstract, so no file was created. Usually you don't have access to this article: reload it on your campus network or institutional VPN and try again."
   },

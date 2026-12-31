@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- PLOS articles use PLOS's own XML first, and Europe PMC only when that fails. Formulas and tables no longer depend on Europe PMC being up.
+- A note saved without some of its formulas or tables is shown in the warning color, and says how many are missing.
+- When everything was found on the page, the result no longer mentions that Europe PMC failed.
+
+### Fixed
+- Formulas that MathJax had not drawn yet (Springer, Nature) or had already drawn (eLife), and tables kept on their own pages (Springer, Nature), are no longer left out when the text comes from the page.
+- A human verification page is named as one, instead of “No article content was found”.
+
 ## [1.8.1] - 2026-12-30
 
 ### Fixed

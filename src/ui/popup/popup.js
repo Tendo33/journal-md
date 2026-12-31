@@ -9,7 +9,7 @@ import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { sentence } from '../../utils/ui-dom';
-import { describeResult, errorText } from '../../utils/result-text';
+import { describeResult, errorText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
@@ -70,7 +70,7 @@ async function main() {
     const text = describeResult(result, lang);
     const cut = onlyAbstract(result);
     return {
-      ok: true, filename: result.filename, downloadId: result.downloadId, tone: result.failedImages || cut ? 'warn' : 'good', notes: [...text.notes, text.route],
+      ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route],
       actions: fullTextLink(result),
     };
   }

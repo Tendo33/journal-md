@@ -5,7 +5,7 @@ import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult } from '../utils/result-text';
+import { describeResult, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -59,6 +59,7 @@ async function fetchPageHtml(url, allowed = (path) => path === location.pathname
 }
 
 async function fetchSiteXml(url) {
+  if (location.hostname === 'journals.plos.org') return chrome.runtime.sendMessage({ type: MSG.FETCH_PLOS_XML, url });
   let target;
   try { target = new URL(url, location.href); } catch (_) { return { ok: false, reason: 'invalid_id' }; }
   if (target.origin !== location.origin) return { ok: false, reason: 'invalid_id' };
@@ -132,7 +133,8 @@ function tellResult(ui, result, lang, action) {
   const { status, notes } = describeResult(result, lang, action, { onPage: true });
   if (result.ok) {
     const saved = result.filename && action === ACTIONS.DOWNLOAD;
-    ui.show({ tone: 'good', title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' ') });
+    const lost = somethingMissing(result);
+    ui.show({ tone: lost ? 'warn' : 'good', stay: lost, title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' ') });
     return;
   }
   const { title, hint } = sentence(status);

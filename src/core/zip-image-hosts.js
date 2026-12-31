@@ -11,7 +11,7 @@ export const SPRINGER_IMAGE_ORIGIN = 'https://media.springernature.com/*';
 export const OUP_IMAGE_ORIGIN = 'https://oup.silverchair-cdn.com/*';
 export const ZIP_IMAGE_ORIGINS = [PLOS_IMAGE_ORIGIN, SPRINGER_IMAGE_ORIGIN, OUP_IMAGE_ORIGIN];
 
-const R2_HOST = 'corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com';
+export const R2_HOST = 'corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com';
 
 /** 一个图片地址落在哪个图片 CDN 的主机权限下（match pattern）；不在这些 CDN 上时返回 '' */
 export function originNeededFor(url) {
