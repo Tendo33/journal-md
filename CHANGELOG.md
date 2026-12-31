@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
 
 ### Changed
+- When a page has only the abstract, or no text at all, the popup says so in a colored block above the export button, before you click anything, and says what will happen. “Look now” searches for a free full text without saving. Once one is found, the block says where it comes from.
+- When no full text can be had, the popup and the card on the page say so, and offer a free version elsewhere directly if there is one. On a publisher's own page you are no longer told to open the publisher's page.
 - Asking about several open tabs is said plainly: “Include 2 other tabs”, with a link that shows which ones before you tick anything. When there is only one, its title is shown.
 - The popup is rearranged. Each question for an AI has its own line that says what you will get, and all of them fit without scrolling. Export options sit under the export button, and links you rarely need moved to the end.
 - While something runs, it is shown on the button or question you clicked, and the popup says whether you may close it.
@@ -21,6 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Articles without an abstract, such as letters and comments: free versions are now looked up on publisher pages too, and a PubMed page is no longer called “only the abstract” or saved as an empty note.
 - Asking an AI no longer says “Copied, but incomplete” when the full text merely came from another source, for example on a PubMed page. The preview page no longer shows that as a warning either.
 - Formulas and tables that are only images are now named, with how many tables, because an AI cannot read them. Tables were not mentioned at all before.
 - eLife: extra figures such as “Figure 2—figure supplement 1” are no longer left out, whether the text comes from the page or from Europe PMC, and long captions the page cuts short are saved in full. If one cannot be fetched, the result says so. The “Request a detailed protocol” link is no longer saved as text.

@@ -10,6 +10,7 @@ import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
 import { isSavePending, wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
 import { jobResult } from '../utils/job-result';
+import { lacksFullText } from '../utils/result-text';
 import { titleFromFilename } from '../utils/recent-exports';
 import { base64FromBytes, bytesFromBase64 } from '../utils/base64';
 
@@ -111,8 +112,8 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     const { url, title = '' } = request;
     const job = await jobs.run(url, { action: 'export', title }, (update) => run(request, (progress) => update({ progress })));
     const result = jobResult(job);
-    // 只有摘要是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完。都不算导出失败
-    if (result.ok || (result.error !== 'abstract_only' && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
+    // 没有全文是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完。都不算导出失败
+    if (result.ok || (!lacksFullText(result) && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
     return result;
   }
 

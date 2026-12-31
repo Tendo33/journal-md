@@ -35,6 +35,12 @@ export const somethingMissing = (result) => !!result.failedImages || (result.not
 /** 复制出去的文字里少了东西：上面那些、只有摘要，或者公式、表格只是图片（笔记里看得到，粘给 AI 就读不到）。换了来源不算 */
 export const lacksText = (result) => somethingMissing(result) || !!result.abstractOnly || (result.notices || []).some((n) => ['equation_image', 'table_image'].includes(n.code));
 
+/** 认出了文章，但全文取不到：只有摘要，或者连摘要也没有（meta 只在这时带回来）。有下一步可走 */
+export const lacksFullText = (result) => result.error === 'abstract_only' || (result.error === 'no_content' && !!result.meta);
+
+/** 上面那种情况的标题；别处有免费版本就先说这个 */
+export const noFullTextTitle = (lang, result) => t(lang, (result.openVersions || []).length ? 'paywallTitleFree' : result.error === 'no_content' ? 'paywallTitleNone' : 'paywallTitle');
+
 /** @returns {{status:string, notes:string[], route?:string}} */
 export function describeResult(result, lang, action, { onPage = false } = {}) {
   if (!result || !result.ok) return { status: errorText(lang, result && result.error, result || {}, { onPage }), notes: [] };

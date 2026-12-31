@@ -429,10 +429,10 @@
     "message": "返回"
   },
   "paywallTitle": {
-    "message": "这里只有摘要，还没有保存"
+    "message": "没取到全文，本页只有摘要"
   },
   "paywallDesc": {
-    "message": "多半是没有访问权限。可以试试下面的办法，或连上校园网 / 机构 VPN 后刷新页面重试。"
+    "message": "多半是没有访问权限。"
   },
   "stepOpenArxiv": {
     "message": "打开 arXiv 版本"
@@ -476,5 +476,22 @@
   "pageAbstract": { "message": "只保存摘要" },
   "askAbstract": { "message": "只拿摘要去问" },
   "optPdfNote_paddleocr": { "message": "PaddleOCR（百度飞桨星河社区）会收到 PDF 文件和你的 Key：PDF 先由你的浏览器下载（订阅文章也能用），下载不成功时改发 PDF 链接。结果文字和图片来自 *.bj.bcebos.com。有每日免费额度。" },
-  "optPdfNote_mineru": { "message": "MinerU（OpenDataLab）会收到 PDF 链接和你的 Key，由它自己下载 PDF，结果 ZIP 来自 cdn-mineru.openxlab.org.cn。" }
+  "optPdfNote_mineru": { "message": "MinerU（OpenDataLab）会收到 PDF 链接和你的 Key，由它自己下载 PDF，结果 ZIP 来自 cdn-mineru.openxlab.org.cn。" },
+  "paywallTitleNone": { "message": "没取到全文，本页没有正文" },
+  "paywallDescNone": { "message": "可能没有访问权限，也可能这篇只有 PDF。" },
+  "stepReload": { "message": "刷新这个页面" },
+  "stepReloadDesc": { "message": "先连上校园网或机构 VPN" },
+  "lackAbstract": { "message": "本页只有摘要，没有正文" },
+  "lackNothing": { "message": "本页没有正文" },
+  "lackLook": { "message": "保存或提问时，会先去找免费全文。" },
+  "lackPmc": { "message": "保存或提问时会改用 PubMed Central 上的全文。" },
+  "lackNoWay": { "message": "这篇没有 DOI，没法自动找全文。" },
+  "lackOff": { "message": "找免费全文的功能关着，可以在设置里打开。" },
+  "lackFind": { "message": "先找找看" },
+  "lackFinding": { "message": "正在找全文…" },
+  "lackWays": { "message": "看看别的办法" },
+  "lackFound": { "message": "找到全文了，保存和提问都会用它" },
+  "cardOpenFree": { "message": "打开免费版本" },
+  "paywallTitleFree": { "message": "本页没有全文，别处有免费版本" },
+  "paywallDescFree": { "message": "没法直接转换，可以先打开看看。" }
 }

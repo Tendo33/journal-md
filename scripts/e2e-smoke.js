@@ -213,6 +213,18 @@ async function main() {
   const prAbs = await sw.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'JMD_EXPORT', action: 'none', allowAbstract: true }), pubTab);
   check('PubMed abstract-only export still saves when asked', prAbs && prAbs.ok && prAbs.abstractOnly && prAbs.markdown.includes('Abstract only / 仅摘要'), JSON.stringify(prAbs && { ok: prAbs.ok, abstractOnly: prAbs.abstractOnly, error: prAbs.error }));
 
+  // 弹窗在点之前就说本页只有摘要；「先找找看」没找到时给别的办法
+  const lack = await ctx.newPage();
+  await lack.addInitScript(({ id, url }) => { chrome.tabs.query = async () => [{ id, url, title: 'x', status: 'complete' }]; }, { id: pubTab, url: PUBMED_URL });
+  await lack.goto(`chrome-extension://${extId}/popup.html`);
+  await lack.waitForSelector('#notice.is-warn #look');
+  check('popup says up front that the page has no full text', await lack.isVisible('#notice') && await lack.isVisible('#save'), await lack.textContent('#note'));
+  check('the notice leaves the questions in view', await lack.evaluate(() => { const box = document.querySelector('#ask .field, .ask .field').getBoundingClientRect(); return box.bottom <= document.querySelector('.foot').getBoundingClientRect().top; }));
+  await lack.click('#look');
+  await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
+  check('looking for the full text ends in other ways, not in an error', await lack.isVisible('#problem.is-warn') && await lack.isVisible('#way-abstract'), await lack.textContent('#problem'));
+  await lack.close();
+
   // options：语言切换即时生效，设置写入 storage
   const opt = await ctx.newPage();
   opt.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`options: ${m.text()}`); });

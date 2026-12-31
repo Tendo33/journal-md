@@ -85,6 +85,34 @@ describe('PubMed page (PRD §1.3)', () => {
   });
 });
 
+describe('连摘要也没有的文章（来信、评论）', () => {
+  const free = { kind: 'repository', url: 'https://repo.example.edu/x', version: 'acceptedVersion' };
+  const letter = (name, ...selectors) => { const doc = html(name); doc.querySelectorAll(selectors.join()).forEach((x) => x.remove()); return doc; };
+  const pubmed = () => letter('pubmed-abstract-only.html', '#abstract', '.abstract');
+
+  test('PubMed：不说「只有摘要」，也不拿空的摘要充数', async () => {
+    const url = 'https://pubmed.ncbi.nlm.nih.gov/31768545/';
+    expect(inspectPage(pubmed(), url).routes).toMatchObject({ dom: false, abstract: false, open: true });
+    for (const allowAbstract of [false, true]) {
+      const r = await exportArticle({ doc: pubmed(), url, fetchJats: ok, services: { findOpenVersion: async () => ({ ok: true, links: [free] }) }, allowAbstract, now: NOW });
+      expect(r).toMatchObject({ ok: false, error: 'no_content', openVersions: [free], meta: { doi: '10.1093/jas/skz370' } });
+    }
+  });
+
+  test('出版商页面：一样去找免费版本，找到全文就用', async () => {
+    const url = 'https://link.springer.com/article/10.1186/s13059-014-0550-8';
+    const doc = () => { const d = html('springer-deseq2.html'); d.querySelectorAll('[data-article-body], .c-article-body, section[data-title], meta[name="description"], meta[name="dc.description"]').forEach((x) => x.remove()); return d; };
+    const look = jest.fn(async () => ({ ok: true, links: [free] }));
+    const r = await exportArticle({ doc: doc(), url, fetchJats: ok, services: { findOpenVersion: look }, now: NOW });
+    expect(look).toHaveBeenCalledWith('10.1186/s13059-014-0550-8');
+    expect(r).toMatchObject({ ok: false, error: 'no_content', openVersions: [free] });
+    const got = await exportArticle({ doc: doc(), url, fetchJats: ok, services: { findOpenVersion: async () => ({ ok: true, links: [], xml: JATS.replaceAll('10.1186/s12711-025-00001-2', '10.1186/s13059-014-0550-8'), route: 'jats-europepmc', source: { kind: 'pmc' } }) }, now: NOW });
+    expect(got).toMatchObject({ ok: true, abstractOnly: false });
+    expect((await exportArticle({ doc: doc(), url, fetchJats: ok, services: { findOpenVersion: look }, settings: { findOpenVersions: false }, now: NOW })).openVersions).toEqual([]);
+    expect(look).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Europe PMC page', () => {
   test('timeout falls back to the rendered DOM', async () => {
     const r = await exportArticle({ doc: html('europepmc-article.html'), url: 'https://europepmc.org/article/PMC/PMC7000002', fetchJats: timeout, now: NOW });

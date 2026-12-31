@@ -5,7 +5,7 @@ import { loadSettings } from '../config/settings';
 import { resolveLanguage, t } from '../config/i18n';
 import { MSG, ACTIONS } from '../utils/messages';
 import { writeClipboard } from '../utils/clipboard';
-import { describeResult, lacksText, somethingMissing } from '../utils/result-text';
+import { describeResult, freeVersionLabel, lacksFullText, lacksText, noFullTextTitle, somethingMissing } from '../utils/result-text';
 import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
@@ -151,10 +151,16 @@ function tellFailure(ui, result, lang, { again, abstract: abstractLabel = 'pageA
   const { status, notes } = describeResult(result, lang, ACTIONS.NONE, { onPage: true });
   const { title, hint } = sentence(status);
   const waiting = isSavePending(result.error);
+  const nowhere = lacksFullText(result);
   const abstract = result.error === 'abstract_only';
+  const free = (result.openVersions || [])[0];
   ui.show({
-    tone: waiting ? 'info' : abstract ? 'warn' : 'bad', title, text: [hint, ...notes, abstract && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
-    actions: abstract ? [{ label: t(lang, abstractLabel), run: () => { again({ allowAbstract: true }); } }]
+    tone: waiting ? 'info' : nowhere ? 'warn' : 'bad', title: nowhere ? noFullTextTitle(lang, result) : title,
+    text: nowhere && free ? freeVersionLabel(lang, free) : [!nowhere && hint, ...notes, nowhere && t(lang, 'abstractOnlyToastHint')].filter(Boolean).join(' '), stay: true,
+    actions: nowhere ? [
+      free && { label: t(lang, free.kind === 'arxiv' ? 'stepOpenArxiv' : 'cardOpenFree'), main: true, run: () => { window.open(free.url, '_blank', 'noopener'); } },
+      abstract && { label: t(lang, abstractLabel), run: () => { again({ allowAbstract: true }); } },
+    ].filter(Boolean)
       : waiting ? [] : [{ label: pageText(lang).retry, run: () => { again(); } }],
   });
 }

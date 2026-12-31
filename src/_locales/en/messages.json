@@ -429,10 +429,10 @@
     "message": "Back"
   },
   "paywallTitle": {
-    "message": "Only the abstract is here. Nothing saved yet"
+    "message": "No full text found. Only the abstract is here"
   },
   "paywallDesc": {
-    "message": "Try one of these, or reload the page on your campus network or VPN."
+    "message": "You probably don’t have access."
   },
   "stepOpenArxiv": {
     "message": "Open the arXiv version"
@@ -476,5 +476,22 @@
   "pageAbstract": { "message": "Save the abstract" },
   "askAbstract": { "message": "Ask with the abstract" },
   "optPdfNote_paddleocr": { "message": "PaddleOCR (Baidu AI Studio) receives the PDF file and your key: your browser downloads the PDF first (so subscription articles work), and sends the link instead if that fails. Text and images come back from *.bj.bcebos.com. Free daily quota." },
-  "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." }
+  "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." },
+  "paywallTitleNone": { "message": "No full text found on this page or elsewhere" },
+  "paywallDescNone": { "message": "You may not have access, or the article may exist only as a PDF." },
+  "stepReload": { "message": "Reload this page" },
+  "stepReloadDesc": { "message": "First connect to your campus network or VPN" },
+  "lackAbstract": { "message": "This page has only the abstract" },
+  "lackNothing": { "message": "This page has no article text" },
+  "lackLook": { "message": "Saving or asking looks for a free copy first." },
+  "lackPmc": { "message": "Saving or asking uses the full text in PubMed Central." },
+  "lackNoWay": { "message": "Without a DOI, the full text can’t be looked up." },
+  "lackOff": { "message": "Looking for free full text is off. You can turn it on in Settings." },
+  "lackFind": { "message": "Look now" },
+  "lackFinding": { "message": "Looking for the full text…" },
+  "lackWays": { "message": "See other ways" },
+  "lackFound": { "message": "Full text found. Saving and asking will use it" },
+  "cardOpenFree": { "message": "Open the free version" },
+  "paywallTitleFree": { "message": "A free version exists elsewhere" },
+  "paywallDescFree": { "message": "It can’t be converted from here, but you can open it." }
 }

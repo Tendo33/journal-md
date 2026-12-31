@@ -67,6 +67,10 @@ test('只有摘要：下一步要用的链接原样带回，不保存、不记�
   expect(await make().exportPage({ tabId: 1, url: URL_ })).toEqual(blocked);
   expect(deps.downloadMarkdown).not.toHaveBeenCalled();
   expect(deps.recordRecent).not.toHaveBeenCalled();
+  const nothing = { ...blocked, error: 'no_content' };
+  deps.sendToTab.mockResolvedValueOnce(nothing);
+  expect(await make().exportPage({ tabId: 1, url: URL_ })).toEqual(nothing);
+  expect(deps.recordRecent).not.toHaveBeenCalled();
 });
 
 test('知识库和下载失败都不算保存成功', async () => {

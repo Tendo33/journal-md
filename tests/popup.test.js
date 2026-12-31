@@ -232,7 +232,7 @@ describe('只有摘要', () => {
   test('最可行的一条当主按钮，其余列在下面；点「只存摘要」就存摘要', async () => {
     const ui = await open({ save: ({ allowAbstract }) => (allowAbstract ? { ok: true, filename: 'abs.md', abstractOnly: true, notices: [{ code: 'abstract_only' }] } : abstract) });
     await ui.click('save');
-    expect(ui.text('problem')).toContain(zh('paywallTitle'));
+    expect(ui.text('problem')).toContain(zh('paywallTitleFree'));
     expect(ui.$('problem').className).toContain('is-warn');
     expect(label(ui)).toBe(zh('stepOpenFree'));
     for (const id of ['way-key', 'way-pdf-fast', 'way-abstract', 'try-again', 'back']) expect([id, usable(ui, id)]).toEqual([id, true]);
@@ -249,6 +249,41 @@ describe('只有摘要', () => {
     await ui.click('save');
     await ui.click('save');
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://repo.example.edu/x' });
+  });
+});
+
+describe('本页没有全文，点之前就说清楚', () => {
+  const lacking = { ...INFO, siteId: 'pubmed', routes: { dom: false, jats: false, open: true, abstract: true } };
+  test('有全文的页面不显示', async () => {
+    expect((await open()).text('notice')).toBeFalsy();
+  });
+  test('提醒写在主按钮上面，打开弹窗不联网；「先找找看」找到了就变成好消息，不保存、不碰剪贴板', async () => {
+    const ui = await open({ info: lacking, read: () => ({ ok: true, markdown: '# 正文', filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc' }] }) });
+    expect(ui.text('notice')).toContain(zh('lackAbstract'));
+    expect(ui.$('notice').className).toContain('is-warn');
+    expect(ui.text('facts')).not.toContain('摘要');
+    expect(ui.asked.some((m) => m.type === MSG.EXPORT)).toBe(false);
+    ui.$('look').focus();
+    await ui.click('look');
+    expect(ui.$('notice').className).toContain('is-good');
+    expect(ui.text('notice')).toContain('PubMed Central');
+    expect(document.activeElement).toBe(ui.$('save'));
+    expect(ui.saves()).toEqual([]);
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    expect(label(ui)).toBe('导出 Markdown');
+  });
+  test('没找到：直接给别的办法，返回后提醒还在；直接保存成功也不再说「只有摘要」', async () => {
+    const none = { ok: false, error: 'no_content', meta: META, fullTextUrl: 'https://doi.org/x', notices: [], openVersions: [] };
+    const ui = await open({ info: { ...lacking, routes: { open: true } }, read: () => none });
+    expect(ui.text('notice')).toContain(zh('lackNothing'));
+    await ui.click('look');
+    expect(ui.text('problem')).toContain(zh('paywallTitleNone'));
+    expect(label(ui)).toBe(zh('btnPdfFast'));
+    expect(usable(ui, 'way-abstract')).toBe(false);
+    await ui.click('back');
+    expect(ui.$('notice').className).toContain('is-warn');
+    await ui.click('save');
+    expect(ui.$('notice').className).toContain('is-good');
   });
 });
 

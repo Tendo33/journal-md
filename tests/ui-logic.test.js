@@ -1,4 +1,4 @@
-import { articleFacts, quickCheck, emptyText, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
+import { articleFacts, lackingText, quickCheck, emptyText, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
 import { describeResult, errorText } from '@/utils/result-text';
 import { t, resolveLanguage, MESSAGES } from '@config/i18n';
 import { normalizeSettings, saveSettings, loadSettings, DEFAULT_SETTINGS } from '@config/settings';
@@ -63,7 +63,17 @@ describe('popup view logic', () => {
   test('facts: where the full text comes from; open access is only "tried first" (no request when the popup opens)', () => {
     const facts = (routes) => articleFacts('zh', { ids: { doi: '10.1/x', pmid: '4' }, routes });
     expect(facts({ dom: true, jats: true })).toEqual([[{ code: '10.1/x' }], ['PMID 4'], [t('zh', 'routeHere'), t('zh', 'routeJatsDeferred')]]);
-    expect(facts({ abstract: true }).at(-1)).toEqual([t('zh', 'routeAbstractHere')]);
+    expect(facts({ abstract: true })).toEqual([[{ code: '10.1/x' }], ['PMID 4']]);
+  });
+  test.each([
+    ['只有摘要，能去找', { doi: '10.1/x' }, { abstract: true, open: true }, 'lackAbstract', 'lackLook', 'lackFind'],
+    ['连摘要也没有', { doi: '10.1/x' }, { jats: true }, 'lackNothing', 'lackLook', 'lackFind'],
+    ['PubMed Central 上有', { pmcid: 'PMC1' }, { abstract: true, jats: true }, 'lackAbstract', 'lackPmc', 'lackFind'],
+    ['没有 DOI', { pmid: '4' }, {}, 'lackNothing', 'lackNoWay', 'lackWays'],
+    ['找免费全文关着', { doi: '10.1/x' }, { abstract: true }, 'lackAbstract', 'lackOff', 'lackWays'],
+  ])('本页没有全文时点之前就说：%s', (_name, ids, routes, title, text, action) => {
+    expect(lackingText('zh', { ids, routes })).toMatchObject({ title: t('zh', title), text: t('zh', text), action: t('zh', action) });
+    expect(lackingText('zh', { ids, routes: { ...routes, dom: true } })).toBeNull();
   });
 });
 
@@ -106,5 +116,11 @@ describe('paywall: next steps, most workable first', () => {
     expect(kinds(el('not_entitled'))).toEqual(['abstract']);
     expect(paywallReason('zh', el('not_entitled'))).toBe(t('zh', 'noticeElsevier_not_entitled'));
     expect(kinds({ meta: { doi: '10.1038/x' } })).toEqual(['abstract']);
+  });
+  test('已经在出版商页面上：不叫人再去打开它，改成刷新；连摘要也没有时不给「只导出摘要」', () => {
+    const r = { error: 'no_content', meta: { doi: '10.1038/x' }, fullTextUrl: 'https://doi.org/x' };
+    expect(kinds(r, { siteId: 'nature', pdfUrl: 'https://a/b.pdf' })).toEqual(['pdf-fast', 'reload']);
+    expect(kinds(r, { siteId: 'pubmed' })).toEqual(['open']);
+    expect(paywallReason('zh', r)).toBe(t('zh', 'paywallDescNone'));
   });
 });

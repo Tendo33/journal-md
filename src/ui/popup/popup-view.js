@@ -1,6 +1,6 @@
 // popup 的纯展示逻辑（不碰 chrome.*，便于测试）。
 import { t } from '../../config/i18n';
-import { detectSite } from '../../core/sites/registry';
+import { SITES, detectSite } from '../../core/sites/registry';
 import { errorText, describeResult, freeVersionLabel } from '../../utils/result-text';
 
 /** 只看 URL 和设置就能判断的失败（不用等 content script） */
@@ -26,24 +26,36 @@ export function emptyText(lang, check) {
   return errorText(lang, check.error, check);
 }
 
-/** 文章的编号，和全文从哪来。打开弹窗时不联网，所以开放获取全文只写「先试」 */
+/** 文章的编号，和全文从哪来。本页没有全文时不写在这里，另有一块提醒（见 lackingText） */
 export function articleFacts(lang, { ids, routes }) {
-  const here = routes.dom ? 'routeHere' : routes.abstract ? 'routeAbstractHere' : 'routeNothingHere';
   return [
     [ids.doi && { code: ids.doi }],
     [ids.pmcid, ids.pmid && `PMID ${ids.pmid}`],
-    [t(lang, here), routes.jats && t(lang, 'routeJatsDeferred')],
+    routes.dom ? [t(lang, 'routeHere'), routes.jats && t(lang, 'routeJatsDeferred')] : [],
   ].map((line) => line.filter(Boolean)).filter((line) => line.length);
+}
+
+/** 本页没有全文：点保存或提问之前就说清楚，再说接下来会发生什么。打开弹窗时不联网，所以只说会去找 */
+export function lackingText(lang, { ids, routes }) {
+  if (routes.dom) return null;
+  const next = routes.jats && ids.pmcid ? 'lackPmc' : routes.jats || routes.open ? 'lackLook' : ids.doi ? 'lackOff' : 'lackNoWay';
+  return {
+    title: t(lang, routes.abstract ? 'lackAbstract' : 'lackNothing'),
+    text: t(lang, next),
+    action: t(lang, routes.jats || routes.open ? 'lackFind' : 'lackWays'),
+    known: next === 'lackPmc',
+  };
 }
 
 /**
  * 只有摘要时能走的几条路，按可行程度排序，第一条当主按钮。
- * 免费版本不需要权限排最前；填 Key 和解析 PDF 要有机构权限；「导出摘要」永远在最后兜底。
+ * 免费版本不需要权限排最前；填 Key 和解析 PDF 要有机构权限；「导出摘要」在最后兜底，连摘要也没有时不给。
+ * 已经在出版商页面上时不再叫人去打开它，改成连上机构网络后刷新。
  * @param {object} result pipeline 的 abstract_only 结果
- * @param {{ pdfUrl?: string, provider?: string }} page 本页 PDF 地址；provider 只在填好 Key 时传
+ * @param {{ pdfUrl?: string, provider?: string, siteId?: string }} page 本页 PDF 地址；provider 只在填好 Key 时传
  * @returns {{ kind: string, label: string, desc: string, href?: string, pdfUrl?: string }[]}
  */
-export function paywallSteps(lang, result, { pdfUrl = '', provider = '' } = {}) {
+export function paywallSteps(lang, result, { pdfUrl = '', provider = '', siteId = '' } = {}) {
   const steps = [];
   for (const l of (result.openVersions || []).slice(0, 3)) {
     if (l.kind === 'arxiv') steps.push({ kind: 'open', label: t(lang, 'stepOpenArxiv'), desc: t(lang, 'stepOpenArxivDesc'), href: l.url });
@@ -57,13 +69,14 @@ export function paywallSteps(lang, result, { pdfUrl = '', provider = '' } = {}) 
     steps.push({ kind: 'key', label: t(lang, 'stepFillKey'), desc: t(lang, 'stepFillKeyDesc') });
   }
   if (pdfUrl) steps.push({ kind: 'pdf-fast', label: t(lang, 'btnPdfFast'), desc: t(lang, 'stepPdfFastDesc') });
-  if (result.fullTextUrl) steps.push({ kind: 'open', label: t(lang, 'stepOpenPublisher'), desc: t(lang, 'stepOpenPublisherDesc'), href: result.fullTextUrl });
-  steps.push({ kind: 'abstract', label: t(lang, 'btnExportAbstract'), desc: '' });
+  if ((SITES.find((x) => x.id === siteId) || {}).publisher) steps.push({ kind: 'reload', label: t(lang, 'stepReload'), desc: t(lang, 'stepReloadDesc') });
+  else if (result.fullTextUrl) steps.push({ kind: 'open', label: t(lang, 'stepOpenPublisher'), desc: t(lang, 'stepOpenPublisherDesc'), href: result.fullTextUrl });
+  if (result.error !== 'no_content') steps.push({ kind: 'abstract', label: t(lang, 'btnExportAbstract'), desc: '' });
   return steps;
 }
 
 /** 标题下面那句「为什么」：Elsevier 接口说过原因就用它的 */
 export function paywallReason(lang, result) {
   const elsevier = (result.notices || []).find((n) => n.code === 'elsevier_fallback' && n.reason !== 'auth');
-  return elsevier ? describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] : t(lang, 'paywallDesc');
+  return elsevier ? describeResult({ ok: true, notices: [elsevier] }, lang).notes[0] : t(lang, (result.openVersions || []).length ? 'paywallDescFree' : result.error === 'no_content' ? 'paywallDescNone' : 'paywallDesc');
 }

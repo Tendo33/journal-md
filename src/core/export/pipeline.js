@@ -91,6 +91,8 @@ export function inspectPage(doc, url, rawSettings) {
         ? settings.preferJats && !!(m.doi || (det.site.siteXml && siteXmlUrl(doc, url, det.site.xmlLink)))
         : !!m.pmcid && (det.site.id === 'pubmed' || settings.preferJats),
       dom: domFull,
+      // 别处的免费版本：按 DOI 查，保存或提问时才联网
+      open: settings.findOpenVersions && !!m.doi,
       abstract: (ir.abstract || []).length > 0,
     },
   };
@@ -373,10 +375,10 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
   return tryJats(look.pmcid, url, fetchJats, notices, (jatsMeta) => !!jatsMeta.doi && same(jatsMeta.doi, dom.meta.doi));
 }
 
-/** 只有摘要、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接） */
-function abstractOnlyFailure(ir, notices, openVersions = []) {
+/** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
+function noFullText(ir, notices, openVersions = []) {
   const m = ir.meta;
-  return fail(ERR.ABSTRACT_ONLY, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**
@@ -471,12 +473,12 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       }
     }
     if (!dom.meta.title) return fail(ERR.NO_CONTENT);
-    if (allowAbstract) return finish(dom, settings, notices, now, format);
+    if (allowAbstract && dom.abstract.length) return finish(dom, settings, notices, now, format);
     const els = await elsevierFullText(dom, url, det.ids, services, notices);
     if (els) return finish(els, settings, notices, now, format);
     const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
     if (open.ir) return finish(open.ir, settings, notices, now, format);
-    return abstractOnlyFailure(dom, notices, open.links);
+    return noFullText(dom, notices, open.links);
   }
 
   if (det.site.publisher && settings.preferJats) {
@@ -498,15 +500,14 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   }
   if (!dom.meta.title) return fail(ERR.NO_CONTENT);
   if (!hasBody(dom)) {
-    if (!(dom.abstract || []).length) return fail(ERR.NO_CONTENT);
     dom.meta.abstractOnly = true;
     dom.meta.fullTextUrl = dom.meta.doi ? `https://doi.org/${dom.meta.doi}` : '';
-    if (!allowAbstract) {
+    if (!allowAbstract || !(dom.abstract || []).length) {
       const els = await elsevierFullText(dom, url, det.ids, services, notices);
       if (els) return finish(els, settings, notices, now, format);
       const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
       if (open.ir) return finish(open.ir, settings, notices, now, format);
-      return abstractOnlyFailure(dom, notices, open.links);
+      return noFullText(dom, notices, open.links);
     }
   }
   await fillTables(dom, url, det.site.id, services);

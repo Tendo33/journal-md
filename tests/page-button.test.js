@@ -111,6 +111,18 @@ test('只有摘要：提醒语气，给「只存摘要」；其他失败能重�
   expect(page.sent).toHaveLength(2);
 });
 
+test('没有全文但别处有免费版本：卡片直接给链接', async () => {
+  const openVersions = [{ kind: 'repository', url: 'https://repo.example.edu/x', version: 'acceptedVersion' }];
+  const went = jest.spyOn(window, 'open').mockReturnValue(null);
+  const page = await open({ save: { ok: false, error: 'no_content', notices: [], meta: { doi: '10.1/x' }, openVersions } });
+  await page.press(page.root.querySelector('.ball'));
+  expect(page.tone()).toBe('warn');
+  expect(page.card().textContent).toContain(zh('paywallTitleFree'));
+  expect(page.button(zh('pageAbstract'))).toBeUndefined();
+  await page.press(page.button(zh('cardOpenFree')));
+  expect(went).toHaveBeenCalledWith('https://repo.example.edu/x', '_blank', 'noopener');
+});
+
 test('设置里换语言，页面上的按钮跟着换；关掉的站点不放按钮', async () => {
   const page = await open();
   expect(page.root.querySelector('.ball').getAttribute('aria-label')).toBe('保存 Markdown');

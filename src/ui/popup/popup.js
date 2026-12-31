@@ -9,11 +9,11 @@ import { jobResult } from '../../utils/job-result';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { startPopup } from '../../utils/popup-app';
 import { sentence } from '../../utils/ui-dom';
-import { describeResult, errorText, lacksText, somethingMissing } from '../../utils/result-text';
+import { describeResult, errorText, lacksFullText, lacksText, noFullTextTitle, openVersionText, somethingMissing } from '../../utils/result-text';
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
-import { articleFacts, emptyText, paywallReason, paywallSteps, quickCheck, siblingOf } from './popup-view';
+import { articleFacts, emptyText, lackingText, paywallReason, paywallSteps, quickCheck, siblingOf } from './popup-view';
 
 async function sendToTab(tabId, message) {
   try {
@@ -41,19 +41,20 @@ async function main() {
     return { label, short: label, say: t(lang, 'popupTablesSay'), value: total ? done / total : null };
   }
 
-  /** 只有摘要：第一条路当主按钮，其余的列在下面 */
+  /** 取不到全文：第一条路当主按钮，其余的列在下面 */
   function paywall(result, { page, openPage }, again) {
     const run = {
       parse: (step) => () => { app.show({ problem: null }); pdf.start({ url: step.pdfUrl }, page.meta, provider); },
       key: () => () => openPage('options.html#elsevierKey'),
       'pdf-fast': () => parseFast,
       abstract: () => () => again({ allowAbstract: true }),
+      reload: () => () => app.refresh(),
     };
-    const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider }).map((step) => (step.kind === 'open'
+    const [replace, ...ways] = paywallSteps(lang, result, { pdfUrl: page.pdf && page.pdf.url, provider, siteId: page.type }).map((step) => (step.kind === 'open'
       ? { label: step.label, desc: step.desc, href: step.href }
       : { id: `way-${step.kind}`, label: step.label, desc: step.desc, run: run[step.kind](step), more: step.href && { label: t(lang, 'openLinkOpen'), href: step.href } }));
     return {
-      ok: false, code: 'abstract_only', tone: 'warn', title: t(lang, 'paywallTitle'), hint: paywallReason(lang, result), replace, ways,
+      ok: false, code: result.error, tone: 'warn', title: noFullTextTitle(lang, result), hint: paywallReason(lang, result), replace, ways,
       actions: [{ id: 'try-again', label: s('retry'), run: () => again() }, { id: 'back', label: t(lang, 'btnBack'), run: () => app.show({ problem: null }) }],
     };
   }
@@ -64,14 +65,36 @@ async function main() {
     return cut && cut.fullTextUrl ? [{ label: t(lang, 'noticeFullTextLink'), href: cut.fullTextUrl }] : [];
   };
 
+  /** 本页没有全文，但从别处取到了：提醒换成好消息，不再说「本页只有摘要」 */
+  function found(result) {
+    const { page } = app;
+    if (!page?.notice || page.notice.tone === 'good' || onlyAbstract(result)) return;
+    const from = (result.notices || []).find((n) => n.code === 'open_version');
+    app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: from ? openVersionText(lang, from) : describeResult(result, lang).route } };
+  }
+
+  function notice(info) {
+    const lack = lackingText(lang, info);
+    return lack && { tone: lack.known ? 'info' : 'warn', title: lack.title, text: lack.text, actions: [{ id: 'look', label: lack.action, run: lookForText }] };
+  }
+
+  /** 先找全文，不保存也不复制；找到的留在后台缓存里，接着保存或提问不用再等 */
+  const lookForText = () => app.run(async () => {
+    const result = await sendToTab(app.tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE }).catch(() => ({ ok: false, error: 'content_unreachable' }));
+    if (!result || !result.ok) return outcome(result, (more) => (more ? app.main(more) : lookForText()));
+    found(result);
+    return { quiet: true };
+  }, { label: t(lang, 'lackFinding'), route: 'look', again: lookForText });
+
   function outcome(result, again) {
     if (!result) return { ok: false, code: 'interrupted' };
     if (!result.ok) {
       const { error, folder } = result;
-      if (error === 'abstract_only') return paywall(result, app, again);
+      if (lacksFullText(result)) return paywall(result, app, again);
       if (saveErrorText(lang, error)) return { ok: false, code: error, folder };
       return { ok: false, code: error || 'unknown', ...sentence(errorText(lang, error, result)), refresh: error === 'content_unreachable' };
     }
+    found(result);
     const text = describeResult(result, lang);
     const cut = onlyAbstract(result);
     return {
@@ -143,15 +166,16 @@ async function main() {
       const pdfSettings = await loadPdfSettings();
       provider = pdfReady(pdfSettings) ? pdfSettings.provider : '';
       pdf.open().catch(() => {});
-      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
+      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
     },
     async save(target, { allowAbstract = false }, { tab, page }, again) {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
       return outcome(result, again);
     },
-    async read({ tab }, { allowAbstract = false }, again) {
+    async read({ tab, other }, { allowAbstract = false }, again) {
       const result = await sendToTab(tab.id, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract }).catch(() => ({ ok: false, error: 'content_unreachable' }));
       if (!result || !result.ok) return outcome(result, again);
+      if (!other) found(result);
       const { notes } = describeResult(result, lang);
       return { ok: true, markdown: result.markdown, filename: result.filename, tone: lacksText(result) ? 'warn' : 'info', notes, actions: fullTextLink(result) };
     },
