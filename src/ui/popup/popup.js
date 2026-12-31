@@ -201,7 +201,7 @@ async function main() {
     const error = signal.aborted ? 'canceled' : (r && r.error) || 'pdf_parse';
     if (saveErrorText(lang, error)) return { ok: false, code: error, folder: r.folder };
     return { ok: false, code: error, ...sentence(pdfStatusText(lang, { state: 'fast_failed', error })) };
-  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', again: () => parseFast(url), stop: true, counted: true });
+  }, { label: t(lang, 'pdfFastWorking'), route: 'pdf-fast', stays: true, again: () => parseFast(url), stop: true, counted: true });
 
   async function copyBibtex(button) {
     const done = await writeClipboard(renderBibtex(app.page.meta), document);

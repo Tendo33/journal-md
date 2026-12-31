@@ -124,9 +124,9 @@ describe('问 AI', () => {
       Object.defineProperty(main, 'scrollHeight', { configurable: true, get: () => need.px - (document.querySelector('.ask.is-tight') ? 60 : 0) - (document.querySelector('.rest').hidden ? 40 : 0) - (has('is-lean') ? 40 : 0) - (has('is-slim') ? 30 : 0) - (has('is-cut') ? 40 : 0) });
     };
     const redraw = async () => { document.querySelector('#copy').click(); await wait(40); };
-    const steps = () => ['is-low', 'is-lean', 'is-slim', 'is-cut'].filter((x) => document.querySelector('.pop').classList.contains(x)).join();
+    const steps = () => ['is-low', 'is-slim', 'is-lean', 'is-cut'].filter((x) => document.querySelector('.pop').classList.contains(x)).join();
 
-    test.each([[500, false, ''], [560, true, ''], [600, true, 'is-low'], [640, true, 'is-low,is-lean'], [670, true, 'is-low,is-lean,is-slim'], [900, true, 'is-low,is-lean,is-slim,is-cut']])('要 %ipx', async (px, tight, want) => {
+    test.each([[500, false, ''], [560, true, ''], [600, true, 'is-low'], [620, true, 'is-low,is-slim'], [670, true, 'is-low,is-slim,is-lean'], [900, true, 'is-low,is-slim,is-lean,is-cut']])('要 %ipx', async (px, tight, want) => {
       const ui = await open();
       crowd({ px });
       await redraw();

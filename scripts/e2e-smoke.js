@@ -220,7 +220,7 @@ async function main() {
   check('MF3: no stale "Converting…" line after export', !/Converting|正在转换/.test(status), status);
   check('M-1: export sends exactly one Europe PMC request', jatsHits.length === 1, jatsHits.join(', '));
   const rowAfter = await popup.locator('#outcome').boundingBox();
-  check('the result appears where the button was', Math.abs(rowBefore.y - rowAfter.y) <= 1, JSON.stringify([rowBefore, rowAfter]));
+  check('the result appears where the button was', rowAfter.y <= rowBefore.y + 1 && rowAfter.y + rowAfter.height >= rowBefore.y + rowBefore.height, JSON.stringify([rowBefore, rowAfter])); // 装不下时上面会让位，结果仍盖住刚点的地方
   const dl = await sw.evaluate(() => new Promise((r) => setTimeout(() => chrome.downloads.search({}).then(r), 1000)));
   // Playwright 接管下载时会把文件改名成 GUID，所以检查内容而不是文件名
   const done = dl.filter((d) => d.state === 'complete');
@@ -274,7 +274,14 @@ async function main() {
   // 提问时取不到全文：问题留着，只拿摘要也能问出去（不真的打开 AI 网站）
   await lack.evaluate(() => { window.__opened = []; window.close = () => {}; chrome.tabs.create = async ({ url }) => { window.__opened.push(url); return { id: 99 }; }; });
   await lack.click('#back');
-  await lack.click('[data-ask="method"]');
+  // 进行中：不能点的都一样暗，并说明关掉弹窗会怎样
+  const during = await lack.evaluate(async () => {
+    document.querySelector('[data-ask="method"]').click();
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    const dim = (e) => { let all = 1; for (let x = e; x; x = x.parentElement) all *= Number(getComputedStyle(x).opacity); return all.toFixed(2); };
+    return { said: document.querySelector('.ask-hint').textContent, dims: [...new Set(['#save', '#copy', '#preview', '[data-ask="trust"]', '#settings'].map((x) => dim(document.querySelector(x))))].join(), cancel: dim(document.querySelector('#ask-cancel')) };
+  });
+  check('while asking: what closing does is said, and all that waits is equally dim', /关掉弹窗会停下|Closing this stops it/.test(during.said) && during.dims === '0.45' && during.cancel === '1.00', JSON.stringify(during));
   await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
   const waitingAsk = await lack.textContent('#problem');
   check('a question without full text is kept, and the search is named', /还没问出去|has not been asked yet/.test(waitingAsk) && /没找到|found none/.test(waitingAsk) && !(await lack.isVisible('#try-again')), waitingAsk);
