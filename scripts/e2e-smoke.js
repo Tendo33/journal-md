@@ -374,7 +374,7 @@ async function main() {
   await pv.waitForTimeout(300);
   // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选
   const pvAll = await pv.locator('nav li input').count();
-  const method = pv.locator('.asks button').nth(1);
+  const method = pv.locator('[data-ask]').nth(1);
   await method.click();
   const pvAsked = await pv.locator('nav li input:checked').count();
   check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
