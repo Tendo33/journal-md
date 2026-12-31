@@ -24,6 +24,12 @@ const BY_TITLE = [
   [/^acknowledge?ments?/i, 'acknowledgements'],
 ];
 
+/** 单独讲代码、软件在哪拿的一节，和讲数据的分开 */
+export const isCodeSection = (title) => /\b(?:codes?|software|scripts?)\b/i.test(String(title || '')) && classifyBackSection(title) === 'dataAvailability';
+
+/** 整节归类。讲代码的不归：并进「Data availability」标题就没了。这种节留在原处，用自己的标题 */
+export const classifySection = (title, secType) => (isCodeSection(title) ? null : classifyBackSection(title, secType));
+
 /** @returns {'dataAvailability'|'funding'|'competingInterests'|'acknowledgements'|null} */
 export function classifyBackSection(title, secType) {
   const type = String(secType || '').trim().toLowerCase();

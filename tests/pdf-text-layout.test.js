@@ -144,7 +144,9 @@ describe('extractPages (pdf.js wrapper)', () => {
     const stop = new AbortController();
     const got = [];
     const reading = extractPages(pages(50, got), { signal: stop.signal });
-    setTimeout(() => stop.abort(), 0);
+    const { port1, port2 } = new MessageChannel(); // 和插件的消息一样排队，不受机器快慢影响
+    port1.onmessage = () => { port1.close(); stop.abort(); };
+    port2.postMessage(0);
     await expect(reading).rejects.toMatchObject({ code: 'canceled' });
     expect(got.length).toBeLessThan(50);
   });

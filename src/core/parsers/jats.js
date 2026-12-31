@@ -3,7 +3,7 @@ import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToP
 import { mathmlToLatex } from '../math/mathml-to-latex.js';
 import { stripTexDocument } from '../math/clean-latex.js';
 import { normalizeDoi } from '../ids.js';
-import { classifyBackSection } from './back-matter.js';
+import { classifySection } from './back-matter.js';
 import { pmcAssetUrl } from '../assets.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 import { completeDanglingSentence } from './dangling.js';
@@ -494,7 +494,7 @@ class JatsParser {
     for (const k of kids(body)) {
       if (ln(k) === 'sec') {
         const s = this.section(k);
-        const key = classifyBackSection(inlinesToPlain(s.title || []), s.type);
+        const key = classifySection(inlinesToPlain(s.title || []), s.type);
         if (key) this.ir.back[key].push(...s.blocks, ...s.children.flatMap((x) => flattenSectionIr(x)));
         else {
           const pruned = pruneSection(this.ir, s);

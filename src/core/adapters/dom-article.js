@@ -2,7 +2,7 @@
 // 每个站点只提供选择器配置（PRD §2.2「选择器配置 + 少量代码」）。
 import { createArticle, inlinesToPlain, trimInlines } from '../article-ir';
 import { HtmlConverter, refIdsFromElement, citationMeta } from '../parsers/html-blocks';
-import { classifyBackSection } from '../parsers/back-matter';
+import { classifySection } from '../parsers/back-matter';
 import { completeDanglingSections } from '../parsers/dangling';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids';
 import { normalizeLicense } from '../license';
@@ -313,7 +313,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
     const children = [];
     for (const c of sec.children || []) {
       const t = plainTitle(c);
-      const k = c.title ? classifyBackSection(t, '') : null;
+      const k = c.title ? classifySection(t, '') : null;
       if (k) ir.back[k].push(...c.blocks, ...flatten(c.children));
       // 正文小节也可能叫 Metrics（如 Nature 的 Methods > Metrics），只有顶层的才是访问量
       else if (DROP_SECTION.test(t) && !/^metrics$/i.test(t)) continue;
@@ -328,7 +328,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
   };
   for (const s of sections) {
     const title = plainTitle(s);
-    const key = s.title ? classifyBackSection(title, '') : null;
+    const key = s.title ? classifySection(title, '') : null;
     if (key) {
       ir.back[key].push(...s.blocks, ...flatten(s.children));
     } else if (NOTES_SECTION.test(title)) {

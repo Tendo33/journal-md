@@ -77,8 +77,9 @@ describe('Nature (AlphaFold)', () => {
     expect(r).toMatchObject({ ok: true, route: 'dom-nature', meta: { doi: '10.1038/s41586-021-03819-2', license: 'CC-BY-4.0' } });
     expect(r.markdown).toMatch(/^authors: \[John Jumper, Richard Evans, /m);
     expect(r.markdown).toContain('journal: Nature');
-    for (const h of ['## Main', '## Methods', '### Inputs and data sources', '## Data availability', '## Acknowledgements', '## Competing interests']) expect(r.markdown).toContain(`\n${h}\n`);
+    for (const h of ['## Main', '## Methods', '### Inputs and data sources', '## Data availability', '## Code availability', '## Acknowledgements', '## Competing interests']) expect(r.markdown).toContain(`\n${h}\n`);
     expect(r.markdown).not.toContain('Peer review information');
+    expect(r.markdown.split('\n## Data availability\n')[1].split('\n## ')[0]).not.toContain('Source code');
   });
 
   test('figure label and title split, 84 references with DOIs', () => {

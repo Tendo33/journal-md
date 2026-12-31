@@ -415,7 +415,8 @@ async function main() {
     }, { tid: id, turl: url });
     await pp.setViewportSize({ width: 360, height: 640 });
     await pp.goto(`chrome-extension://${extId}/popup.html`);
-    await pp.waitForSelector('#save', { timeout: 5000 });
+    // 不等 #save：刚保存过这一篇时，它的位置上是「已保存」
+    await pp.waitForSelector('#stage', { timeout: 5000 });
     return pp;
   };
   const ep = await openPopup(eliTab, ELIFE_URL);

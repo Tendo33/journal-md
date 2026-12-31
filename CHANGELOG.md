@@ -32,6 +32,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- “Code availability” and “Data and code availability” keep their own heading and place. They used to be folded into “Data availability” without a word.
 - “Quick PDF parse” failed on every PDF in browsers older than about Chrome 145, although the extension supports Chrome 121 and later.
 - When you ask about several open articles, the ones that show only an abstract now have their full text looked for first. If a free copy exists but can’t be converted from here, one button opens it beside the AI site. The preview and AI tools that use `allow_abstract` do the same.
 - “No open full text was found” is said only after a search. A free page in PubMed Central is no longer reported as “no full text”.

@@ -3,7 +3,7 @@
 import { normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain, sectionHasContent } from '../article-ir.js';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids.js';
 import { normalizeLicense } from '../license.js';
-import { classifyBackSection } from './back-matter.js';
+import { classifyBackSection, classifySection, isCodeSection } from './back-matter.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 
 const CITATION_TAGS = ['element-citation', 'mixed-citation', 'citation', 'nlm-citation'];
@@ -34,7 +34,7 @@ export function flattenSectionIr(x) {
 export function pruneSection(ir, s) {
   const children = [];
   for (const c of s.children) {
-    const key = classifyBackSection(inlinesToPlain(c.title || []), c.type);
+    const key = classifySection(inlinesToPlain(c.title || []), c.type);
     if (key) ir.back[key].push(...c.blocks, ...c.children.flatMap((x) => flattenSectionIr(x)));
     else {
       const pruned = pruneSection(ir, c);
@@ -246,7 +246,7 @@ export function extractRefList(parser, list) {
 
 function extractBackSec(parser, node) {
   let s = parser.section(node);
-  const key = classifyBackSection(inlinesToPlain(s.title || []), attr(node, 'sec-type') || attr(node, 'notes-type'));
+  const key = classifySection(inlinesToPlain(s.title || []), attr(node, 'sec-type') || attr(node, 'notes-type'));
   if (key) {
     parser.ir.back[key].push(...s.blocks, ...s.children.flatMap((c) => flattenSectionIr(c)));
     return;
@@ -305,11 +305,21 @@ export function extractFloatsGroup(parser) {
   }
 }
 
+const plainKey = (block) => blocksToPlain([block]).replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** 自己留着标题的「Code availability」各段：PMC 会把它们在 Data Availability Statement 里再抄一遍 */
+function codeSectionKeys(sections) {
+  return sections.flatMap((s) => [
+    ...(isCodeSection(inlinesToPlain(s.title || [])) ? flattenSectionIr(s).map(plainKey) : []),
+    ...codeSectionKeys(s.children || []),
+  ]);
+}
+
 export function dedupeBack(ir) {
   for (const key of ['acknowledgements', 'dataAvailability', 'funding', 'competingInterests']) {
-    const seen = new Set();
+    const seen = new Set(key === 'dataAvailability' ? codeSectionKeys([...ir.sections, ...ir.back.other]) : []);
     ir.back[key] = ir.back[key].filter((b) => {
-      const k = blocksToPlain([b]).replace(/\s+/g, ' ').trim().toLowerCase();
+      const k = plainKey(b);
       if (!k) return true;
       if (seen.has(k)) return false;
       seen.add(k);
