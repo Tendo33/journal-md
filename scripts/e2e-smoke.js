@@ -347,6 +347,24 @@ async function main() {
   await ep.click('[data-ask="method"]');
   await ep.waitForFunction(() => /去 AI 里粘贴|Paste it into your AI chat/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
   check('popup: a question is copied for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await ep.textContent('.ask-hint')), await ep.textContent('.ask-hint'));
+  // 连同打开的另一篇一起问：只留 PMC 那一篇，合成一份、编好号
+  await ep.evaluate(() => { for (const name of ['write', 'writeText']) { const real = window.navigator.clipboard[name].bind(window.navigator.clipboard); window.navigator.clipboard[name] = async (what) => { const text = typeof what === 'string' ? what : await (await what[0].getType('text/plain')).text(); window.__copied = text; return real(what); }; } });
+  await ep.waitForSelector('#together', { state: 'visible', timeout: 5000 });
+  await ep.check('#together');
+  if (await ep.isVisible('#ask-pick')) {
+    await ep.click('#ask-pick');
+    const others = ep.locator('#ask-with label');
+    const pmcTitle = await sw.evaluate(async (id) => (await chrome.tabs.get(id)).title, tabId);
+    for (let i = 0; i < await others.count(); i += 1) await others.nth(i).locator('input').setChecked((await others.nth(i).getAttribute('title')) === pmcTitle);
+    await ep.click('#ask-pick');
+  }
+  await ep.evaluate(() => { window.__copied = ''; });
+  await ep.click('[data-ask="compare"]');
+  await ep.waitForFunction(() => window.__copied, null, { timeout: 30000 }).catch(() => {});
+  const both = (await ep.evaluate(() => window.__copied)).match(/^===== .*$/gm) || [];
+  check('popup: two open articles are copied as one text, numbered', both.length === 2 && /^===== (?:Text 1 of 2|第 1 篇，共 2 篇)/.test(both[0]) && /^===== (?:Text 2 of 2|第 2 篇，共 2 篇)/.test(both[1]), both.join(' | ') || await ep.textContent('body'));
+  await ep.waitForTimeout(300);
+  await ep.uncheck('#together');
   await ep.evaluate(() => { window.close = () => {}; const create = chrome.tabs.create.bind(chrome.tabs); window.__opened = []; chrome.tabs.create = (tab) => { window.__opened.push(tab.url); return create(tab); }; }); // 这里的弹窗是个普通标签页，后面还要用
   await ep.click('#ask-site');
   await ep.click('[data-site="claude"]');

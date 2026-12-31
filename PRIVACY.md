@@ -28,7 +28,7 @@ Settings only: interface language, theme preference (light / dark / system), fil
 
 **Recent exports**: the last 20 articles you exported, for the list in the popup. Each entry has only the title, whether it succeeded, the time, and the browser's download number so the file can be shown in its folder. It stays on your device.
 
-Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder. When you choose a question under “Ask an AI”, the question and the text go to your device clipboard and the AI site you selected opens in a new tab. The extension sends nothing to that site and puts none of the text in its address; pasting and sending are up to you. Your choice of site is stored on this device.
+Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder. When you choose a question under “Ask an AI”, the question and the text go to your device clipboard and the AI site you selected opens in a new tab. The extension sends nothing to that site and puts none of the text in its address; pasting and sending are up to you. To offer asking about several articles at once, the popup reads the addresses and titles of the articles open in the same window; it reads their text only after you tick that box and choose a question. Your choice of site is stored on this device.
 
 ## Network requests
 

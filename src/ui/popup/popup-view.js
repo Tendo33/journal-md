@@ -13,6 +13,15 @@ export function quickCheck(url, settings) {
   return { ok: true, siteId: det.site.id, siteName: det.site.name };
 }
 
+/** 能和别的文章一起问的标签页；同一篇文章的编号一样就只算一次 */
+export function siblingOf(tab, settings) {
+  const url = (tab && tab.url) || '';
+  if (!quickCheck(url, settings).ok) return null;
+  const { ids = {} } = detectSite(url);
+  const key = String(ids.doi || ids.pmcid || ids.pmid || JSON.stringify(ids)).toLowerCase();
+  return { key, title: String(tab.title || '').trim() || url };
+}
+
 export function emptyText(lang, check) {
   return errorText(lang, check.error, check);
 }

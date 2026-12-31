@@ -13,7 +13,7 @@ import { describeResult, errorText, somethingMissing } from '../../utils/result-
 import { saveErrorText, saveText } from '../../utils/save-panel';
 import { pdfStatusText, providerLabel } from '../shared/pdf-text';
 import { createPdfRow } from './pdf-row';
-import { articleFacts, emptyText, paywallReason, paywallSteps, quickCheck } from './popup-view';
+import { articleFacts, emptyText, paywallReason, paywallSteps, quickCheck, siblingOf } from './popup-view';
 
 async function sendToTab(tabId, message) {
   try {
@@ -121,6 +121,7 @@ async function main() {
       set: (on) => saveSettings({ frontMatterStyle: on ? 'obsidian' : 'standard' }),
     }],
     askKind: () => 'article',
+    sibling: async (tab) => siblingOf(tab, await loadSettings()),
     async detect(tab, { openPage }) {
       const check = quickCheck(tab && tab.url, await loadSettings());
       if (!check.ok) {

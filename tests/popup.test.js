@@ -106,6 +106,84 @@ describe('问 AI', () => {
     expect(ui.saves()).toEqual([]);
   });
 
+  describe('连同打开的几篇', () => {
+    const TABS = [
+      { id: 1, url: 'https://www.nature.com/articles/s41586-021-03819-2', title: 'T', status: 'complete' },
+      { id: 2, url: 'https://pubmed.ncbi.nlm.nih.gov/123/', title: 'Second', status: 'complete' },
+      { id: 3, url: 'https://pubmed.ncbi.nlm.nih.gov/123/#abstract', title: 'Second again', status: 'complete' },
+      { id: 4, url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC77/', title: 'Third', status: 'complete' },
+      { id: 5, url: 'https://example.com/', title: 'Mail', status: 'complete' },
+    ];
+    const openMany = (byTab = {}, options = {}) => {
+      const said = [];
+      return open({ ...options, chrome: { tabs: {
+        query: async ({ active }) => (active ? TABS.slice(0, 1) : TABS), get: async (id) => TABS.find((x) => x.id === id),
+        sendMessage: async (id, m) => {
+          if (m.type === MSG.INSPECT) return INFO;
+          said.push([id, m.allowAbstract]);
+          return byTab[id] || { ...read(), markdown: LONG.replace('# T', `# Paper ${id}`) };
+        },
+      } } }).then((ui) => ({ ...ui, said }));
+    };
+    const questions = () => [...document.querySelectorAll('[data-ask]')].map((x) => x.dataset.ask);
+
+    test('勾上：同一篇只算一次，问题换成比较几篇的，合成一份并编号', async () => {
+      const ui = await openMany();
+      expect(ui.text('ask')).toContain('连同打开的另外 2 篇一起问');
+      expect(ui.text('ask-with')).toBe(null);
+      ui.$('together').click();
+      expect(ui.text('ask-with')).toBe(null);
+      expect(ui.$('question').placeholder).toContain('问这 3 篇');
+      expect(questions()).toEqual(['compare', 'first', 'clash']);
+      await ask(ui, 'compare');
+      await wait(20);
+      expect(copied().match(/^=====.*$/gm)).toEqual([1, 2, 4].map((id, i) => `===== 第 ${i + 1} 篇，共 3 篇：Paper ${id} =====`));
+      expect(ui.said).toEqual([[1, false], [2, true], [4, true]]);
+      expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
+    });
+
+    test('可以去掉某一篇；全去掉就变回只问这一篇', async () => {
+      const ui = await openMany();
+      ui.$('together').click();
+      await ui.click('ask-pick');
+      expect(ui.text('ask-with')).toBe('SecondThird');
+      expect(ui.$('question').closest('[hidden]')).toBeTruthy(); // 清单占问题的位置，弹窗不变高
+      const [second, third] = ui.$('ask-with').querySelectorAll('input');
+      second.click();
+      expect(ui.text('ask')).toContain('连同打开的 1/2 篇一起问');
+      await ui.click('ask-pick');
+      expect(ui.$('question').closest('[hidden]')).toBe(null);
+      await ask(ui, 'first');
+      await wait(20);
+      expect(copied()).toContain('第 2 篇，共 2 篇：Paper 4');
+      third.click();
+      expect(ui.$('together').checked).toBe(false);
+      expect(questions()).toEqual(['trust', 'method', 'data']);
+    });
+
+    test('有一篇没读到：说清是哪篇、为什么，不直接跳走；全没读到就不算复制好', async () => {
+      const lost = { ok: false, error: 'no_content' };
+      let ui = await openMany({ 4: lost });
+      ui.$('together').click();
+      await ask(ui, 'clash');
+      await wait(20);
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
+      expect(ui.text('problem')).toMatch(/已复制，但不完整.*「Third」没带上：/);
+      expect(copied()).toContain('第 2 篇，共 2 篇：Paper 2');
+      ui = await openMany({ 2: lost, 4: lost });
+      ui.$('together').click();
+      await ask(ui, 'clash');
+      await wait(20);
+      expect(ui.text('problem')).toContain('另外几篇都没读到');
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    test('只开着这一篇时不多占地方', async () => {
+      const ui = await open({ read });
+      expect(ui.text('together')).toBe(null);
+    });
+  });
+
   test('剪贴板被拒：再点只重写剪贴板，不重新读文章', async () => {
     const readOnce = jest.fn(read);
     const ui = await open({ read: readOnce });
