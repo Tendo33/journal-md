@@ -271,14 +271,17 @@ async function main() {
 
   // 不开弹窗，在页面上问：指一下按钮就列出问题，点一个就复制好并打开选好的网站
   await sw.evaluate(() => chrome.storage.local.set({ askSite: 'claude' }));
+  await sw.evaluate(() => { globalThis.realCreate = chrome.tabs.create; globalThis.opened = []; chrome.tabs.create = async (tab) => { globalThis.opened.push(tab.url); return {}; }; }); // 只记下要打开哪里，不真的访问
   await page.mouse.move(5, 5);
   await ball.hover();
   await page.locator('#journal-md-page-button [data-act="ask"]').hover();
   await page.locator('#journal-md-page-button [data-ask="method"]').waitFor({ state: 'visible', timeout: 5000 });
-  const [asked] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }).catch(() => null), page.locator('#journal-md-page-button [data-ask="method"]').click()]);
+  await page.locator('#journal-md-page-button [data-ask="method"]').click();
+  await page.locator('#journal-md-page-button .card:not([data-tone="working"])').waitFor({ timeout: 20000 }).catch(() => {});
   const askedTone = await page.locator('#journal-md-page-button .card').getAttribute('data-tone');
-  check('page button: asking on the page copies the text and opens the chosen site', !!asked && ['working', 'good'].includes(askedTone), `${askedTone} ${await page.locator('#journal-md-page-button .card').textContent()}`);
-  if (asked) await asked.close();
+  const askedSites = await sw.evaluate(() => globalThis.opened);
+  check('page button: asking on the page copies the text and opens the chosen site', askedTone === 'good' && askedSites.join() === 'https://claude.ai/new', `${askedTone} ${askedSites} ${await page.locator('#journal-md-page-button .card').textContent()}`);
+  await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
   await page.bringToFront();
   await page.locator('#journal-md-page-button .close').click();
