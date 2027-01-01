@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- PDFs: tables whose cells are sentences over several lines, with no lines drawn between the rows, are read one row per row instead of one row per line of text.
 - PDFs: the received, accepted and published dates stand in one line at the top of the note. Copyright, citation, editors and correspondence from the first page no longer interrupt the introduction; they are under “Article information” before the references.
 - Preview page: more mentions open their reference: raised ones in square brackets such as [4,7–9], those right after a year or a two-letter name, and both ends of “[11]–[16]”.
 - PDF text: a raised or lowered opening bracket stays with what it opens, so notes read `<sup>[1]</sup>` instead of `[<sup>1]</sup>`, and likewise in formulas.
