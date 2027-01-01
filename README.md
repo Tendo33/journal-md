@@ -40,7 +40,7 @@
 - **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑章节」，在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的章节，或一键去掉参考文献和附录，再复制或保存；token 数实时更新。
 - **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
-- **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「快速解析 PDF」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
+- **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「只存 PDF 里的文字」，网页按钮取不到全文时也会给出「只存 PDF 里的文字」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
 - **Agent / MCP 本地桥接（可选，零新增权限）** — 默认关闭；开启后通过本机回环 `ws://127.0.0.1:17391` + Pairing Token 通信。使用统一零依赖包 [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp)（`npx -y to-md-mcp`，一条配置同时接管期刊 / arXiv / 知乎三插件），让 Claude Code、Cursor、Claude Desktop 借助浏览器机构订阅权限读取/保存期刊全文。
 - **直接存进笔记库** — 在设置里选一次笔记文件夹，之后点「保存到 …」就把 `.md` 和图片写进去，图片放在 `images/`。浏览器收回权限时，弹窗里点一下即可恢复。Firefox 等不支持直接写文件夹的浏览器可以填 Obsidian 库名，用「存入 Obsidian」新建笔记，图片改用 ZIP 下载。
 - **图片存到本地** — 图片和正文一起保存，直接下载时打成 ZIP（正文用论文标题命名）；Springer / BMC / Nature、Oxford Academic 与 PLOS 的跨站图片由后台抓取。下载后弹窗提供「在文件夹中显示」。
@@ -57,7 +57,7 @@
 | Nature / Scientific Reports | Europe PMC JATS（按 DOI） | 当前页面 |
 | Frontiers | Frontiers 自己的 XML | Europe PMC JATS → 当前页面 |
 | MDPI | Europe PMC JATS（按 DOI） | 当前页面 |
-| PLOS | Europe PMC JATS（按 DOI） | 当前页面 |
+| PLOS | PLOS 自己的 XML | Europe PMC JATS → 当前页面 |
 | eLife | Europe PMC JATS（按 DOI） | 当前页面 |
 | Wiley Online Library（含 `*.onlinelibrary.wiley.com` 学会期刊） | Europe PMC JATS（按 DOI，开放获取时） | 当前页面（有订阅权限时就是全文） |
 | Cell Press（`cell.com`） | Europe PMC JATS（按 DOI，开放获取时） | 当前页面 |
@@ -73,9 +73,9 @@
 
 ### 安装
 
-- **Chrome / Edge**：在 [GitHub Releases](https://github.com/Tendo33/journal-md/releases) 下载 `journal-md-v<版本>-chrome.zip`，解压后打开 `chrome://extensions`（Edge 为 `edge://extensions`），开启开发者模式并选择「加载已解压的扩展程序」。需要 Chrome 121+。
+- **Chrome**：从 [Chrome 应用商店](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) 安装。需要 Chrome 121 或更高版本。
+- **Edge 或手动安装**：在 [GitHub Releases](https://github.com/Tendo33/journal-md/releases) 下载 `journal-md-v<版本>-chrome.zip`，解压后打开 `chrome://extensions`（Edge 为 `edge://extensions`），开启开发者模式并选择「加载已解压的扩展程序」。
 - **Firefox（140 及以上）**：同一页面下载 `journal-md-v<版本>-firefox.zip`（正式签名版本上架 AMO 后将更新此处）。
-- Chrome Web Store 与 Edge 加载项上架准备中。
 
 ### 使用方式
 
@@ -85,13 +85,14 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| **页面按钮** | 文章页右下角 **M↓**：点一下保存，右键复制，可拖动；悬停时出现复制和隐藏，也可在设置里关闭 |
-| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、快速解析 PDF；填好 Key 后显示云端「解析 PDF」 |
+| **页面按钮** | 文章页右下角 **M↓**：点一下保存，右键复制，可拖动；悬停时出现复制、问 AI 和隐藏，指到「问 AI」就列出现成的问题，点一个就复制好并打开你选的 AI 网站，也可在设置里关闭 |
+| **工具栏弹窗** | 显示平台、标题、DOI / PMCID / PMID 与全文来源；支持保存到笔记文件夹、导出、复制、只存 PDF 里的文字；填好 Key 后显示云端「用 … 转换 PDF」 |
+| **打开着的 PDF** | 在浏览器里打开任何网站上的 PDF，点工具栏图标就能存、复制或问 AI，用的是 PDF 里的文字；从文章页过去的，题录和没问出去的问题会跟着过去 |
 | **快捷键** | 导出 `Alt+Shift+J`（macOS 为 `Option+Shift+J`）；复制默认不设，可在 `chrome://extensions/shortcuts` 指定 |
 | **右键菜单** | 「导出本页为 Markdown」「复制本页为 Markdown」 |
 
 > [!TIP]
-> 碰到只有 PDF 或受限于页面排版时，先试弹窗里的 **快速解析 PDF**（本地 `pdf.js`，秒出且无需 Key）；只有扫描件或需要高精度还原复杂公式/表格时再配置 PaddleOCR 或 MinerU。
+> 碰到只有 PDF 或受限于页面排版时，先试弹窗里的 **只存 PDF 里的文字**（本地 `pdf.js`，秒出且无需 Key）；只有扫描件或需要高精度还原复杂公式/表格时再配置 PaddleOCR 或 MinerU。
 
 ---
 
@@ -208,7 +209,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | 笔记文件夹 | 选一次后直接写入 `.md` 和图片 | 未选择 |
 | 图片存到本地 | 存文件夹时一起保存图片，下载时打成 ZIP；复制保留在线链接 | 存文件夹时开启，下载时关闭 |
 | 在文章页显示 Markdown 按钮 | 右下角 M↓ 按钮 | 开启 |
-| 优先使用结构化全文 | 先取 Europe PMC JATS（Frontiers 用自己的 XML），失败或超时用当前页面 | 开启 |
+| 优先使用结构化全文 | 先取 Europe PMC JATS（Frontiers、PLOS 用自己的 XML），失败或超时用当前页面 | 开启 |
 | 只有摘要时查找免费版本 | 按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（只发 DOI） | 开启 |
 | Elsevier API Key | 填了之后，Elsevier 的文章（ScienceDirect、Cell、Lancet 等，DOI 以 `10.1016/` 开头，包括在 PubMed 上打开的）页面只有摘要时从 Elsevier 全文接口取结构化全文；Elsevier 按你的网络判断订阅。在 [Elsevier 开发者网站](https://dev.elsevier.com/apikey/manage) 免费申请，只存本浏览器、只发给 `api.elsevier.com` | 未填 |
 | 界面语言 | 跟随浏览器 / 中文 / English | 跟随浏览器 |
@@ -223,10 +224,10 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 <summary><strong>已知限制（Known Limitations）</strong></summary>
 
 - Springer Link / Nature 页面上的表格只有表题和「完整表格」链接（表格内容在单独页面）；能从 Europe PMC 取到 JATS 时表格是完整的。
-- PLOS 的 JATS 下载链接会跳转到没有跨域许可的存储域名，所以 PLOS 走 Europe PMC 或页面；MDPI 的 XML 下载有人机验证，同样不用。
+- MDPI 的 XML 下载有人机验证，所以不用，走 Europe PMC 或页面。
 - eLife 页面会把较长的图注折叠成「see more」，只从页面导出时图注可能不完整（走 Europe PMC 时完整）。
 - 用 MinerU 解析时只把 PDF 链接交给它自己下载，需要登录或订阅才能下载的 PDF 通常会失败；PaddleOCR 由浏览器先下载再上传，没有这个问题（单个文件上限 50 MB）。
-- 本地 `pdf.js` 快速解析仅读取 PDF 文字层，公式、表格与图片可能不完整；扫描版 PDF 没有文字层，请使用云端 PDF 解析。
+- 本地 `pdf.js` 仅读取 PDF 文字层，公式、表格与图片可能不完整；扫描版 PDF 没有文字层，请使用云端 PDF 解析。
 
 </details>
 

@@ -8,7 +8,7 @@
 import { createArticle, inlinesToPlain, trimInlines } from '../article-ir';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils';
 import { mathmlToLatex } from '../math/mathml-to-latex';
-import { classifyBackSection } from './back-matter';
+import { classifySection } from './back-matter';
 import { normalizeDoi, extractYear } from '../ids';
 import { normalizeLicense } from '../license';
 
@@ -335,7 +335,7 @@ class ElsevierParser {
     const sectionsEl = body ? (child(body, 'sections') || body) : null;
     for (const s of sectionsEl ? kids(sectionsEl, 'section') : []) {
       const sec = this.section(s);
-      const key = classifyBackSection(inlinesToPlain(sec.title || []), attr(s, 'role'));
+      const key = classifySection(inlinesToPlain(sec.title || []), attr(s, 'role'));
       if (key) this.ir.back[key].push(...sec.blocks);
       else this.ir.sections.push(sec);
     }
@@ -343,7 +343,7 @@ class ElsevierParser {
     for (const ack of findAll(article, 'acknowledgment')) this.ir.back.acknowledgements.push(...this.section(ack).blocks);
     for (const s of tail ? kids(tail, 'section') : []) {
       const sec = this.section(s);
-      const key = classifyBackSection(inlinesToPlain(sec.title || []), '');
+      const key = classifySection(inlinesToPlain(sec.title || []), '');
       if (key) this.ir.back[key].push(...sec.blocks);
       else if (sec.blocks.length || sec.children.length) this.ir.back.other.push(sec);
     }

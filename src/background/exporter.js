@@ -4,12 +4,15 @@
  * 整个过程在后台跑，弹窗关掉不影响；进度和结果按页面地址登记（utils/export-jobs.js），重新打开弹窗能接着看。
  * 弹窗、悬浮按钮、快捷键和右键菜单都走这里。
  */
+import { savedName } from '../utils/blob-download';
 import { createZip } from '@pdf-core/output/zip.js';
 import { MSG, ACTIONS } from '../utils/messages';
+import { askToRead, isCanceled } from '../utils/cancel';
 import { folderStatus, safeSegment, saveToFolder } from '../utils/folder-store';
 import { isSavePending, wantsImages } from '../utils/save-panel';
 import { estimateMarkdownStats } from '../core/export-options';
 import { jobResult } from '../utils/job-result';
+import { lacksFullText } from '../utils/result-text';
 import { titleFromFilename } from '../utils/recent-exports';
 import { base64FromBytes, bytesFromBase64 } from '../utils/base64';
 
@@ -73,24 +76,26 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
       }, onWaiting)
       : await downloadMarkdown({ markdown, filename: name }, onWaiting);
     if (!dl || !dl.ok) throw new ExportError((dl && dl.code) || 'download_failed');
-    return { target: 'download', filename: name, downloadId: dl.id ?? null };
+    return { target: 'download', filename: await savedName(dl.id, name), downloadId: dl.id ?? null };
   }
 
-  async function run({ tabId, target, allowAbstract }, progress) {
+  async function run({ tabId, target, allowAbstract }, progress, { signal, commit }) {
     const to = target || await defaultTarget();
     if (to === 'folder' && (await folderStatus()).state !== 'ready') await saveToFolder([]); // 先报权限问题，不白取全文
     const { saveImages } = await loadSettings();
     let got;
     progressByTab.set(tabId, progress);
     try {
-      got = await sendToTab(tabId, { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract, downloadImages: wantsImages(saveImages, { kind: to }) });
-    } catch (_) {
+      got = await askToRead((message) => sendToTab(tabId, message), { type: MSG.EXPORT, action: ACTIONS.NONE, allowAbstract, downloadImages: wantsImages(saveImages, { kind: to }) }, signal);
+    } catch (e) {
+      if (isCanceled(e)) throw e;
       throw new ExportError('content_unreachable');
     } finally {
-      progressByTab.delete(tabId);
+      if (progressByTab.get(tabId) === progress) progressByTab.delete(tabId);
     }
     const { markdown, images = [], ok, error, ...rest } = got || {};
     if (!ok) throw new ExportError(error, rest);
+    commit(); // 取消过就到此为止；从这里起开始写，不能再取消
     const saved = await deliver({ markdown, filename: rest.filename, images }, to, () => {
       progress({ stage: 'saving' });
       // 弹窗看登记的进度，页面上的提示只能靠消息知道在等用户选位置
@@ -98,7 +103,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
     });
     return {
       ...saved, saved: true,
-      route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, meta: { pmcid: rest.meta && rest.meta.pmcid },
+      route: rest.route, notices: rest.notices, abstractOnly: rest.abstractOnly, complete: rest.complete, meta: { pmcid: rest.meta && rest.meta.pmcid },
       images: images.length, failedImages: rest.failedImages || 0, tokens: estimateMarkdownStats(markdown).estimatedTokens,
     };
   }
@@ -109,18 +114,18 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
    */
   async function exportPage(request) {
     const { url, title = '' } = request;
-    const job = await jobs.run(url, { action: 'export', title }, (update) => run(request, (progress) => update({ progress })));
+    const job = await jobs.run(url, { action: 'export', title }, (update, control) => run(request, (progress) => update({ progress }), control), request.tabId);
     const result = jobResult(job);
-    // 只有摘要是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完。都不算导出失败
-    if (result.ok || (result.error !== 'abstract_only' && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
+    // 没有全文是文章本身的情况，弹窗会给下一步；保存窗口还开着是没存完；用户自己取消的。都不算导出失败
+    if (result.ok || (result.error !== 'canceled' && !lacksFullText(result) && !isSavePending(result.error))) recordRecent({ title: title || titleFromFilename(result.filename), ok: result.ok, downloadId: result.downloadId }).catch(() => {});
     return result;
   }
 
-  /** 页面里的脚本报告图片下载进度 */
-  function onImageProgress(tabId, { done, total }) {
+  /** 页面里的脚本报告取到第几张表、第几张图、PDF 的第几页 */
+  function onPageProgress(tabId, { stage, done, total }) {
     const report = progressByTab.get(tabId);
-    if (report) report({ stage: 'images', done, total });
+    if (report) report({ stage: ['tables', 'pages'].includes(stage) ? stage : 'images', done, total });
   }
 
-  return { exportPage, deliver, onImageProgress };
+  return { exportPage, cancel: jobs.cancel, deliver, onPageProgress };
 }

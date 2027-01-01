@@ -24,6 +24,9 @@ export function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** 公式没取到时留在原位的标记：读的人（和 AI）能看出这里少了东西 */
+export const MISSING_FORMULA = '[formula missing]';
+
 export function texForMarkdown(tex) {
   // 公式里剩下的未转义 $ 只可能是定界符（字面美元符号在 TeX 里写作 \$），直接去掉，不能再转义成 \$（审查 N-10）
   return cleanLatexFormula(stripTexDocument(tex)).replace(/(^|[^\\])\$+/g, '$1');
@@ -50,12 +53,28 @@ export function safeUrl(href) {
 }
 
 /**
+ * 结束的 $ 后面紧跟数字时，Obsidian 等不认它是公式（「4.96e$-$3」）：把后面的数字并进公式，成为「4.96e$-3$」
+ */
+function joinDigits(inlines) {
+  const out = [];
+  for (const n of inlines || []) {
+    const last = out[out.length - 1];
+    const digits = last && last.t === 'math' && n.t === 'text' && (n.v.match(/^\d+(?:\.\d+)?/) || [])[0];
+    if (digits) out.splice(-1, 1, { ...last, tex: `${last.tex}${digits}` }, { ...n, v: n.v.slice(digits.length) });
+    else out.push(n);
+  }
+  return out;
+}
+
+/**
  * @param {Array} inlines
  * @param {{ citeNumber:(rid:string)=>number|null, includeImages?:boolean }} ctx
  */
 export function renderInlines(inlines, ctx) {
-  const parts = (inlines || []).map((n) => ({ marker: MARKERS[n.t], md: renderInline(n, ctx) })).filter((p) => p.md);
+  const parts = joinDigits(inlines).map((n) => ({ marker: MARKERS[n.t], math: n.t === 'math', md: renderInline(n, ctx) })).filter((p) => p.md);
   return parts.reduce((out, p, i) => {
+    // 紧挨着的两个公式要隔开：$a$$b$ 中间的 $$ 会被当成独立公式的开头
+    if (p.math && parts[i - 1]?.math) return out + ' ' + p.md;
     if (!p.marker) return out + p.md;
     // 相邻的 * 和 ** 会连成一串，要看里面的文字
     const before = parts[i - 1]?.marker ? out.replace(STARS_END, '') : out;
@@ -108,6 +127,8 @@ function renderInline(n, ctx) {
     const tex = texForMarkdown(n.tex);
     return tex ? `$${tex}$` : '';
   }
+  case 'mathMissing':
+    return escapeMarkdown(MISSING_FORMULA);
   case 'mathImage':
     return n.src ? `![equation (image)](${ctx.asset ? ctx.asset(n.src) : safeUrl(n.src)})` : '';
   case 'link': {
@@ -151,7 +172,7 @@ export function unwrapFootnoteGroups(md) {
 
 /** HTML 表格单元格内的行内内容（原样 HTML 表格里 Markdown 不会被解析） */
 export function renderInlinesHtml(inlines, ctx) {
-  return (inlines || []).map((n) => {
+  return joinDigits(inlines).map((n) => {
     switch (n.t) {
     case 'text': return escapeHtml(n.v.replace(/\s+/g, ' '));
     case 'em': return `<em>${renderInlinesHtml(n.c, ctx)}</em>`;
@@ -161,6 +182,7 @@ export function renderInlinesHtml(inlines, ctx) {
     case 'code': return `<code>${escapeHtml(n.v)}</code>`;
     case 'br': return '<br>';
     case 'math': return escapeHtml(`$${texForMarkdown(n.tex)}$`);
+    case 'mathMissing': return MISSING_FORMULA;
     case 'mathImage': return n.src ? `<img src="${escapeHtml(ctx.asset ? ctx.asset(n.src) : safeUrl(n.src))}" alt="equation (image)">` : '';
     case 'link': {
       const url = safeUrl(n.href);

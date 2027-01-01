@@ -3,7 +3,7 @@ import { createArticle, SOURCE_ROUTES, normalizeInlines, trimInlines, inlinesToP
 import { mathmlToLatex } from '../math/mathml-to-latex.js';
 import { stripTexDocument } from '../math/clean-latex.js';
 import { normalizeDoi } from '../ids.js';
-import { classifyBackSection } from './back-matter.js';
+import { classifySection } from './back-matter.js';
 import { pmcAssetUrl } from '../assets.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 import { completeDanglingSentence } from './dangling.js';
@@ -27,7 +27,7 @@ export function floatGraphic(node) {
 }
 
 const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
-const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table']);
+const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table', 'fig']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
 export function parseJatsXml(xmlText, DOMParserImpl = globalThis.DOMParser) {
@@ -265,9 +265,9 @@ class JatsParser {
     case 'disp-formula-group':
       return this.blocks(kids(node, 'disp-formula'));
     case 'fig':
-      return [{ type: 'figure', id: this.figure(node) }];
+      return this.figures(node).map((id) => ({ type: 'figure', id }));
     case 'fig-group':
-      return kids(node, 'fig').map((f) => ({ type: 'figure', id: this.figure(f) }));
+      return kids(node, 'fig').flatMap((f) => this.figures(f)).map((id) => ({ type: 'figure', id }));
     case 'table-wrap':
       return [{ type: 'table', id: this.table(node) }];
     case 'table-wrap-group':
@@ -377,6 +377,11 @@ class JatsParser {
   nodeId(node, prefix) {
     if (!this.nodeIds.has(node)) this.nodeIds.set(node, attr(node, 'id') || this.uid(prefix));
     return this.nodeIds.get(node);
+  }
+
+  /** 图和它里面的附图（eLife 的 Figure 2—figure supplement 1 写在 Figure 2 的 <fig> 里面） */
+  figures(node) {
+    return [node, ...findAll(node, 'fig')].map((f) => this.figure(f));
   }
 
   figure(node) {
@@ -489,7 +494,7 @@ class JatsParser {
     for (const k of kids(body)) {
       if (ln(k) === 'sec') {
         const s = this.section(k);
-        const key = classifyBackSection(inlinesToPlain(s.title || []), s.type);
+        const key = classifySection(inlinesToPlain(s.title || []), s.type);
         if (key) this.ir.back[key].push(...s.blocks, ...s.children.flatMap((x) => flattenSectionIr(x)));
         else {
           const pruned = pruneSection(this.ir, s);

@@ -1,4 +1,4 @@
-import { articleFacts, quickCheck, emptyText, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
+import { articleFacts, siblingOf, lackingText, quickCheck, emptyText, paywallSteps, paywallReason } from '@/ui/popup/popup-view';
 import { describeResult, errorText } from '@/utils/result-text';
 import { t, resolveLanguage, MESSAGES } from '@config/i18n';
 import { normalizeSettings, saveSettings, loadSettings, DEFAULT_SETTINGS } from '@config/settings';
@@ -63,27 +63,48 @@ describe('popup view logic', () => {
   test('facts: where the full text comes from; open access is only "tried first" (no request when the popup opens)', () => {
     const facts = (routes) => articleFacts('zh', { ids: { doi: '10.1/x', pmid: '4' }, routes });
     expect(facts({ dom: true, jats: true })).toEqual([[{ code: '10.1/x' }], ['PMID 4'], [t('zh', 'routeHere'), t('zh', 'routeJatsDeferred')]]);
-    expect(facts({ abstract: true }).at(-1)).toEqual([t('zh', 'routeAbstractHere')]);
+    expect(facts({ abstract: true })).toEqual([[{ code: '10.1/x' }], ['PMID 4']]);
   });
+  test.each([
+    ['只有摘要，能去找', { doi: '10.1/x' }, { abstract: true, open: true }, 'lackAbstract', 'lackLook', 'lackFind'],
+    ['连摘要也没有', { doi: '10.1/x' }, { jats: true }, 'lackNothing', 'lackLook', 'lackFind'],
+    ['PubMed Central 上有', { pmcid: 'PMC1' }, { abstract: true, jats: true }, 'lackAbstract', 'lackPmc', 'lackFind'],
+    ['没有 DOI', { pmid: '4' }, {}, 'lackNothing', 'lackNoWay', 'lackWays'],
+    ['找免费全文关着', { doi: '10.1/x' }, { abstract: true }, 'lackAbstract', 'lackOff', 'lackWays'],
+  ])('本页没有全文时点之前就说：%s', (_name, ids, routes, title, text, action) => {
+    expect(lackingText('zh', { ids, routes })).toMatchObject({ title: t('zh', title), text: t('zh', text), action: t('zh', action) });
+    expect(lackingText('zh', { ids, routes: { ...routes, dom: true } })).toBeNull();
+  });
+});
+
+test('the name of another open article leaves out the site', () => {
+  const name = (title) => siblingOf({ url: 'https://pubmed.ncbi.nlm.nih.gov/31768545/', title }, DEFAULT_SETTINGS).title;
+  expect(name('Nitrate - a review - PubMed')).toBe('Nitrate - a review');
+  expect(name('')).toBe('https://pubmed.ncbi.nlm.nih.gov/31768545/');
 });
 
 describe('describeResult', () => {
   test('download success via JATS', () => {
     expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [] }, 'en', 'download'))
-      .toEqual({ status: 'Saved a.md', notes: [], route: 'Source: Europe PMC (structured full text).' });
+      .toEqual({ status: 'Saved a.md', notes: [], route: 'Text from Europe PMC, a free full-text library.' });
   });
   test('timeout fallback and abstract-only notes', () => {
     const r = describeResult({ ok: true, filename: 'a.md', route: 'dom-pmc', notices: [{ code: 'jats_fallback', reason: 'timeout' }] }, 'en', 'download');
-    expect(r.notes).toEqual(['Europe PMC did not respond in time. Exported from this page instead.']);
+    expect(r.notes).toEqual(['Europe PMC, a free full-text library, did not respond in time. The text of this page was used instead.']);
     const a = describeResult({ ok: true, abstractOnly: true, markdown: 'abc', route: 'dom-pubmed', notices: [{ code: 'jats_fallback', reason: 'not_available' }, { code: 'abstract_only' }] }, 'zh', 'copy');
     expect(a.status).toBe('已复制 3 个字符。');
-    expect(a.notes).toEqual(['Europe PMC 上没有这篇文章的开放获取全文。', '仅摘要：没有找到可公开获取的全文。']);
+    expect(a.notes).toEqual(['免费全文库 Europe PMC 没有收这一篇。', '只有摘要，没有正文。']); // 没找过，不说「没有」
+    const said = (n) => describeResult({ ok: true, abstractOnly: true, notices: [{ code: 'abstract_only', ...n }] }, 'zh').notes[0];
+    expect(said({ looked: 'yes' })).toBe('只有摘要。找过了，没找到免费的全文。');
+    expect(said({ looked: 'network' })).toContain('没连上');
+    expect(said({ looked: 'yes', openVersions: [{ kind: 'pdf', url: 'https://www.repo.example.edu/x', version: 'acceptedVersion' }] })).toBe('只有摘要。免费的全文在 repo.example.edu · 录用稿（未排版）。');
   });
   test('full text from a free version elsewhere', () => {
     const r = describeResult({ ok: true, filename: 'a.md', route: 'jats-preprint', notices: [{ code: 'open_version', kind: 'preprint', server: 'medrxiv', version: '3' }] }, 'zh', 'download');
-    expect(r.route).toBe('来源：bioRxiv / medRxiv 预印本（结构化全文）。');
+    expect(r.route).toBe(''); // 上面那句已经说了来自哪里
+    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-preprint', notices: [] }, 'zh', 'download').route).toBe('内容来自 bioRxiv / medRxiv 预印本。');
     expect(r.notes).toEqual(['本页只有摘要，全文来自 medRxiv 预印本 v3，可能与正式发表的版本不同。']);
-    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }, 'en', 'download').notes[0]).toContain('author manuscript in PubMed Central');
+    expect(describeResult({ ok: true, filename: 'a.md', route: 'jats-europepmc', notices: [{ code: 'open_version', kind: 'pmc', version: 'acceptedVersion' }] }, 'en', 'download').notes[0]).toContain('accepted manuscript in PubMed Central');
   });
   test('errors', () => {
     expect(describeResult({ ok: false, error: 'download_failed' }, 'en', 'download').status).toBe(t('en', 'err_download_failed'));
@@ -95,8 +116,11 @@ describe('paywall: next steps, most workable first', () => {
   const free = { url: 'https://www.repo.example.edu/x', pdfUrl: 'https://repo.example.edu/x.pdf', version: 'acceptedVersion' };
   test('a free version comes before anything that needs access; abstract is last', () => {
     const r = { openVersions: [free], meta: { doi: '10.1016/j.cell.1' }, fullTextUrl: 'https://doi.org/x', notices: [] };
-    expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['open', 'key', 'pdf-fast', 'open', 'abstract']);
-    expect(paywallSteps('zh', r)[0].desc).toBe('repo.example.edu · 作者接收稿');
+    expect(kinds(r, { pdfUrl: 'https://a/b.pdf' })).toEqual(['visit', 'key', 'pdf-fast', 'open', 'abstract']);
+    expect(paywallReason('zh', { ...r, error: 'abstract_only' })).toBe(`repo.example.edu · 录用稿（未排版）。${t('zh', 'paywallDescFreeVisit')}`);
+    const pmc = { openVersions: [{ kind: 'pmc', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/', pdfUrl: '' }], meta: {} };
+    expect(paywallSteps('zh', pmc, { provider: 'mineru' })[0]).toMatchObject({ kind: 'open', desc: t('zh', 'stepOpenPmcDesc') });
+    expect(paywallReason('zh', pmc)).toBe(t('zh', 'paywallDescPmc')); // 在那里能导出，不说「没法转换」
     // 填好解析 Key 后，免费 PDF 可以直接解析
     expect(paywallSteps('zh', r, { provider: 'mineru' })[0]).toMatchObject({ kind: 'parse', pdfUrl: free.pdfUrl, href: free.url });
   });
@@ -106,5 +130,11 @@ describe('paywall: next steps, most workable first', () => {
     expect(kinds(el('not_entitled'))).toEqual(['abstract']);
     expect(paywallReason('zh', el('not_entitled'))).toBe(t('zh', 'noticeElsevier_not_entitled'));
     expect(kinds({ meta: { doi: '10.1038/x' } })).toEqual(['abstract']);
+  });
+  test('已经在出版商页面上：不叫人再去打开它，改成刷新；连摘要也没有时不给「只导出摘要」', () => {
+    const r = { error: 'no_content', meta: { doi: '10.1038/x' }, fullTextUrl: 'https://doi.org/x' };
+    expect(kinds(r, { siteId: 'nature', pdfUrl: 'https://a/b.pdf' })).toEqual(['pdf-fast', 'reload']);
+    expect(kinds(r, { siteId: 'pubmed' })).toEqual(['open']);
+    expect(paywallReason('zh', r)).toBe(t('zh', 'paywallDescNone'));
   });
 });

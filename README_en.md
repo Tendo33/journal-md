@@ -37,10 +37,10 @@
 ## Highlights
 
 - **Structured Full Text Across 14 Publishers** — Supports PMC, Europe PMC, PubMed, Springer / BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis, and ScienceDirect—preferring Europe PMC JATS, Frontiers XML, or the Elsevier API and falling back cleanly to the page DOM. When the page already has the full text and tables, it waits 3 seconds at most.
-- **Look Before You Save** — "Preview & pick" in the popup opens the rendered article in a new tab. Untick the sections you don't need, watch the token count, then copy or save just that selection.
+- **Look Before You Save** — "View & pick parts" in the popup opens the rendered article in a new tab. Untick the sections you don't need, open anything left out to read it first, watch the token count, then copy or save just that selection.
 - **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
 - **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
-- **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Quick PDF parse" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
+- **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Save PDF text only" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
 - **Agent / MCP Local Bridge (Optional, Zero Extra Permissions)** — Disabled by default; connects to loopback `ws://127.0.0.1:17391` with a Pairing Token. Use the unified [`to-md-mcp`](https://github.com/Tendo33/to-md-mcp) router (`npx -y to-md-mcp`, manages Journal + arXiv + Zhihu in one MCP config).
 - **Save straight into your notes** — Pick your notes folder once in Settings; after that, **Save to …** writes the `.md` file and its images (in `images/`) there. If the browser withdraws access, one click in the popup restores it. Browsers that can't write to a folder, such as Firefox, can use **Save to Obsidian** instead (enter your vault name), with a ZIP download for images.
 - **Save images locally** — Images are kept with the note, or packed in a ZIP (the note is named after the article) when you download. Cross-site figures from Springer / BMC / Nature, Oxford Academic, and PLOS are fetched in the background. After a download, the popup offers "Show in folder".
@@ -57,7 +57,7 @@
 | Nature / Scientific Reports | Europe PMC JATS (by DOI) | the page |
 | Frontiers | Frontiers' own XML | Europe PMC JATS → the page |
 | MDPI | Europe PMC JATS (by DOI) | the page |
-| PLOS | Europe PMC JATS (by DOI) | the page |
+| PLOS | PLOS' own XML | Europe PMC JATS → the page |
 | eLife | Europe PMC JATS (by DOI) | the page |
 | Wiley Online Library (including society journals on `*.onlinelibrary.wiley.com`) | Europe PMC JATS (by DOI, when open access) | the page (full text when you have access) |
 | Cell Press (`cell.com`) | Europe PMC JATS (by DOI, when open access) | the page |
@@ -73,9 +73,9 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 ### Install
 
-- **Chrome / Edge**: download `journal-md-v<version>-chrome.zip` from [GitHub Releases](https://github.com/Tendo33/journal-md/releases), unzip it, enable Developer mode in `chrome://extensions` (`edge://extensions`), and choose **Load unpacked**. Requires Chrome 121+.
+- **Chrome**: install from the [Chrome Web Store](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo). Requires Chrome 121 or later.
+- **Edge, or to install by hand**: download `journal-md-v<version>-chrome.zip` from [GitHub Releases](https://github.com/Tendo33/journal-md/releases), unzip it, enable Developer mode in `chrome://extensions` (`edge://extensions`), and choose **Load unpacked**.
 - **Firefox (140+)**: download `journal-md-v<version>-firefox.zip` from the same page (this section will point to AMO once the signed add-on is listed).
-- Chrome Web Store and Edge Add-ons listings are in preparation.
 
 ### Usage
 
@@ -85,13 +85,14 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 | Entry point | What it does |
 | --- | --- |
-| **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy and Hide, or turn it off in Settings |
-| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Quick PDF parse; cloud "Parse PDF" once a key is set |
+| **Page button** | **M↓** at the bottom right of article pages: click to save, right-click to copy, drag to move; hover for Copy, Ask AI and Hide (point at Ask AI for ready-made questions; one click copies the text and opens your AI site), or turn it off in Settings |
+| **Toolbar popup** | Shows platform, title, DOI / PMCID / PMID, and full-text source; Save to your notes folder, Export, Copy, Save PDF text only; cloud "Convert PDF" once a key is set |
+| **An open PDF** | Open a PDF from any site in the browser and click the toolbar icon to save it, copy it or ask an AI, using the text inside the PDF; coming from an article page, its title, authors and any unasked question come along |
 | **Shortcut** | Export `Alt+Shift+J` (`Option+Shift+J` on macOS); copy has no default, set one at `chrome://extensions/shortcuts` |
 | **Right-click menu** | "Export this page as Markdown", "Copy this page as Markdown" |
 
 > [!TIP]
-> When an article only exposes a PDF, try **Quick PDF parse** first—it runs locally via `pdf.js` in seconds with no API key required. Use PaddleOCR or MinerU when dealing with scanned PDFs or complex formulas and tables.
+> When an article only exposes a PDF, try **Save PDF text only** first—it runs locally via `pdf.js` in seconds with no API key required. Use PaddleOCR or MinerU when dealing with scanned PDFs or complex formulas and tables.
 
 ---
 
@@ -208,7 +209,7 @@ npm run package                   # build/*-chrome.zip, *-firefox.zip, SHA256SUM
 | Notes folder | Pick it once; the `.md` and images are written there | Not set |
 | Save images locally | Save images with the note, or in a ZIP when downloading; copies keep online links | On for a folder, off for downloads |
 | Show the Markdown button on article pages | The M↓ button at the bottom right | On |
-| Prefer structured full text | Try Europe PMC JATS first (Frontiers: its own XML); fall back to the page on failure or timeout | On |
+| Prefer structured full text | Try Europe PMC JATS first (Frontiers, PLOS: their own XML); fall back to the page on failure or timeout | On |
 | Look up free versions when abstract only | Query Unpaywall and bioRxiv / medRxiv by DOI (the DOI is the only thing sent) | On |
 | Elsevier API key | With a key, Elsevier articles (ScienceDirect, Cell, The Lancet, DOIs starting `10.1016/`, including when opened on PubMed) that show only an abstract are fetched as structured full text from the Elsevier API; Elsevier judges your subscription by your network. Request one free at the [Elsevier developer portal](https://dev.elsevier.com/apikey/manage). Stored in this browser only and sent only to `api.elsevier.com` | Not set |
 | Language | Follow browser / 中文 / English | Follow browser |
@@ -223,10 +224,10 @@ Changes save automatically. "Restore defaults" resets options only; it keeps you
 <summary><strong>Known Limitations</strong></summary>
 
 - On Springer Link / Nature pages tables show only their caption and a "full table" link (the table lives on a separate page); with Europe PMC JATS the tables are complete.
-- PLOS's JATS download redirects to a storage host without CORS, and MDPI's XML download sits behind a bot check, so those sites use Europe PMC or the page.
+- MDPI's XML download sits behind a bot check, so MDPI uses Europe PMC or the page.
 - eLife folds long figure captions behind "see more"; a page-only export may carry the shortened caption (Europe PMC JATS has the full one).
 - MinerU gets only the PDF link and downloads it itself, so PDFs that need a login or subscription usually fail there; PaddleOCR gets the file downloaded by your browser and does not have this problem (50 MB per file).
-- Local `pdf.js` Quick PDF parse reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
+- "Save PDF text only" (local `pdf.js`) reads only the PDF text layer—formulas, tables, and figures may be incomplete, and scanned PDFs require cloud PDF parsing.
 
 </details>
 

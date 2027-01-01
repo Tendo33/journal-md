@@ -5,6 +5,7 @@
 //   4. 都取不到结构化全文 → 只返回链接（arXiv 交给 arXiv to Markdown；PDF 可以交给 PDF 解析）
 // 结果按 DOI 缓存 10 分钟；超时、网络错误不缓存。
 import { normalizeDoi } from '../ids';
+import { isSupportedHost } from '../sites/registry';
 import { lookupUnpaywall } from './unpaywall';
 import { findPreprint, fetchPreprintXml } from './biorxiv';
 
@@ -36,16 +37,20 @@ export async function findOpenVersion(doi, deps) {
     links.push(linkOf(l));
   }
 
+  const readable = [];
   for (const l of locations.filter((x) => x.kind === 'pmc')) {
     const res = await deps.fetchJats(l.pmcid).catch(() => ({ ok: false }));
     if (res && res.ok) return { ok: true, xml: res.xml, route: OPEN_ROUTES.PMC, source: { kind: 'pmc', pmcid: l.pmcid, url: l.url, version: l.version }, links };
+    // Europe PMC 不给这篇的全文（作者稿多半不给）：PMC 的网页免费能看，插件在那里也能导出
+    readable.push({ ...linkOf(l), kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${l.pmcid}/`, pdfUrl: '', repository: 'PubMed Central' });
   }
   if (pre.ok && pre.xmlUrl) {
     const res = await deps.fetchPreprintXml(pre.xmlUrl).catch(() => ({ ok: false }));
     if (res && res.ok) {
-      return { ok: true, xml: res.xml, route: OPEN_ROUTES.PREPRINT, source: { kind: 'preprint', server: pre.server, doi: pre.doi, url: pre.url, version: pre.version, date: pre.date }, links: links.filter((x) => x.kind !== 'preprint') };
+      return { ok: true, xml: res.xml, route: OPEN_ROUTES.PREPRINT, source: { kind: 'preprint', server: pre.server, doi: pre.doi, url: pre.url, version: pre.version, date: pre.date }, links: [...readable, ...links.filter((x) => x.kind !== 'preprint')] };
     }
   }
+  links.unshift(...readable);
   const transient = [upw, pre].some((r) => !r.ok && ['timeout', 'network'].includes(r.reason));
   return { ok: false, reason: links.length ? 'links_only' : transient ? 'network' : 'not_found', links };
 }
@@ -79,4 +84,16 @@ export function createOpenVersionService({ fetchImpl, fetchJats, maxEntries = 16
     return p;
   }
   return { get, _cache: cache };
+}
+
+/** 能在页面里直接读出文字的 PDF 地址：arXiv 允许跨站读取，受支持的站点本来就有权限；别的仓库读不到，给空 */
+export function readablePdf({ kind, url, pdfUrl }) {
+  if (kind === 'pmc') return '';
+  try {
+    const target = new URL(kind === 'arxiv' ? url.replace('/abs/', '/pdf/') : pdfUrl);
+    const arxiv = target.hostname === 'arxiv.org' && target.pathname.startsWith('/pdf/');
+    return target.protocol === 'https:' && (arxiv || isSupportedHost(target.hostname)) ? target.href : '';
+  } catch (_) {
+    return '';
+  }
 }

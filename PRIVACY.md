@@ -20,6 +20,10 @@ Settings only: interface language, theme preference (light / dark / system), fil
 - **Optional local MCP bridge settings and pairing token** (`mcpEnabled`, `mcpPort`, `mcpVaultSubdir`, `mcpToken`): stored only in this browser profile and used only on `127.0.0.1` when enabled (see below).
 - **Recent exports and export job progress** (`recentExports`, `exportJobs`): up to 20 recent entries on this device (see below).
 
+### `chrome.storage.session` (memory only)
+
+- **A question that has not been asked yet** (`unasked`): its words, the article's identifiers and address, and which other open articles were to come along. It is kept in the browser's memory (`chrome.storage.session`) so you can go on after closing the popup, signing in or reloading the page. It is never written to disk by the extension, and is forgotten once asked, after 30 minutes, or when the browser closes.
+
 ### Notes folder and exports
 
 **Notes folder**: if you choose a folder in Settings, the browser gives the extension access to that folder only. The extension keeps the browser's reference to it in its own local storage (IndexedDB), writes the notes and images you save into it, and does not read your existing notes or send anything about the folder anywhere. "Turn off" in Settings removes the reference; the browser can also withdraw access at any time.
@@ -28,11 +32,13 @@ Settings only: interface language, theme preference (light / dark / system), fil
 
 **Recent exports**: the last 20 articles you exported, for the list in the popup. Each entry has only the title, whether it succeeded, the time, and the browser's download number so the file can be shown in its folder. It stays on your device.
 
-Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder.
+Copying an article writes its Markdown to your clipboard. Downloads go to your browser's download folder. When you choose a question under “Ask an AI”, the question and the text go to your device clipboard and the AI site you selected opens in a new tab. The extension sends nothing to that site and puts none of the text in its address; pasting and sending are up to you. To offer asking about several articles at once, the popup reads the addresses and titles of the articles open in the same window; it reads their text only after you tick that box and choose a question. Your choice of site is stored on this device.
 
 ## Network requests
 
 Nothing is requested when a page loads or when you open the popup. The in-page button only reads the extension's own settings.
+
+If the article's page has no full text but the same article is open in another of your tabs, the extension uses the text from that tab. This happens entirely on your device: it asks the other open article tabs for their identifier, and only one with the same DOI is read.
 
 ### When you export or copy
 
@@ -41,6 +47,7 @@ Nothing is requested when a page loads or when you open the popup. The in-page b
 | `https://www.ebi.ac.uk/europepmc/` (Europe PMC, EMBL-EBI) | On PMC and Europe PMC article pages, and on PubMed pages that show a PMCID | The article's PMCID, to fetch its open-access full text (`fullTextXML`) |
 | `https://www.ebi.ac.uk/europepmc/` | On Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis, and ScienceDirect pages, when "Prefer structured full text" is on (default) | The article's DOI, to look up its PMCID; then the PMCID if the article is open access |
 | `https://www.frontiersin.org/` | On Frontiers pages, when "Prefer structured full text" is on | A request for the article's own XML file, made from the page itself like any other request the page makes |
+| `https://journals.plos.org/`, which redirects to PLOS's own storage (`corpus-prod.…r2.cloudflarestorage.com`) | On PLOS pages, when "Prefer structured full text" is on | A request for the article's own XML file, without cookies |
 | `https://www.mdpi.com/` | On MDPI pages | One request for the article page you are viewing (same address), made from the page itself like a reload, because the site re-renders its formulas after loading; nothing else is sent |
 | `https://api.unpaywall.org/` (Unpaywall, OurResearch) | Only when the page shows just the abstract and "Look for a free version" is on (default) | The article's DOI and the extension's contact address (`Tendo33@users.noreply.github.com`, required by Unpaywall), to find legal free copies (PMC, preprints, institutional repositories) |
 | `https://api.biorxiv.org/`, `https://www.biorxiv.org/`, `https://www.medrxiv.org/` (Cold Spring Harbor Laboratory) | Same as above | The article's DOI, to find its bioRxiv / medRxiv preprint; then a request for that preprint's full-text XML |
@@ -87,7 +94,7 @@ If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bri
 
 | Permission | Why |
 | --- | --- |
-| `activeTab`, `scripting` | Read the current tab's address when you click the toolbar icon, and inject the converter into an article tab that was open before the extension was installed |
+| `activeTab`, `scripting` | Read the current tab's address when you click the toolbar icon or use the shortcut, read the text of a PDF open in that tab when you save, copy or ask, and inject the converter into an article tab that was open before the extension was installed |
 | `storage` | Save settings, PDF keys and the last PDF task (see above) |
 | `downloads` | Save `.md`, `.zip` and PDF parsing results |
 | `offscreen` | Chrome / Edge only: open a hidden local extension page to trigger Blob downloads with their intended filenames so other extensions cannot reset exported filenames to `download.md` |
@@ -100,7 +107,7 @@ If you explicitly switch on the optional **Agent / MCP & Direct Vault Save** bri
 | `https://paddleocr.aistudio-app.com/*`, `https://*.bj.bcebos.com/*` | PDF parsing with PaddleOCR. Contacted only when you click "Parse PDF" with PaddleOCR selected and a key entered |
 | `https://mineru.net/*`, `https://cdn-mineru.openxlab.org.cn/*` | PDF parsing with MinerU. Contacted only when you click "Parse PDF" with MinerU selected and a key entered |
 | `https://media.springernature.com/*`, `https://oup.silverchair-cdn.com/*` | Download the images of Springer Link / BMC / Nature / Oxford Academic articles (these image servers do not allow web pages to download them). Contacted only when you save images |
-| `https://corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com/*` | PLOS's image storage (every PLOS figure and formula image redirects to this one Cloudflare R2 bucket). Contacted only when you save images from a PLOS article |
+| `https://corpus-prod.f505aadad1e46610c8f8563037eb3c4b.r2.cloudflarestorage.com/*` | PLOS's file storage (every PLOS figure, formula image and article XML redirects to this one Cloudflare R2 bucket). Contacted only when you export a PLOS article |
 | `declarativeNetRequestWithHostAccess` | Remove the `Origin` header on the extension's own requests to `paddleocr.aistudio-app.com` only. The rule is present from install, but no request goes to that domain unless you parse a PDF with PaddleOCR |
 
 All of these are granted when you install the extension, in both Chrome/Edge and Firefox. The extension declares no optional permissions and never asks for a permission while you use it.

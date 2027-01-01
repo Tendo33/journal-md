@@ -11,20 +11,26 @@ import { MSG } from '../utils/messages';
 import { downloadMarkdown, downloadZip } from './download';
 import { createBlobDownloader, downloadFilename } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
+import { fetchPlosXml } from './plos-xml';
 import { paintBadge } from '../utils/toolbar';
 import { createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
-import { isTrustedSender, isExtensionPageSender } from './message-guards';
+import { isTrustedSender, isExtensionPageSender, isPageReader } from './message-guards';
 import { createPdfRunner } from './pdf-task';
 import { createPdfRegistry } from '../pdf/providers';
-import { downloadPagePdf } from '../pdf/page-pdf';
+import { downloadPagePdf, passPdf } from '../pdf/page-pdf';
 import { saveDeliverable } from '@pdf-core/output/save.js';
 import { requirePaddleOriginRule, installPaddleOriginRuleListeners } from './paddle-origin-rule';
 import { scheduleReloadWhenIdle } from './dnr-reinit';
 import { createMcpBridge } from './mcp-bridge';
+import { OPEN_AI_SITE, openAiSiteFor } from '../utils/ai-sites';
+import { createOpenTabs } from './open-tab';
 import { createExporter } from './exporter';
+import { CANCEL_EXPORT } from '../utils/cancel';
 import { createJobRunner } from '../utils/export-jobs';
 import { recordRecent, titleFromFilename } from '../utils/recent-exports';
+import { shareWithPages } from '../utils/unasked';
+import { pdfName } from '../utils/open-pdf';
 import { readMineruZip, savePdfToFolder } from '../utils/parsed-pdf';
 
 const log = (...args) => console.warn('[journal-md]', ...args);
@@ -39,11 +45,13 @@ const jats = createJatsService({ fetchImpl: (...args) => fetch(...args) });
 const doiLookup = createDoiLookupService({ fetchImpl: (...args) => fetch(...args) });
 // 页面上只有摘要时找合法的免费全文（Unpaywall、bioRxiv / medRxiv）；PMC 版本复用上面的 JATS 服务和缓存
 const openVersions = createOpenVersionService({ fetchImpl: (...args) => fetch(...args), fetchJats: (pmcid) => jats.get(pmcid) });
+const openTabs = createOpenTabs({ tabs: chrome.tabs });
 const getLanguage = async () => resolveLanguage((await loadSettings()).language);
 const menus = createMenuBuilder({ menus: chrome.contextMenus, runtime: chrome.runtime, commands: chrome.commands, getLanguage, log });
 const runner = createActionRunner({
   tabs: chrome.tabs, scripting: chrome.scripting, action: chrome.action, log,
   describeError: async (error) => errorText(await getLanguage(), error),
+  exportPdf: ({ id, url, title }) => exporter.exportPage({ tabId: id, url, title: pdfName({ url, title }) }),
 });
 const mcpBridge = createMcpBridge({
   logger: { info: log, warn: log },
@@ -120,7 +128,7 @@ const pdf = createPdfRunner({
 
 export function handleMessage(message, sender) {
   // 只接受本扩展自己的页面和支持站点上的 content script（审查 N-4）
-  if (!message || !isTrustedSender(sender, chrome.runtime.id)) return null;
+  if (!message || !(isTrustedSender(sender, chrome.runtime.id) || isPageReader(sender, chrome.runtime.id, message))) return null;
   if (message.action === 'mcpGetStatus' || message.type === MSG.MCP_GET_STATUS) {
     return isExtensionPageSender(sender, chrome.runtime.id)
       ? Promise.resolve({ ok: true, status: mcpBridge.getStatus() })
@@ -139,10 +147,16 @@ export function handleMessage(message, sender) {
   switch (message.type) {
   case MSG.FETCH_JATS:
     return jats.get(message.pmcid);
+  case MSG.FETCH_PLOS_XML:
+    return fetchPlosXml(message.url);
   case MSG.LOOKUP_DOI:
     return doiLookup.get(message.doi);
   case MSG.FIND_OPEN_VERSION:
     return openVersions.get(message.doi);
+  case MSG.FIND_OPEN_TAB:
+    return isExtensionPageSender(sender, chrome.runtime.id) ? openTabs.find(message.doi, message.tabId) : null;
+  case MSG.READ_OPEN_TAB:
+    return sender.tab ? openTabs.read(message, sender.tab.id) : null;
   case MSG.FETCH_ELSEVIER:
     return loadPublisherKeys().then((keys) => fetchElsevierXml({ doi: message.doi, pii: message.pii }, keys.elsevier, { fetchImpl: (...args) => fetch(...args) }));
   case MSG.ELSEVIER_TEST:
@@ -154,9 +168,14 @@ export function handleMessage(message, sender) {
       : { tabId: sender.tab.id, url: sender.tab.url };
     return exporter.exportPage({ ...page, allowAbstract: message.allowAbstract === true });
   }
+  case CANCEL_EXPORT:
+    // 页面只能停自己的，弹窗按地址说停哪一页
+    return Promise.resolve({ ok: true, canceled: exporter.cancel(isExtensionPageSender(sender, chrome.runtime.id) ? { url: message.url } : { tab: sender.tab.id }) });
   case MSG.EXPORT_PROGRESS:
-    if (sender.tab) exporter.onImageProgress(sender.tab.id, message);
+    if (sender.tab) exporter.onPageProgress(sender.tab.id, message);
     return null;
+  case OPEN_AI_SITE:
+    return openAiSiteFor(message.site, sender.tab, message.files);
   case MSG.SAVE_NOTE:
     // 预览页可以指定去处并带上挑中的图片；页面里发来的（PDF 快速解析）用默认去处
     return exporter.deliver({ markdown: message.markdown, filename: message.filename, images: message.images || [] }, isExtensionPageSender(sender, chrome.runtime.id) ? message.target : undefined)
@@ -164,6 +183,10 @@ export function handleMessage(message, sender) {
       .then((saved) => ({ ok: true, ...saved }), (e) => ({ ok: false, error: e.code, ...e.details }));
   case MSG.FETCH_ASSET:
     return fetchAsset(message.url);
+  case MSG.FETCH_PDF:
+    return passPdf(message.url);
+  case MSG.PDF_READER:
+    return sender.tab ? chrome.scripting.executeScript({ target: { tabId: sender.tab.id }, files: ['pdf-fast.js'] }).then(() => ({ ok: true }), () => ({ ok: false })) : null;
   // PDF 解析只能由扩展自己的页面发起（弹窗里的确认、设置页的测试连接），网页脚本没法替用户确认
   case MSG.PDF_START:
     return isExtensionPageSender(sender, chrome.runtime.id) ? pdf.start(message.request || {}) : null;
@@ -203,6 +226,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   const action = menuAction(info.menuItemId);
   if (action) runner.run(tab, action);
 });
+
+shareWithPages();
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   const action = command === 'export-markdown' ? 'download' : command === 'copy-markdown' ? 'copy' : null;

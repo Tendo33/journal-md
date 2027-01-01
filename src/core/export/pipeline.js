@@ -2,11 +2,12 @@
 //   PMC / Europe PMC 页：有 PMCID 且开启「优先结构化来源」→ Europe PMC fullTextXML；失败或超时 → 当前页 DOM
 //   PubMed 页：DOM 取题录和摘要；有 PMCID → Europe PMC 全文；否则「仅摘要」
 //   出版商页（Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife），开启「优先结构化来源」时：
-//     同站 XML（目前只有 Frontiers 的 citation_xml_url）→ 按 DOI 查 Europe PMC，开放获取就取 fullTextXML → 当前页 DOM
+//     出版商自己的 XML（Frontiers 的 citation_xml_url、PLOS 的 Download XML）→ 按 DOI 查 Europe PMC，开放获取就取 fullTextXML → 当前页 DOM
 // 只剩摘要、是 Elsevier 的文章（10.1016/ 或 ScienceDirect 的 PII）、用户填了 Elsevier API Key 时：先取 Elsevier 全文接口（正式版，按机构网络判断权限）
 // 只剩摘要、开启了「查找免费版本」时：按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（后台），取 PMC 或预印本的 JATS（见 core/oa/open-version.js）
 // 最后只剩摘要时默认不导出（返回 ERR.ABSTRACT_ONLY，带全文 / PDF 链接），用户在弹窗里选「仍导出摘要」才传 allowAbstract
 // 纯函数 + 注入依赖（fetchJats、services），content script 和测试共用。
+import { readablePdf } from '../oa/open-version';
 import { hasBody, hasContent, SOURCE_ROUTES } from '../article-ir';
 import { parseJats } from '../parsers/jats';
 import { parseElsevier } from '../parsers/elsevier';
@@ -14,25 +15,50 @@ import { isElsevierDoi } from '../elsevier/client';
 import { extractPmc } from '../adapters/pmc';
 import { extractEuropePmc } from '../adapters/europepmc';
 import { extractPubmed } from '../adapters/pubmed';
-import { PUBLISHER_ADAPTERS } from '../adapters/publishers';
+import { PUBLISHER_ADAPTERS, PUBLISHER_CONFIGS } from '../adapters/publishers';
+import { addExtraFigures, extractTablePage } from '../adapters/dom-article';
 import { detectSite } from '../sites/registry';
 import { renderMarkdown } from '../render/markdown';
+import { escapeMarkdown, MISSING_FORMULA } from '../render/inline';
 import { buildFilename } from '../filename';
 import { normalizeExportSettings } from '../export-options';
 import { ERR, NOTICE } from '../errors';
 import { normalizePmcid } from '../ids';
 import { planAssets, assetAlternates } from './zip-plan';
+import { signInWall } from '../sign-in-wall';
 import { isOpenAccessPdf } from '../oa/open-access';
+import { findRetraction, mergeRetraction } from '../retraction';
 
-const DOM_ADAPTERS = {
+/** 站点 id → 从页面取文章；to-md-mcp 的离线转换也用 */
+export const DOM_ADAPTERS = Object.fromEntries(Object.entries({
   pmc: extractPmc,
   europepmc: extractEuropePmc,
   pubmed: extractPubmed,
   ...PUBLISHER_ADAPTERS,
-};
+}).map(([id, extract]) => [id, (doc, url, ids) => {
+  const ir = extract(doc, url, ids);
+  const retracted = findRetraction(doc, url, ir.meta);
+  if (retracted) ir.meta.retracted = retracted;
+  return ir;
+}]));
 
 function fail(error, extra = {}) {
   return { ok: false, error, ...extra };
+}
+
+const VERIFY_TITLE = /^(just a moment|attention required|verify(ing)? (that )?you are (a )?human|are you a (robot|human)|human verification|security (check|verification)|client challenge|请稍候|安全验证)/i;
+
+/** 网站拦下来的人机验证页（Cloudflare 等）：地址还是文章的，内容不是。只在取不到正文时才看 */
+export function isVerificationPage(doc) {
+  return VERIFY_TITLE.test((doc.title || '').trim())
+    || !!doc.querySelector('#challenge-form, #challenge-error-text, #cf-challenge-running, #px-captcha, script[src*="/cdn-cgi/challenge-platform/"][src*="/orchestrate/"]');
+}
+
+const MISSING_TITLE = /^\W*(?:(?:error )?404\b|(?:page|article|content|document|doi) (?:not found|unavailable|does not exist|cannot be found)|not found\b|找不到页面)/i;
+
+/** 地址像文章、网站却说没有这一页（撤下、写错的 DOI）。只在取不到正文时才看 */
+export function isMissingPage(doc) {
+  return !doc.querySelector('meta[name="citation_title" i]') && [doc.title, doc.querySelector('h1')?.textContent].some((x) => MISSING_TITLE.test((x || '').trim()));
 }
 
 /** 页面状态检查（不联网）：popup 显示平台、ID、可用通道 */
@@ -52,12 +78,16 @@ export function inspectPage(doc, url, rawSettings) {
   const ir = DOM_ADAPTERS[det.site.id](doc, url, det.ids);
   const m = ir.meta;
   const domFull = det.site.id !== 'pubmed' && hasBody(ir);
+  if (!hasContent(ir) && isVerificationPage(doc)) return { ...base, ok: false, error: ERR.VERIFICATION };
+  if (!hasContent(ir) && isMissingPage(doc)) return { ...base, ok: false, error: ERR.PAGE_MISSING };
   return {
     ...base,
     ok: !!m.title,
     error: m.title ? undefined : ERR.NO_CONTENT,
     title: m.title,
+    retracted: m.retracted || null,
     ids: { doi: m.doi, pmid: m.pmid, pmcid: m.pmcid },
+    locked: domFull ? null : signInWall(doc, url),
     // L3 PDF 解析用：PDF 地址、是否开放获取（只用于显示，不拦截上传），任务文件名和 front matter 用的题录
     pdf: m.pdfUrl ? { url: m.pdfUrl, openAccess: isOpenAccessPdf({ pageUrl: url, pdfUrl: m.pdfUrl, license: m.license }), license: m.license } : null,
     meta: {
@@ -71,27 +101,30 @@ export function inspectPage(doc, url, rawSettings) {
       issue: m.issue,
       pages: m.pages,
       url: m.url || url,
+      ...(m.retracted ? { retracted: m.retracted } : {}),
       authors: (m.authors || []).slice(0, 50).map((a) => ({ name: a.name })),
     },
     routes: {
       // jats：有 PMCID 才可能；是否真的可用（OA）要由后台探测
       jats: det.site.publisher
-        ? settings.preferJats && !!(m.doi || (det.site.siteXml && siteXmlUrl(doc, url)))
+        ? settings.preferJats && !!(m.doi || (det.site.siteXml && siteXmlUrl(doc, url, det.site.xmlLink)))
         : !!m.pmcid && (det.site.id === 'pubmed' || settings.preferJats),
       dom: domFull,
+      // 别处的免费版本：按 DOI 查，保存或提问时才联网
+      open: settings.findOpenVersions && !!m.doi,
       abstract: (ir.abstract || []).length > 0,
     },
   };
 }
 
-const FLOAT_KEY = /^\s*(extended data\s+|supplementary\s+)?(fig(?:ure)?|table|box)\.?\s*(S?\d+[A-Za-z]?)\b/i;
+const FLOAT_KEY = /^\s*(extended data\s+|supplementary\s+)?(fig(?:ure)?|table|box)\.?\s*(S?\d+[A-Za-z]?)\b(?:\s*[-–—]\s*(?:figure|table)\s+supplement\s+(\d+))?/i;
 
 /** 「Fig. 1」「Figure 1」「Extended Data Table 2」→ fig:1 / table:2 / extended:table:2，用来对齐 JATS 和页面上的同一张图 */
 export function floatKey(label) {
   const m = String(label || '').match(FLOAT_KEY);
   if (!m) return '';
   const kind = /^fig/i.test(m[2]) ? 'fig' : m[2].toLowerCase();
-  return `${m[1] ? 'extended:' : ''}${kind}:${m[3].toUpperCase()}`;
+  return `${m[1] ? 'extended:' : ''}${kind}:${m[3].toUpperCase()}${m[4] ? `:s${m[4]}` : ''}`;
 }
 
 /**
@@ -114,7 +147,7 @@ export function preferPageImages(ir, dom) {
   return ir;
 }
 
-function finish(ir, settings, notices, now, format = 'md') {
+function finish(ir, settings, notices, now, format = 'md', looked = {}) {
   // ZIP：图片链接先写成包内路径（images/…），由调用方下载图片并打包
   const plan = format === 'zip' && settings.includeImages ? planAssets(ir) : null;
   const alternates = plan ? assetAlternates(ir) : null;
@@ -126,14 +159,24 @@ function finish(ir, settings, notices, now, format = 'md') {
     customTags: settings.customTags,
     appendBibtex: settings.appendBibtex,
   });
+  if (ir.meta.retracted) notices.push({ code: NOTICE.RETRACTED });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
-  if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl });
+  // 缺了什么按最后写出来的内容数，不按解析时的提示数
+  const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
+  if (formulas) notices.push({ code: NOTICE.FORMULA_MISSING, count: formulas });
+  const tables = ir.tables.filter((x) => !x.rows.length && !x.src).length;
+  const pictures = ir.tables.filter((x) => !x.rows.length && x.src).map((x) => x.src);
+  if (pictures.length) notices.push({ code: NOTICE.TABLE_IMAGE, count: pictures.length, urls: pictures });
+  if (ir.notices.includes(NOTICE.FIGURE_CUT)) notices.push({ code: NOTICE.FIGURE_CUT });
+  if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
+  if (ir.meta.abstractOnly) notices.push({ code: NOTICE.ABSTRACT_ONLY, fullTextUrl: ir.meta.fullTextUrl, ...looked });
   return {
     ok: true,
     markdown,
     filename: buildFilename(ir.meta, settings.filenameTemplate),
     route: ir.sourceRoute,
     abstractOnly: !!ir.meta.abstractOnly,
+    complete: pageIsComplete(ir),
     notices,
     meta: {
       title: ir.meta.title,
@@ -172,10 +215,11 @@ export function staleDom(urlIds = {}, pageMeta = {}) {
   return ['pmcid', 'pmid'].some((k) => urlIds[k] && pageMeta[k] && !same(urlIds[k], pageMeta[k]));
 }
 
-/** 页面声明的同站 XML（citation_xml_url）；跨站的不用 */
-export function siteXmlUrl(doc, url) {
+/** 页面声明的同站 XML（citation_xml_url，或 xmlLink 指的下载链接）；跨站的不用 */
+export function siteXmlUrl(doc, url, xmlLink = '') {
   const meta = doc.querySelector('meta[name="citation_xml_url"]');
-  const href = meta && meta.getAttribute('content');
+  const link = xmlLink ? doc.querySelector(xmlLink) : null;
+  const href = (meta && meta.getAttribute('content')) || (link && link.getAttribute('href'));
   if (!href) return '';
   try {
     const x = new URL(href, url);
@@ -187,7 +231,7 @@ export function siteXmlUrl(doc, url) {
 }
 
 /**
- * 出版商 XML 里的图片是相对文件名（fpsyg-04-00863-g001.tif）：到当前页面上找同名的图片 / 文件链接，找不到就不给地址
+ * 出版商 XML 里的图片是相对文件名（fpsyg-04-00863-g001.tif）或 DOI（info:doi/10.1371/journal.pcbi.1.g001，末尾不是扩展名）：到当前页面上找同名的图片 / 文件链接，找不到就不给地址
  */
 export function domAssetResolver(doc, url) {
   const urls = [];
@@ -199,27 +243,65 @@ export function domAssetResolver(doc, url) {
   }
   const links = Array.from(doc.querySelectorAll('a[href]')).map((a) => { try { return new URL(a.getAttribute('href'), url).href; } catch (_) { return ''; } }).filter(Boolean);
   return (href, kind) => {
-    const base = String(href || '').split(/[?#]/)[0].split('/').pop().replace(/\.[a-z0-9]{2,5}$/i, '').toLowerCase();
+    const name = String(href || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
+    const base = /^info:doi\//i.test(href) ? name : name.replace(/\.[a-z0-9]{2,5}$/, '');
     if (!base || base.length < 4) return '';
     const pool = kind === 'image' ? urls : links;
     return pool.find((u) => u.toLowerCase().includes(base)) || '';
   };
 }
 
-/** Reuse the article extraction that confirms the server DOM has a body. */
+/**
+ * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在本页缺了东西时用（eLife：公式画出来后取不到内容、图注被截短）：
+ * 服务器的 HTML 里还是 MathML 或 TeX 原文，图注也是全的；附图在另一页，同时取来。缺的没有变少就用当前页面。
+ */
 async function extractPage(det, doc, url, services) {
   const extract = (page) => DOM_ADAPTERS[det.site.id](page, url, det.ids);
-  if (det.site.serverHtml && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
-    const res = await callService(services.fetchPageHtml, url.split('#')[0]);
+  const current = det.site.serverHtml ? null : extract(doc);
+  if ((det.site.serverHtml || current.lost) && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
+    const page = url.split(/[?#]/)[0].replace(/\/$/, '');
+    const cfg = PUBLISHER_CONFIGS[det.site.id];
+    const extra = cfg?.extraFigures && services.fetchFiguresPage;
+    const [res, figures] = await Promise.all([
+      callService(services.fetchPageHtml, url.split('#')[0]),
+      extra ? callService(services.fetchFiguresPage, page + cfg.extraFigures.page) : null,
+    ]);
     if (res.ok && res.html) {
       try {
-        const parsed = new DOMParser().parseFromString(res.html, 'text/html');
+        const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
+        const parsed = parse(res.html);
+        if (figures?.ok) addExtraFigures(parsed, parse(figures.html), cfg);
+        if (cfg?.extraFigures) addExtraFigures(parsed, doc, cfg);
         const ir = extract(parsed);
-        if (hasBody(ir)) return { doc: parsed, ir };
+        if (hasBody(ir) && (!current || ir.lost < current.lost)) return { doc: parsed, ir };
       } catch (_) { /* The current page remains available. */ }
     }
   }
-  return { doc, ir: extract(doc) };
+  return { doc, ir: current || extract(doc) };
+}
+
+const TABLE_REQUESTS = 3;
+
+/** 本页只放了「完整表格」链接的表（Springer / Nature）：到同一篇文章的表格页把内容取回来，取不到的保留链接 */
+async function fillTables(ir, url, siteId, services) {
+  const cfg = PUBLISHER_CONFIGS[siteId];
+  const queue = ir.tables.filter((x) => !x.rows.length && !x.src && x.href);
+  if (!queue.length || !cfg || !cfg.tablePage || !services.fetchTablePage || typeof DOMParser === 'undefined') return;
+  const total = queue.length;
+  let done = 0;
+  services.onTables?.(done, total);
+  const worker = async () => {
+    for (let table = queue.shift(); table; table = queue.shift()) {
+      const res = await callService(services.fetchTablePage, table.href);
+      services.onTables?.(++done, total);
+      if (!res.ok) continue;
+      try {
+        const got = extractTablePage(new DOMParser().parseFromString(res.html, 'text/html'), url, cfg, ir.refs);
+        if (got && got.rows.length) Object.assign(table, { rows: got.rows, foot: got.foot, href: '' });
+      } catch (_) { /* 保留链接 */ }
+    }
+  };
+  await Promise.all(Array.from({ length: TABLE_REQUESTS }, worker));
 }
 
 async function callService(fn, ...args) {
@@ -233,9 +315,10 @@ async function callService(fn, ...args) {
 /** 本页正文已经完整时，最多等 Europe PMC 这么久，再等就先用本页 */
 export const STRUCTURED_BUDGET_MS = 3000;
 
-/** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式不是图片 */
+/** 本页自己就能给出完整的文章：有正文，每张表都有内容（不是图片或「完整表格」链接），公式都取到了、不是图片 */
 export function pageIsComplete(ir) {
-  return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0) && !ir.notices.includes(NOTICE.EQUATION_IMAGE);
+  return hasBody(ir) && ir.tables.every((x) => x.rows.length > 0)
+    && ![NOTICE.EQUATION_IMAGE, NOTICE.FORMULA_MISSING, NOTICE.FIGURE_CUT].some((n) => ir.notices.includes(n));
 }
 
 /**
@@ -286,10 +369,10 @@ async function tryJats(pmcid, url, fetchJats, notices, verify) {
 /**
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date }} args
  */
-/** 出版商页面：同站 XML → Europe PMC（按 DOI）→ 返回 JATS 的 IR，失败返回 null（原因记进 notices） */
+/** 出版商页面：出版商自己的 XML → Europe PMC（按 DOI）→ 返回 JATS 的 IR，失败返回 null（原因记进 notices） */
 async function publisherJats({ det, dom, doc, url, fetchJats, services, notices }) {
   const sameDoi = (jatsMeta) => !dom.meta.doi || !jatsMeta.doi || same(jatsMeta.doi, dom.meta.doi);
-  const xmlUrl = det.site.siteXml ? siteXmlUrl(doc, url) : '';
+  const xmlUrl = det.site.siteXml ? siteXmlUrl(doc, url, det.site.xmlLink) : '';
   if (xmlUrl && services.fetchSiteXml) {
     const res = await callService(services.fetchSiteXml, xmlUrl);
     if (res.ok) {
@@ -304,6 +387,7 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
   }
   if (!dom.meta.doi || !services.lookupDoi) return null;
   const look = await callService(services.lookupDoi, dom.meta.doi);
+  if (look.retracted) dom.meta.retracted = mergeRetraction(dom.meta.retracted, { notice: '', reason: '' });
   if (!look.ok) {
     notices.push({ code: NOTICE.JATS_FALLBACK, reason: look.reason || 'network' });
     return null;
@@ -312,10 +396,10 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
   return tryJats(look.pmcid, url, fetchJats, notices, (jatsMeta) => !!jatsMeta.doi && same(jatsMeta.doi, dom.meta.doi));
 }
 
-/** 只有摘要、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接） */
-function abstractOnlyFailure(ir, notices, openVersions = []) {
+/** 取不到全文、用户没说要摘要：不生成文件，告诉调用方去哪里找全文（openVersions：别处的免费版本链接）。连摘要也没有的（来信、评论）是 no_content */
+function noFullText(ir, notices, openVersions = [], looked = '', locked = null) {
   const m = ir.meta;
-  return fail(ERR.ABSTRACT_ONLY, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
+  return fail((ir.abstract || []).length ? ERR.ABSTRACT_ONLY : ERR.NO_CONTENT, { notices, fullTextUrl: m.fullTextUrl || '', pdfUrl: m.pdfUrl || '', openVersions, looked, locked, meta: { title: m.title, doi: m.doi, pmid: m.pmid, pmcid: m.pmcid } });
 }
 
 /**
@@ -353,14 +437,15 @@ async function elsevierFullText(dom, url, ids, services, notices) {
  * 否则返回链接。PMC 版本的 JATS 必须是同一篇（DOI 一致）；预印本的对应关系来自 bioRxiv 自己，DOI 本来就不同。
  */
 async function openVersion(dom, url, services, notices) {
-  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [] };
+  if (!dom.meta.doi || !services.findOpenVersion) return { ir: null, links: [], looked: 'no_doi' };
   const res = await callService(services.findOpenVersion, dom.meta.doi);
   const links = Array.isArray(res.links) ? res.links : [];
-  if (!res.ok || !res.xml) return { ir: null, links };
+  const looked = !res.ok && ['network', 'timeout'].includes(res.reason) ? 'network' : 'yes';
+  if (!res.ok || !res.xml) return { ir: null, links, looked };
   try {
     const ir = parseJats(res.xml, { url, sourceRoute: res.route, assetUrl: res.route === SOURCE_ROUTES.JATS_PREPRINT ? () => '' : undefined });
-    if (!hasBody(ir)) return { ir: null, links };
-    if (res.route !== SOURCE_ROUTES.JATS_PREPRINT && !(ir.meta.doi && same(ir.meta.doi, dom.meta.doi))) return { ir: null, links };
+    if (!hasBody(ir)) return { ir: null, links, looked };
+    if (res.route !== SOURCE_ROUTES.JATS_PREPRINT && !(ir.meta.doi && same(ir.meta.doi, dom.meta.doi))) return { ir: null, links, looked };
     const page = dom.meta;
     // 题录以本页（正式发表版本）为准，正文来自免费版本
     ir.meta = { ...ir.meta, title: page.title || ir.meta.title, authors: page.authors.length ? page.authors : ir.meta.authors, journal: page.journal || ir.meta.journal, year: page.year || ir.meta.year, doi: page.doi, pmid: page.pmid || ir.meta.pmid, license: res.route === SOURCE_ROUTES.JATS_PREPRINT ? '' : ir.meta.license, url, keywords: ir.meta.keywords.length ? ir.meta.keywords : page.keywords, mesh: page.mesh || [], abstractOnly: false, fullTextSource: res.source };
@@ -368,15 +453,15 @@ async function openVersion(dom, url, services, notices) {
     notices.push({ code: NOTICE.OPEN_VERSION, ...res.source });
     return { ir, links };
   } catch (_) {
-    return { ir: null, links };
+    return { ir: null, links, looked };
   }
 }
 
 /**
  * @param {{ doc:Document, url:string, settings?:object, fetchJats:(pmcid:string)=>Promise<object>, now?:Date,
- *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>,
+ *   services?:{ lookupDoi?:(doi:string)=>Promise<object>, fetchSiteXml?:(url:string)=>Promise<object>, fetchPageHtml?:(url:string)=>Promise<object>, fetchTablePage?:(url:string)=>Promise<object>,
  *     findOpenVersion?:(doi:string)=>Promise<object>, fetchElsevier?:(ids:{doi:string,pii:string})=>Promise<object> },
- *   format?:'md'|'zip', allowAbstract?:boolean, budgetMs?:number }} args
+ *   format?:'md'|'zip', allowAbstract?:boolean|'last', budgetMs?:number }} args  allowAbstract：true 不找全文，直接要摘要；'last' 先找全文，找不到才要摘要
  */
 export async function exportArticle({ doc, url, settings: rawSettings, fetchJats, services = {}, now, format = 'md', allowAbstract = false, budgetMs = STRUCTURED_BUDGET_MS }) {
   const settings = normalizeExportSettings(rawSettings);
@@ -389,10 +474,32 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   const notices = [];
   const page = await extractPage(det, doc, url, services);
   const dom = page.ir;
+  /** 全文可能来自别处：本页说已撤稿的，写出来的笔记也要说 */
+  const written = (ir, ...rest) => {
+    const retracted = mergeRetraction(dom.meta.retracted, ir.meta.retracted);
+    if (retracted) ir.meta.retracted = retracted;
+    return finish(ir, ...rest);
+  };
   doc = page.doc;
   // 单页应用换了文章、DOM 还没更新时，URL 里的 ID 和页面上的对不上：不导出旧文章（审查 N-D）
+  if (!hasContent(dom) && isVerificationPage(doc)) return fail(ERR.VERIFICATION);
+  if (!hasContent(dom) && isMissingPage(doc)) return fail(ERR.PAGE_MISSING);
   if (staleDom(det.ids, dom.meta)) return fail(ERR.PAGE_CHANGED);
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
+  /** 本页没有全文：找别处的免费版本；都取不到时，说好了可以只带摘要的就带摘要 */
+  const elsewhere = async () => {
+    // 同一篇开在别的标签页里、那边有全文：那是用户自己打开的正式版本，最先用
+    const near = dom.meta.doi && services.readOpenTab ? await callService(services.readOpenTab, dom.meta.doi) : null;
+    if (near?.ok) return { ...near.result, notices: [...(near.result.notices || []), { code: NOTICE.OPEN_TAB, where: near.where }] };
+    const locked = signInWall(doc, url);
+    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: 'off' };
+    if (open.ir) return written(open.ir, settings, notices, now, format);
+    // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
+    if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
+    open.links = open.links.map((l) => ({ ...l, textUrl: readablePdf(l) }));
+    if (allowAbstract === 'last' && (dom.abstract || []).length) return written(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links, locked });
+    return noFullText(dom, notices, open.links, open.looked, locked);
+  };
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);
 
   if (det.site.id === 'pubmed') {
@@ -405,16 +512,14 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
         if (!ir.meta.pmid) ir.meta.pmid = dom.meta.pmid;
         if (!ir.meta.keywords.length) ir.meta.keywords = dom.meta.keywords;
         notices.push({ code: NOTICE.PUBMED_FULLTEXT });
-        return finish(ir, settings, notices, now, format);
+        return written(ir, settings, notices, now, format);
       }
     }
     if (!dom.meta.title) return fail(ERR.NO_CONTENT);
-    if (allowAbstract) return finish(dom, settings, notices, now, format);
+    if (allowAbstract === true && dom.abstract.length) return written(dom, settings, notices, now, format);
     const els = await elsevierFullText(dom, url, det.ids, services, notices);
-    if (els) return finish(els, settings, notices, now, format);
-    const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
-    if (open.ir) return finish(open.ir, settings, notices, now, format);
-    return abstractOnlyFailure(dom, notices, open.links);
+    if (els) return written(els, settings, notices, now, format);
+    return elsewhere();
   }
 
   if (det.site.publisher && settings.preferJats) {
@@ -424,28 +529,26 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       preferPageImages(ir, dom);
       if (!ir.meta.license) ir.meta.license = dom.meta.license;
       if (!ir.meta.keywords.length) ir.meta.keywords = dom.meta.keywords;
-      return finish(ir, settings, notices, now, format);
+      return written(ir, settings, notices, now, format);
     }
   } else if (pmcid && settings.preferJats) {
     const ir = await withinBudget((own) => tryJats(pmcid, url, fetchJats, own, verify), dom, budgetMs, notices);
     if (ir) {
       ir.meta.url = url;
       if (!ir.meta.pmid) ir.meta.pmid = dom.meta.pmid;
-      return finish(ir, settings, notices, now, format);
+      return written(ir, settings, notices, now, format);
     }
   }
   if (!dom.meta.title) return fail(ERR.NO_CONTENT);
   if (!hasBody(dom)) {
-    if (!(dom.abstract || []).length) return fail(ERR.NO_CONTENT);
     dom.meta.abstractOnly = true;
     dom.meta.fullTextUrl = dom.meta.doi ? `https://doi.org/${dom.meta.doi}` : '';
-    if (!allowAbstract) {
+    if (allowAbstract !== true || !(dom.abstract || []).length) {
       const els = await elsevierFullText(dom, url, det.ids, services, notices);
-      if (els) return finish(els, settings, notices, now, format);
-      const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [] };
-      if (open.ir) return finish(open.ir, settings, notices, now, format);
-      return abstractOnlyFailure(dom, notices, open.links);
+      if (els) return written(els, settings, notices, now, format);
+      return elsewhere();
     }
   }
-  return finish(dom, settings, notices, now, format);
+  await fillTables(dom, url, det.site.id, services);
+  return written(dom, settings, notices, now, format);
 }

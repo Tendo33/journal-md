@@ -1,9 +1,10 @@
 // JATS 元数据（front / abstract / front-back）与文末（back / ref-list / floats-group）提取。
 // 由 JatsParser 委托调用，保持 jats.js 聚焦于正文块/行内/图表树转换。
+import { jatsRetraction } from '../retraction.js';
 import { normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain, sectionHasContent } from '../article-ir.js';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids.js';
 import { normalizeLicense } from '../license.js';
-import { classifyBackSection } from './back-matter.js';
+import { classifyBackSection, classifySection, isCodeSection } from './back-matter.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 
 const CITATION_TAGS = ['element-citation', 'mixed-citation', 'citation', 'nlm-citation'];
@@ -34,7 +35,7 @@ export function flattenSectionIr(x) {
 export function pruneSection(ir, s) {
   const children = [];
   for (const c of s.children) {
-    const key = classifyBackSection(inlinesToPlain(c.title || []), c.type);
+    const key = classifySection(inlinesToPlain(c.title || []), c.type);
     if (key) ir.back[key].push(...c.blocks, ...c.children.flatMap((x) => flattenSectionIr(x)));
     else {
       const pruned = pruneSection(ir, c);
@@ -57,6 +58,14 @@ function extractAbstract(parser, am) {
   }
   const loose = parser.blocks(kids(main).filter((k) => !['sec', 'title'].includes(ln(k))));
   if (loose.length) parser.ir.abstract.unshift({ title: null, blocks: loose, children: [] });
+  // 作者写的通俗摘要（PLOS 的 Author summary、eLife 的 digest）：有自己的标题，接在摘要后面
+  for (const a of abs) {
+    const title = kids(a, 'title')[0];
+    if (a === main || !title || SKIP_ABSTRACT_TYPES.has(attr(a, 'abstract-type')) || attr(a, 'xml:lang') !== attr(main, 'xml:lang')) continue;
+    const sec = parser.section(a);
+    const blocks = [...sec.blocks, ...sec.children.flatMap((c) => parser.flattenSection(c))];
+    if (blocks.length) parser.ir.abstract.push({ title: sec.title, blocks, children: [] });
+  }
 }
 
 /** article-meta 里的基金、利益冲突、数据可用性 */
@@ -104,6 +113,8 @@ export function extractMeta(parser) {
   const titleGroup = child(am, 'title-group');
   const title = titleGroup && child(titleGroup, 'article-title');
   meta.title = title ? inlinesToPlain(parser.inlines(title)).replace(/\s+/g, ' ').trim() : '';
+  const retracted = jatsRetraction(parser.article, meta.title, findAll(front, 'related-article'));
+  if (retracted) meta.retracted = retracted;
   const subtitle = titleGroup && child(titleGroup, 'subtitle');
   if (subtitle && textOf(subtitle)) meta.title = `${meta.title}: ${textOf(subtitle)}`;
 
@@ -238,7 +249,7 @@ export function extractRefList(parser, list) {
 
 function extractBackSec(parser, node) {
   let s = parser.section(node);
-  const key = classifyBackSection(inlinesToPlain(s.title || []), attr(node, 'sec-type') || attr(node, 'notes-type'));
+  const key = classifySection(inlinesToPlain(s.title || []), attr(node, 'sec-type') || attr(node, 'notes-type'));
   if (key) {
     parser.ir.back[key].push(...s.blocks, ...s.children.flatMap((c) => flattenSectionIr(c)));
     return;
@@ -283,9 +294,9 @@ export function extractFloatsGroup(parser) {
   const fg = child(parser.article, 'floats-group');
   if (!fg) return;
   for (const k of kids(fg)) {
-    if (ln(k) === 'fig') parser.figure(k);
+    if (ln(k) === 'fig') parser.figures(k);
     else if (ln(k) === 'table-wrap') parser.table(k);
-    else if (ln(k) === 'fig-group') kids(k, 'fig').forEach((f) => parser.figure(f));
+    else if (ln(k) === 'fig-group') kids(k, 'fig').forEach((f) => parser.figures(f));
     else if (ln(k) === 'supplementary-material') parser.supp(k);
   }
   // 没被正文引用到的 box：作为独立小节放在正文末尾
@@ -297,11 +308,21 @@ export function extractFloatsGroup(parser) {
   }
 }
 
+const plainKey = (block) => blocksToPlain([block]).replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** 自己留着标题的「Code availability」各段：PMC 会把它们在 Data Availability Statement 里再抄一遍 */
+function codeSectionKeys(sections) {
+  return sections.flatMap((s) => [
+    ...(isCodeSection(inlinesToPlain(s.title || [])) ? flattenSectionIr(s).map(plainKey) : []),
+    ...codeSectionKeys(s.children || []),
+  ]);
+}
+
 export function dedupeBack(ir) {
   for (const key of ['acknowledgements', 'dataAvailability', 'funding', 'competingInterests']) {
-    const seen = new Set();
+    const seen = new Set(key === 'dataAvailability' ? codeSectionKeys([...ir.sections, ...ir.back.other]) : []);
     ir.back[key] = ir.back[key].filter((b) => {
-      const k = blocksToPlain([b]).replace(/\s+/g, ' ').trim().toLowerCase();
+      const k = plainKey(b);
       if (!k) return true;
       if (seen.has(k)) return false;
       seen.add(k);

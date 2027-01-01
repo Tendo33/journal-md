@@ -4,6 +4,7 @@ import { renderFrontMatter, formatExported } from './frontmatter.js';
 import { renderBibtex } from './bibtex.js';
 import { renderInlines, escapeLineStart, texForMarkdown, unwrapFootnoteGroups, encodeLinkTarget, safeUrl } from './inline.js';
 import { renderTableBody } from './table.js';
+import { retractionLine } from '../retraction.js';
 
 export const ABSTRACT_ONLY_MARKER = 'Abstract only / 仅摘要';
 export const OTHER_VERSION_MARKER = 'Full text from another version / 全文来自其他版本';
@@ -192,6 +193,7 @@ class Renderer {
       parts.push(`> **${OTHER_VERSION_MARKER}** — ${what}: <${src.url}>. It may differ from the published article.`);
     }
     parts.push(heading(1, oneLine(this.inl([{ t: 'text', v: m.title || 'Untitled' }]))));
+    if (m.retracted) parts.push(retractionLine(m.retracted));
     if (m.authors.length) parts.push(`**Authors:** ${this.inl([{ t: 'text', v: m.authors.map((a) => a.name).join(', ') }])}`);
     const cite = [];
     if (m.journal) cite.push(`*${this.inl([{ t: 'text', v: m.journal }])}*`);

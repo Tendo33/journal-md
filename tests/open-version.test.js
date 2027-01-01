@@ -112,12 +112,13 @@ describe('findOpenVersion', () => {
     expect(r).toMatchObject({ ok: true, route: OPEN_ROUTES.PREPRINT, xml: '<article>pre</article>', source: { kind: 'preprint', server: 'biorxiv', version: '2' } });
   });
 
-  test('preprint XML refused → links only, the preprint listed first', async () => {
+  test('preprint XML refused → links only, the readable PMC page first, then the preprint', async () => {
     const d = deps({ fetchJats: jest.fn(async () => ({ ok: false })), preprint: jest.fn(async () => PRE), fetchPreprintXml: jest.fn(async () => ({ ok: false, reason: 'http' })) });
     const r = await findOpenVersion(DOI, d);
     expect(r).toMatchObject({ ok: false, reason: 'links_only' });
-    expect(r.links.map((l) => l.kind)).toEqual(['preprint', 'arxiv', 'pdf']);
-    expect(r.links[0]).toMatchObject({ url: PRE.url, repository: 'bioRxiv' });
+    expect(r.links.map((l) => l.kind)).toEqual(['pmc', 'preprint', 'arxiv', 'pdf']); // PMC 的接口不给全文，网页还是能看
+    expect(r.links[0].url).toMatch(/^https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/$/);
+    expect(r.links[1]).toMatchObject({ url: PRE.url, repository: 'bioRxiv' });
   });
 
   test('nothing anywhere; network trouble is not cached', async () => {
@@ -141,4 +142,11 @@ describe('findOpenVersion', () => {
     await svc.get(DOI.toUpperCase());
     expect(fetchImpl.mock.calls.length).toBe(calls);
   });
+});
+
+test('能在页面里读出文字的 PDF：arXiv 和受支持的站点；别的仓库、PMC、http 都不算', () => {
+  const { readablePdf } = require('@core/oa/open-version');
+  expect(readablePdf({ kind: 'arxiv', url: 'https://arxiv.org/abs/1911.01234' })).toBe('https://arxiv.org/pdf/1911.01234');
+  expect(readablePdf({ kind: 'pdf', url: 'x', pdfUrl: 'https://www.nature.com/articles/a.pdf' })).toBe('https://www.nature.com/articles/a.pdf');
+  for (const l of [{ kind: 'pdf', pdfUrl: 'https://repo.example.edu/x.pdf' }, { kind: 'pdf', pdfUrl: 'http://www.nature.com/a.pdf' }, { kind: 'pdf', pdfUrl: '' }, { kind: 'pmc', pdfUrl: 'https://www.nature.com/a.pdf' }]) expect(readablePdf(l)).toBe('');
 });

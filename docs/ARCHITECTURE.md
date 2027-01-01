@@ -29,7 +29,7 @@ src/background/   src/content/   src/ui/   src/offscreen/ (仅依赖 utils/offsc
   - `export/pipeline.js`：端到端导出决策流水线
 - **`src/config/`**：`i18n.js` 国际化文案与 `settings.js` 扩展同步设置归一化。
 - **`src/utils/`**：跨入口共享基础设施（消息常量、结果文案 `result-text.js`、`job-result.js` 及 `to-md-mcp/shared/` 同步模块），禁止反向依赖 `core/`、`pdf/` 与任何运行壳层。
-- **`src/pdf/`**：PDF 后端注册表、站点页 PDF 下载与本地文字层提取（`text-extract.js`、`text-layout.js`），禁止反向依赖任何运行壳层。
+- **`src/pdf/`**：PDF 后端注册表、站点页 PDF 下载与本地文字层提取，禁止反向依赖任何运行壳层。
 - **`src/content/`**：支持站点注入脚本（`index.js`、图片抓取 `article-images.js` 与按需注入的 `pdf-fast.js`）；页面按钮和结果卡片来自共用的 `utils/page-ui.js`。
 - **`src/ui/`**：
   - `popup/popup.js` + `popup/popup-view.js` + `popup/pdf-row.js`（骨架是共用的 `utils/popup-app.js`）

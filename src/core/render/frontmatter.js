@@ -70,6 +70,7 @@ export function renderFrontMatter(meta, {
     add('fulltext_source', yamlScalar(meta.fullTextSource.url));
     if (meta.fullTextSource.version) add('fulltext_version', yamlScalar(meta.fullTextSource.version));
   }
+  if (meta.retracted) add('status', 'retracted');
   if (meta.abstractOnly) add('abstract_only', 'true');
   add('exported', exported);
 

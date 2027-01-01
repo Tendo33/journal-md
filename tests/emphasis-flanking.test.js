@@ -28,3 +28,8 @@ test.each([
 ])('unchanged: %s', (_name, nodes, expected) => {
   expect(md(...nodes)).toBe(expected);
 });
+
+test('two formulas next to each other are kept apart', () => {
+  const math = (tex) => ({ t: 'math', tex });
+  expect(md(text('as '), math('a'), math('b'), text(' and '), math('c'), text(','), math('d'))).toBe('as $a$ $b$ and $c$,$d$');
+});

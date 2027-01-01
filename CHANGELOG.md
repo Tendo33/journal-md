@@ -4,6 +4,70 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Formulas in braces on Springer and BMC pages display in KaTeX: the column format `*{20}l` is written out.
+- Text read out of a PDF keeps superscripts and subscripts: `R<sup>e</sup>`, `10<sup>−3</sup>` and `x<sub>i</sub>` instead of Re, 10−3 and xi, and footnote or reference numbers no longer stick to the word before them (`^` and `_` in displayed formulas). Words with the letters ff or fi stored under the font's own numbers are whole again (“effects”, not “e▯ects”). Tables in small type a little below their caption are no longer missed, headers run together over several columns are split, and sentences cut by figures or pages of tables are joined.
+- On the preview page, a text without sections no longer says that the sections it needs get ticked.
+- Pages with nothing to export no longer end at a dead end: a missing article links to its DOI and the site's home page, and the last line stops saying that the right-click menu can export it.
+- On the preview page, the big button turns into “Copy again” once the AI site is open, and no longer opens another tab.
+- Messages about a PDF that could not be read are one plain sentence instead of three parts joined by colons.
+- Retracted articles are marked: the popup says so before you export and links the notice, and the note opens with a line about it (plus `status: retracted` in the properties; on PLOS the editors' reason comes along). It is recognised from the page, the article's XML or its Europe PMC record.
+- When the site has no such page, the popup says so instead of offering to look for the full text.
+- Text read out of a PDF now holds its tables as tables: they are rebuilt from where the words stand, sit under their caption and give their PDF page. Displayed formulas are kept in one piece and marked `[Formula, PDF p. N]`. Whole-page tables printed sideways, which used to be dropped without a word, are read too.
+- Plainer words throughout: lengths are given in words instead of tokens, the steps say where to drag the PDF, “Re-read page and copy” and “Error details” say what they do, and a second copy explains its “(1)”. When the free copy was looked for but could not be used, the result says that the page had everything.
+- After saving again, the popup gives the name the file really got, such as “Title (1).md”, and the button says beforehand that it makes another file.
+- Asking about a PDF picks the right sections more often: author lists are no longer taken for headings, subheadings such as “3.3 fMRI-NF …” are recognised, references laid out below a two-column page stay under References with one line per reference, and an abstract without a heading counts as the abstract.
+- On the preview page, the big button now brings what the text lacks by itself: with a question chosen it reads “Copy and open ChatGPT and the PDF” (or the images), so the PDF is no longer easy to miss. Going with the text only is one click in the message below.
+- Text read out of a PDF keeps its shape: paragraphs start where the paper starts them and continue across pages, columns, figures and footnotes; bold subheadings are recognised again; hyphens that belong to a word (`pre-trained`, `state-of-the-art`) stay; a narrow sidebar on the first page no longer lands inside the abstract; bullets become lists; the appendix after the references is no longer swallowed by them.
+- When something is missing, the preview page lists what to do with the PDF or the images, as the popup does. With a question chosen, one click copies it and opens the AI site together with them, and the offer stays after copying. In a question about several tabs, the steps name the paper whose PDF is meant.
+- After a save that lost something, the button beside the result says whether another try can bring it: “Try again for the rest” when it can, “Save another copy” when it would only make a second file. The option “Obsidian properties” is now “Obsidian tags at top”, which says what it adds and where. “Tries the free public version first” is now “Prefers a free copy with better math”.
+- After a question about several tabs, the popup says how many of them are incomplete, and the buttons for exporting, copying and picking parts say that they are about this tab only.
+- “Save the PDF’s text” is now “Save PDF text only”, and the popup says beside it that it holds less than the export, or that it is for when no full text is found. “Convert PDF with …” says when to use it too.
+- Click the icon on any PDF that is open in the browser, on whichever site: its text can be saved, copied, previewed or asked about. When the publisher sends a sign-in page instead of the PDF, or the free copy is on a university's site, the main button now opens that PDF; the question, the title and the authors are waiting there. A scan says so and leads to what can read it. No new permission. The PDF's text now follows the front matter style and tags from Settings.
+- Plainer words in the popup and the page card. “Quick PDF parse” is now “Save the PDF’s text”, “Is it solid?” is “Is it reliable?”, Europe PMC is introduced as a free full-text library, and the source of the text is said only once. The images option says it is for exports only, and the page card names the question it is preparing.
+- The popup shows a progress bar while it copies or asks, not only while it saves. When the pace is steady, the popup and the page also say about how long it will still take; when nobody can tell, they say nothing.
+- The popup and the page now say before the AI site opens that pasting is up to you. When a PDF, a free full text or images go along, the steps are listed in order (paste, save the PDF, drag it in) together with what the file adds.
+- Saving or copying from the page button now goes on when the page has no full text but a PDF can be read, the article's own or a free version. One click on the card takes its text, shows which page it is on, can be cancelled, and says where the text comes from. Only the popup could do this before.
+- A question that did not get asked is still there when you come back: after closing the popup, signing in, reloading the page, or moving on from PubMed to the publisher's page. One click, or Enter for your own words, goes on with it. It is kept in memory only, for half an hour.
+- The result card no longer covers the questions beside the round button.
+- When something is missing from the text, you can act on it right there: read the page again for tables and formulas that were not fetched, or open the AI site together with the pictures of tables or the PDF.
+- “Look now” and “Quick PDF parse” can be cancelled too, and the quick parse shows which page it is on. After a cancel no further page is read, no further request is sent and nothing is saved.
+- Saving, copying and asking an AI can be cancelled while they run, in the popup and on the page. It stops at once, nothing is saved or copied, and you can start again straight away. Once the file is being written, or the browser is asking where to save it, there is no Cancel.
+- Ask an AI from the page itself, without opening the popup. Point at the round button, then at “Ask AI”: the questions appear, and one click copies the question with the sections it needs and opens the AI site you chose. You can also type your own question. If the text is incomplete, the page says what is missing before opening anything. No new permission is needed. Where only the abstract is available, you are asked whether to go ahead with that.
+- When tables are fetched from their own pages, the popup says how many have arrived, for example “Getting tables 3/8”.
+- Articles open in other tabs of the window can be asked about together: tick one box in the popup, then choose a question such as “Compare” or “Conflicts?”. You get one text with every article numbered and named, holding only the sections the question needs. An article you can only see the abstract of comes along as an abstract, and the popup says so. One that could not be read is named, with the reason, before anything opens.
+- The popup has questions to ask an AI. One click copies the question with the sections it needs and opens the AI site you chose (ChatGPT, Claude, Gemini, DeepSeek, Kimi, Doubao, or none). You paste and send; the extension puts nothing into that site. If the text is incomplete, the popup says what is missing before opening anything.
+- The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
+
+### Changed
+- While a question is being prepared, the popup and the card on the page say which site opens next. Links that would close the popup and lose the question or copy are off until it is done. On the page only the card turns, not the round button as well.
+- When the full text can’t be read, your question is no longer lost. Every way on finishes it: open the AI site together with the free full text or the PDF, or ask with the abstract. The text says the full text comes as a file.
+- The popup says whether a free version was looked for. “Look again” shows only when the network failed.
+- The preview page no longer strikes through what you left out. Open a left-out part to read it without ticking it, then include it with one click. The line at the top says what is picked and what the whole is, for example “52 of 86 parts · ~31k of ~53k tokens”. In English, the popup now says “View & pick parts” and “Save images”.
+- When a page has only the abstract, or no text at all, the popup says so in a colored block above the export button, before you click anything, and says what will happen. “Look now” searches for a free full text without saving. Once one is found, the block says where it comes from.
+- When no full text can be had, the popup and the card on the page say so, and offer a free version elsewhere directly if there is one. On a publisher's own page you are no longer told to open the publisher's page.
+- Asking about several open tabs is said plainly: “Include 2 other tabs”, with a link that shows which ones before you tick anything. When there is only one, its title is shown.
+- The popup is rearranged. Each question for an AI has its own line that says what you will get, and all of them fit without scrolling. Export options sit under the export button, and links you rarely need moved to the end.
+- While something runs, it is shown on the button or question you clicked, and the popup says whether you may close it.
+- “Compare”, “Which first?” and “Conflicts?” bring the sections the question is about. The introduction always comes along, and the results are no longer missing from a comparison. The fewer papers you ask about, the more of each one is included.
+- PLOS articles use PLOS's own XML first, and Europe PMC only when that fails. Formulas and tables no longer depend on Europe PMC being up.
+- A note saved without some of its formulas or tables is shown in the warning color, and says how many are missing.
+- When everything was found on the page, the result no longer mentions that Europe PMC failed.
+
+### Fixed
+- “Code availability” and “Data and code availability” keep their own heading and place. They used to be folded into “Data availability” without a word.
+- “Quick PDF parse” failed on every PDF in browsers older than about Chrome 145, although the extension supports Chrome 121 and later.
+- When you ask about several open articles, the ones that show only an abstract now have their full text looked for first. If a free copy exists but can’t be converted from here, one button opens it beside the AI site. The preview and AI tools that use `allow_abstract` do the same.
+- “No open full text was found” is said only after a search. A free page in PubMed Central is no longer reported as “no full text”.
+- Articles without an abstract, such as letters and comments: free versions are now looked up on publisher pages too, and a PubMed page is no longer called “only the abstract” or saved as an empty note.
+- Asking an AI no longer says “Copied, but incomplete” when the full text merely came from another source, for example on a PubMed page. The preview page no longer shows that as a warning either.
+- Formulas and tables that are only images are now named, with how many tables, because an AI cannot read them. Tables were not mentioned at all before.
+- eLife: extra figures such as “Figure 2—figure supplement 1” are no longer left out, whether the text comes from the page or from Europe PMC, and long captions the page cuts short are saved in full. If one cannot be fetched, the result says so. The “Request a detailed protocol” link is no longer saved as text.
+- Frontiers: citations link to their references again when the text comes from the page.
+- Formulas that MathJax had not drawn yet (Springer, Nature) or had already drawn (eLife), and tables kept on their own pages (Springer, Nature), are no longer left out when the text comes from the page.
+- Two formulas next to each other no longer run together, which made Obsidian read them as the start of a separate block.
+- A human verification page is named as one, instead of “No article content was found”.
+
 ## [1.8.1] - 2026-12-30
 
 ### Fixed

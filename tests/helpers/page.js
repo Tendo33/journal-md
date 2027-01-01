@@ -49,7 +49,7 @@ export function openPage(html, { url = 'https://www.nature.com/articles/s41586-0
       query: async () => [{ id: 1, url, title: 'T', status: 'complete' }], get: async () => ({ id: 1, url, status: 'complete' }), create: jest.fn(async () => {}), update: jest.fn(async () => {}), reload: jest.fn(async () => {}),
       sendMessage: jest.fn(async () => ({})), onUpdated: { addListener: () => {}, removeListener: () => {} }, ...chrome.tabs,
     },
-    runtime: { id: 'x', lastError: null, getManifest: () => ({ version: '1.0' }), getURL: (p) => `chrome-extension://x/${p}`, openOptionsPage: jest.fn(), sendMessage: jest.fn(async () => ({})), onMessage: { addListener: () => {}, removeListener: () => {} }, ...chrome.runtime },
+    runtime: { id: 'x', lastError: null, getManifest: () => ({ version: '1.0' }), getURL: (p) => `chrome-extension://x/${p}`, openOptionsPage: jest.fn(), sendMessage: jest.fn(async () => ({})), onMessage: { addListener: jest.fn(), removeListener: () => {} }, ...chrome.runtime },
     storage: {
       sync: storageArea({ settings: { language: lang, ...settings } }, 'sync', listeners), local: storageArea(local, 'local', listeners), session: storageArea({}, 'session', listeners),
       onChanged: { addListener: (f) => listeners.push(f), removeListener: (f) => { listeners.splice(listeners.indexOf(f), 1); } },

@@ -106,6 +106,9 @@ export const SITES = [
     status: SITE_STATUS.SUPPORTED,
     publisher: true,
     openAccessHosts: ['journals.plos.org'],
+    siteXml: true,
+    xmlRoute: 'jats-plos',
+    xmlLink: 'a#downloadXml', // PLOS 不写 citation_xml_url，只有「Download XML」链接
     hosts: ['journals.plos.org'],
     article: (u) => {
       if (!/^\/[a-z]+\/article\/?$/.test(u.pathname)) return null;
@@ -258,3 +261,6 @@ export const SUPPORTED_PAGE_PATTERNS = [
   'https://www.tandfonline.com/doi/*',
   'https://www.sciencedirect.com/science/article/*',
 ];
+
+/** 同一篇在 PubMed 和出版商页面上地址不同，编号一样：在这边没问成的，到那边接着问 */
+export const noteIds = (ids = {}) => [ids.doi, ids.pmcid, ids.pmid].filter(Boolean).map((id) => String(id).toLowerCase());

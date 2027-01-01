@@ -21,7 +21,7 @@
     "message": "Copy this page as Markdown"
   },
   "routeJatsDeferred": {
-    "message": "Open-access version first"
+    "message": "Looks for a free copy, better for math"
   },
   "routeAbstract": {
     "message": "Abstract"
@@ -42,13 +42,14 @@
     "message": "Copied {count} characters."
   },
   "routeUsedJats": {
-    "message": "Source: Europe PMC (structured full text)."
+    "message": "Text from Europe PMC, a free full-text library."
   },
   "routeUsedDom": {
-    "message": "Source: this page."
+    "message": "Text from this page."
   },
+  "routeUsedDomWhole": { "message": "No free copy this time, so this is the text of this page. Its formulas and tables are all here." },
   "routeUsedElsevier": {
-    "message": "Source: Elsevier full-text API (structured full text)."
+    "message": "Text from Elsevier’s full-text API."
   },
   "noticeElsevierFulltext": {
     "message": "This page only shows the abstract; the full text comes from the Elsevier full-text API (your key and institution's network)."
@@ -69,7 +70,7 @@
     "message": "The Elsevier full-text API did not return the full text."
   },
   "routeUsedPreprint": {
-    "message": "Source: bioRxiv / medRxiv preprint (structured full text)."
+    "message": "Text from the bioRxiv / medRxiv preprint."
   },
   "noticeOpenPreprint": {
     "message": "This page only shows the abstract; the full text comes from the {server} preprint{version} and may differ from the published version."
@@ -78,13 +79,13 @@
     "message": "This page only shows the abstract; the full text comes from a free copy in PubMed Central."
   },
   "noticeOpenPmcAccepted": {
-    "message": "This page only shows the abstract; the full text comes from the author manuscript in PubMed Central and may differ from the published version."
+    "message": "This page only shows the abstract; the full text comes from the accepted manuscript in PubMed Central (peer reviewed, not yet typeset) and may differ from the published version."
   },
   "openVersion_submittedVersion": {
     "message": "preprint"
   },
   "openVersion_acceptedVersion": {
-    "message": "accepted manuscript"
+    "message": "accepted, not typeset"
   },
   "openVersion_publishedVersion": {
     "message": "published version"
@@ -93,43 +94,71 @@
     "message": "Open"
   },
   "noticeAbstractOnly": {
-    "message": "Abstract only: no open full text was found."
+    "message": "Abstract only. We looked and found no free full text."
+  },
+  "noticeAbstractFree": {
+    "message": "Abstract only. The free full text is at {where}."
+  },
+  "noticeAbstractOffline": {
+    "message": "Abstract only. The network failed while looking for a free full text."
+  },
+  "noticeAbstractAsked": {
+    "message": "Abstract only, without the article text."
   },
   "noticeFullTextLink": {
     "message": "Full text"
   },
   "noticeJats_timeout": {
-    "message": "Europe PMC did not respond in time."
+    "message": "Europe PMC, a free full-text library, did not respond in time."
   },
   "noticeJats_slow": {
-    "message": "Europe PMC was slow, so the export did not wait for it. Export again in a moment to get its full version."
+    "message": "Europe PMC, a free full-text library, was slow, so the export did not wait for it. Export again in a moment: formulas and tables may be fuller."
   },
   "noticeJats_not_available": {
-    "message": "Europe PMC has no open-access full text for this article."
+    "message": "Europe PMC, a free full-text library, does not have this article."
   },
   "noticeJats_network": {
-    "message": "Could not reach Europe PMC."
+    "message": "Could not reach Europe PMC, a free full-text library."
   },
   "noticeJats_http": {
-    "message": "Europe PMC returned an error."
+    "message": "Europe PMC, a free full-text library, had an error."
   },
   "noticeJats_parse": {
-    "message": "Europe PMC returned XML that could not be read."
+    "message": "What Europe PMC, a free full-text library, sent could not be read."
   },
   "noticeJats_invalid_id": {
-    "message": "The PMCID on this page looks invalid."
+    "message": "The PMC number on this page is wrong, so the full text could not be looked up."
   },
   "noticeJats_mismatch": {
-    "message": "The Europe PMC full text belongs to a different article."
+    "message": "Europe PMC, a free full-text library, sent a different article, so it was not used."
   },
   "noticeFallbackDom": {
-    "message": "Exported from this page instead."
+    "message": "The text of this page was used instead."
   },
   "noticePubmedFulltext": {
-    "message": "Full text found through Europe PMC ({pmcid})."
+    "message": "This page only shows the abstract; the full text comes from Europe PMC, a free full-text library ({pmcid})."
+  },
+  "readAgain": {
+    "message": "Re-read page and copy"
+  },
+  "readAgainSave": { "message": "Try again for the rest (new file)" },
+  "openPdf": {
+    "message": "Open the PDF"
   },
   "noticeEquationImage": {
-    "message": "Some equations only exist as images and were kept as image links."
+    "message": "Some equations are images. An AI that only gets the text misses them."
+  },
+  "noticeTableImage": {
+    "message": "Tables that are images: {count}. An AI that only gets the text misses them."
+  },
+  "noticeFormulaMissing": {
+    "message": "Equations that couldn’t be read: {count}. [formula missing] marks each place."
+  },
+  "noticeFigureCut": {
+    "message": "Some figures are incomplete: an extra figure is missing, or a long caption is cut short."
+  },
+  "noticeTableMissing": {
+    "message": "Tables that couldn’t be fetched: {count}. The note links to them instead."
   },
   "err_unsupported_page": {
     "message": "Open an article on PMC, Europe PMC, PubMed, Springer/BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis or ScienceDirect."
@@ -146,6 +175,9 @@
   "err_no_content": {
     "message": "No article content was found on this page. If it is a sign-in or preview page, check your access and reload."
   },
+  "err_verification": {
+    "message": "The site is checking that you are human, so the article has not loaded yet. Complete the check on the page, then try again once you see the article."
+  },
   "err_abstract_only": {
     "message": "This page only shows the abstract, so no file was created. Usually you don't have access to this article: reload it on your campus network or institutional VPN and try again."
   },
@@ -153,7 +185,7 @@
     "message": "Export the abstract only"
   },
   "abstractOnlyToastHint": {
-    "message": "Open the extension from the toolbar to look for a free version or parse the PDF."
+    "message": "Open the extension from the toolbar to look for a free version or read the PDF."
   },
   "err_content_unreachable": {
     "message": "Cannot read this tab. Reload the page and try again."
@@ -189,16 +221,16 @@
     "message": "Saved"
   },
   "optPrivacy": {
-    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Parse PDF; the PDF (or its link) and your key are sent.\nQuick PDF parse stays on the page."
+    "message": "Articles are converted in your browser; there is no server of ours, and opening the popup sends nothing. Only when you save, copy or parse can these services be contacted, never with cookies or the page address:\n· Europe PMC (EMBL-EBI): open-access full text; only the PMCID or DOI is sent.\n· Unpaywall, bioRxiv / medRxiv: a free version when the page shows just the abstract; only the DOI is sent (Unpaywall also requires the extension’s contact address).\n· Elsevier: only if you added an API key; the DOI or PII and your key are sent.\n· PaddleOCR or MinerU: only when you select Convert PDF; the PDF (or its link) and your key are sent.\n“Save PDF text only” stays on the page."
   },
   "err_page_changed": {
     "message": "The page is still switching to another article. Wait until it finishes loading, then try again."
   },
   "routeUsedSiteXml": {
-    "message": "Source: the publisher's XML (structured full text)."
+    "message": "Text from the publisher’s own full-text file."
   },
   "noticeJats_not_found": {
-    "message": "Europe PMC has no full text for this DOI."
+    "message": "Europe PMC, a free full-text library, does not have this article."
   },
   "optShowFab": {
     "message": "Button on article pages"
@@ -207,46 +239,59 @@
     "message": "At the bottom right of supported articles: one click saves, with copy and hide next to it."
   },
   "pdfButton": {
-    "message": "Parse PDF with {provider}"
+    "message": "Convert PDF with {provider}"
   },
   "pdfButtonTitle": {
-    "message": "Send this article's PDF link to {provider} and download the result as a ZIP"
+    "message": "Give this article’s PDF to {provider} to turn into Markdown: fuller formulas and tables, and it can read scans. Downloads as a ZIP"
+  },
+  "pdfSmall": { "message": "Read PDF with formulas" },
+  "popupTables": {
+    "message": "Getting tables {done}/{total}"
+  },
+  "popupTablesSay": {
+    "message": "Getting the tables"
   },
   "btnPdfFast": {
-    "message": "Quick PDF parse"
+    "message": "Save PDF text only"
   },
+  "pdfFastWhen": { "message": "as a fallback" },
+  "pdfFastWhenLack": { "message": "if no full text" },
+  "pdfWhen": { "message": "{provider}, if Export lacks some" },
   "btnPdfFastTitle": {
-    "message": "Download the PDF on this page and convert its text layer to Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
+    "message": "Download this article’s PDF and save its text as Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
   },
   "pdfFastWorking": {
-    "message": "Reading the PDF's text layer on this page…"
+    "message": "Reading the text of the PDF…"
   },
+  "pdfFastPage": { "message": "Reading the PDF: page {done} of {total}" },
+  "lackAim": { "message": "Only looking. Closing this stops it" },
+  "lackStopped": { "message": "Canceled, stopped looking" },
   "pdfFastDone": {
-    "message": "Saved {filename} ({pages} pages, from the PDF text layer)."
+    "message": "Saved {filename} ({pages} pages, from the text of the PDF)."
   },
   "pdfFastErr_pdf_http": {
-    "message": "Could not download the PDF: you may not have access to this article."
+    "message": "The PDF did not download. You may not have access to this article."
   },
   "pdfFastErr_pdf_not_pdf": {
-    "message": "The download was not a PDF (probably a sign-in or bot-check page). Open the PDF once in the browser, make sure you can see it, then try again."
+    "message": "The site sent a page instead of the PDF, probably a sign-in or bot check."
   },
   "pdfFastErr_pdf_too_large": {
-    "message": "The PDF is larger than 80 MB and was not parsed."
+    "message": "The PDF is too large and was not read."
   },
   "pdfFastErr_pdf_timeout": {
-    "message": "Downloading the PDF timed out."
+    "message": "The PDF took too long to download. Try again."
   },
   "pdfFastErr_pdf_network": {
-    "message": "Could not download the PDF (network error, or the PDF is on another site that does not allow it)."
+    "message": "The PDF did not download. The network may be down, or its site does not allow it."
   },
   "pdfFastErr_pdf_not_https": {
     "message": "The PDF address is not https; nothing was downloaded."
   },
   "pdfFastErr_pdf_no_text": {
-    "message": "This PDF has no text layer (probably a scan). Quick parse cannot read it; use PaddleOCR instead."
+    "message": "This PDF has no text in it, so it is probably a scan. PaddleOCR can read it, with your own key."
   },
   "pdfFastErr_pdf_parse": {
-    "message": "Could not parse the PDF."
+    "message": "The PDF could not be opened. It may be damaged or encrypted."
   },
   "pdfFastErr_download_failed": {
     "message": "Could not save the file."
@@ -318,7 +363,7 @@
     "message": "PDF parsing"
   },
   "optPdfHelp": {
-    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). For text only, \"Quick PDF parse\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Parse PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
+    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). To get just the text, \"Save PDF text only\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Read PDF with formulas\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
   },
   "optSectionPublisher": {
     "message": "Publisher full-text APIs"
@@ -408,10 +453,10 @@
     "message": "Back"
   },
   "paywallTitle": {
-    "message": "Only the abstract is here. Nothing saved yet"
+    "message": "No full text found. Only the abstract is here"
   },
   "paywallDesc": {
-    "message": "Try one of these, or reload the page on your campus network or VPN."
+    "message": "You probably don’t have access."
   },
   "stepOpenArxiv": {
     "message": "Open the arXiv version"
@@ -419,11 +464,14 @@
   "stepOpenArxivDesc": {
     "message": "Free. Export the full text with arXiv to Markdown"
   },
+  "stepOpenPmcDesc": {
+    "message": "Free. Export the full text from there"
+  },
   "stepOpenFree": {
     "message": "Open the free version"
   },
   "stepParseFree": {
-    "message": "Parse the free version’s PDF"
+    "message": "Convert the free version’s PDF"
   },
   "stepFillKey": {
     "message": "Add an Elsevier API key"
@@ -445,14 +493,103 @@
   },
   "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"},
   "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"},
-  "routeHere": { "message": "Full text on this page" },
+  "routeHere": { "message": "Full text here" },
   "routeAbstractHere": { "message": "Only the abstract is on this page" },
   "routeNothingHere": { "message": "No text on this page" },
   "btnRetry": { "message": "Retry" },
-  "pdfFastPages": { "message": "{pages} pages from the PDF’s text layer; formulas, tables and figures may be incomplete" },
+  "pdfFastPages": { "message": "{pages} pages, from the text of the PDF; formulas, tables and figures may be incomplete" },
   "optPdfDefault": { "message": "Default, with a free quota" },
   "pageSaved": { "message": "Saved" },
   "pageAbstract": { "message": "Save the abstract" },
+  "lookedNone": { "message": "We also looked for a free version and found none." },
+  "lookedOffline": { "message": "The network failed while looking for a free version." },
+  "lookAgain": { "message": "Look again" },
+  "askWaiting": { "message": "“{question}” has not been asked yet." },
+  "askInPmc": { "message": "Free. Ask again from there, with the full text" },
+  "askPdfDesc": { "message": "The publisher’s PDF, if you can open it" },
+  "askAbstractDesc": { "message": "Copies the question and the abstract to paste" },
+  "askAfterReload": { "message": "First connect to your campus network or VPN, then ask again" },
+  "askAtPublisher": { "message": "If you have access, ask again from there" },
+  "askAbstract": { "message": "Ask with the abstract" },
   "optPdfNote_paddleocr": { "message": "PaddleOCR (Baidu AI Studio) receives the PDF file and your key: your browser downloads the PDF first (so subscription articles work), and sends the link instead if that fails. Text and images come back from *.bj.bcebos.com. Free daily quota." },
-  "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." }
+  "optPdfNote_mineru": { "message": "MinerU (OpenDataLab) receives the PDF link and your key, downloads the PDF itself, and returns a ZIP from cdn-mineru.openxlab.org.cn." },
+  "paywallTitleNone": { "message": "No full text found on this page or elsewhere" },
+  "paywallDescNone": { "message": "You may not have access, or the article may exist only as a PDF." },
+  "stepReload": { "message": "Reload this page" },
+  "stepReloadDesc": { "message": "First connect to your campus network or VPN" },
+  "lackAbstract": { "message": "This page has only the abstract" },
+  "lackNothing": { "message": "This page has no article text" },
+  "lackLook": { "message": "Saving or asking looks for a free copy first." },
+  "lackPmc": { "message": "Saving or asking uses the full text in PubMed Central." },
+  "lackNoWay": { "message": "Without a DOI, the full text can’t be looked up." },
+  "lackOff": { "message": "Looking for free full text is off. You can turn it on in Settings." },
+  "lackFind": { "message": "Look for it now" },
+  "lackFinding": { "message": "Looking for the full text…" },
+  "lackWays": { "message": "See other ways" },
+  "lackFound": { "message": "Full text found. Saving and asking will use it" },
+  "cardOpenFree": { "message": "Open the free version" },
+  "paywallTitleFree": { "message": "A free version exists elsewhere" },
+  "paywallDescPmc": { "message": "PubMed Central has it as a free web page. You can export the full text from there." },
+  "paywallDescFree": { "message": "It can’t be converted from here, but you can open it." },
+  "askReadPdf": { "message": "Ask {site} with the PDF’s text" },
+  "askReadPdfDesc": { "message": "Copied with your question, ready to paste. Formulas and tables may be incomplete" },
+  "askReadFree": { "message": "Ask {site} with the free full text" },
+  "askReadCopy": { "message": "Copy the question with the PDF’s text" },
+  "askReadFreeDesc": { "message": "From {where}, ready to paste. Formulas and tables may be incomplete" },
+  "askHandToo": { "message": "For formulas and figures too: paste the question, then drag the PDF in" },
+  "askManyPdf": {
+    "message": "Formulas and tables may be incomplete; each gives its PDF page to check. This is the text of its PDF ({pages} pages)."
+  },
+  "askManyFreePdf": {
+    "message": "Formulas and tables may be incomplete; each gives its PDF page to check. This is the text of the free PDF ({where}, {pages} pages)."
+  },
+  "askManyDiffers": { "message": "It may differ from the published version." },
+  "lackAbstractLocked": { "message": "Only the abstract is here. The full text needs a sign-in" },
+  "lackNothingLocked": { "message": "The article text needs a sign-in" },
+  "lackOpenTab": { "message": "The full text is open in another tab" },
+  "missingByDoi": { "message": "Look it up by DOI" },
+  "missingHome": { "message": "Go to the site’s home page" },
+  "err_page_missing": { "message": "The site has no such page. The article may have moved, or the address is wrong." },
+  "retractedTitle": { "message": "This article was retracted" },
+  "retractedText": { "message": "The journal no longer stands by it. Notes and questions say so." },
+  "retractedLink": { "message": "Retraction notice" },
+  "noticeRetracted": { "message": "This article was retracted; the note says so at the top" },
+  "lackOpenTabText": { "message": "Saving and asking will use it ({where})." },
+  "noticeOpenTab": { "message": "The full text comes from your other open tab ({where})." },
+  "noticeAbstractLocked": { "message": "Abstract only. The full text needs a sign-in with access, and no free version was found." },
+  "paywallTitleLocked": { "message": "The full text needs a sign-in with access" },
+  "paywallDescLocked": { "message": "If your institution subscribes, sign in through it and the full text appears on this page." },
+  "stepSignIn": { "message": "Sign in through your institution" },
+  "stepSignInDesc": { "message": "You come back to this article. Then export it from there" },
+  "askAfterSignIn": { "message": "You come back to this article. Your question is kept: click the extension icon to ask it" },
+  "cardAfterSignIn": { "message": "If your institution subscribes, sign in and come back to ask. Your question is kept." },
+  "askScanned": { "message": "This PDF has no text in it, so it is probably a scan. Give the AI the file: most can read scanned pages." },
+  "stepUsePdf": { "message": "Use the PDF’s text instead" },
+  "stepReadFree": { "message": "Read the free PDF" },
+  "pdfReadFailed": { "message": "The PDF could not be read" },
+  "pdfReadShort": { "message": "PDF page {done}/{total}" },
+  "paywallDescFreePdf": { "message": "You can use the text of its PDF; formulas and tables may be incomplete." },
+  "cardSavePdf": { "message": "Save PDF text only" },
+  "cardSaveFree": { "message": "Save the free version’s text" },
+  "cardCopyPdf": { "message": "Copy the PDF’s text" },
+  "cardCopyFree": { "message": "Copy the free version’s text" },
+  "cardCopyAbstract": { "message": "Copy the abstract" },
+  "cardPdfDesc": { "message": "You can use the text of this page’s PDF instead; formulas and tables may be incomplete." },
+  "pdfTextSaved": { "message": "Saved the text of the PDF" },
+  "pdfTextCopied": { "message": "Copied the text of the PDF" },
+  "askVisit": { "message": "Once open, click the toolbar icon to go on asking" },
+  "saveVisit": { "message": "Once open, click the toolbar icon to save its text" },
+  "copyVisit": { "message": "Once open, click the toolbar icon to copy its text" },
+  "stepOpenFreePdf": { "message": "Open the free full text" },
+  "paywallDescFreeVisit": { "message": "The PDF on that site can only be read once you open it." },
+  "pdfOpenHere": { "message": "A PDF: its text will be read" },
+  "pdfGone": { "message": "This PDF could not be fetched again; your sign-in may have expired. Refresh, and try again once the PDF shows." },
+  "scanTitle": { "message": "This PDF is a scan, so there is no text to read" },
+  "scanHint": { "message": "Its text has to be recognised before it can be saved." },
+  "scanNeedsKey": { "message": "PaddleOCR or MinerU can read scans. Add your own key in Settings." },
+  "scanConvert": { "message": "Recognises the scanned pages and saves the text" },
+  "scanAsk": { "message": "Give the AI the file: most can read scanned pages." },
+  "scanGo": { "message": "Copy the question, open {site}" },
+  "scanCopy": { "message": "Copy the question" },
+  "askHandSelf": { "message": "You save the PDF and drag it into the chat yourself" }
 }

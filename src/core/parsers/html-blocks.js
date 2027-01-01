@@ -5,6 +5,7 @@ import { stripTexDocument } from '../math/clean-latex';
 import { normalizeDoi, normalizePmid } from '../ids';
 import { ln, resolveUrl, textOf } from './dom-utils';
 import { rewriteAssetUrl } from '../assets';
+import { NOTICE } from '../errors';
 
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const FLOAT_LABEL = /^((?:Table|Figure|Fig\.?|Box|Scheme|Chart)\s+[A-Z]?\d+[A-Za-z]?)(?:[.:|]\s*|\s+|$)/;
@@ -13,9 +14,11 @@ const BLOCK_TAGS = new Set(['p', 'div', 'section', 'article', 'main', 'aside', '
 const ALWAYS_SKIP = new Set(['script', 'style', 'noscript', 'template', 'button', 'svg', 'input', 'select', 'textarea', 'iframe', 'link', 'meta']);
 
 const DEFAULTS = {
-  skip: '[hidden], [aria-hidden="true"]:not(mjx-assistive-mml), .MathJax_Preview, .MathJax, .MathJax_Display, .MJX_Assistive_MathML',
+  skip: '[hidden], [aria-hidden="true"]:not(mjx-assistive-mml), .MathJax_Preview, .MathJax:not(mjx-container), .MathJax_Display, .MJX_Assistive_MathML',
   // MathJax 2 的 CHTML / SVG 输出（输入是 MathML 时没有 math/tex 脚本，公式只在辅助 MathML 或 data-mathml 里）
   mathjaxOutput: '.mjx-chtml, .MathJax_CHTML, .MathJax_SVG, [data-mathml]',
+  // 还没画出来的 TeX 原文：MathJax 滚动到才画，没滚到的公式就是带定界符的文字（Springer / Nature）
+  rawTex: '.mathjax-tex',
   cite: '',
   tableLink: 'a[data-test="table-link"]',
   figure: 'figure, .fig',
@@ -92,6 +95,20 @@ export class HtmlConverter {
     return '';
   }
 
+  /** 还是原文的 TeX：\\(…\\) 行内，$$…$$ 或 \\[…\\] 独立；已经画出来的返回 null */
+  rawTex(node) {
+    if (!this.matches(node, this.sel.rawTex) || node.querySelector('script, svg, mjx-container')) return null;
+    const m = node.textContent.trim().match(/^(\\\(|\\\[|\$\$)[\s\S]*(?:\\\)|\\\]|\$\$)$/);
+    const tex = m && stripTexDocument(node.textContent);
+    return tex ? { tex, display: m[1] !== '\\(' } : null;
+  }
+
+  /** 公式画出来了，但页面上没有留下 TeX 或 MathML */
+  missingMath() {
+    this.ir.notices.push(NOTICE.FORMULA_MISSING);
+    return { t: 'mathMissing' };
+  }
+
   // ---------- inline ----------
   inlines(el) {
     const out = [];
@@ -117,8 +134,10 @@ export class HtmlConverter {
     }
     if (this.matches(node, this.sel.mathjaxOutput)) {
       const tex = this.mathjaxTex(node);
-      return tex ? [{ t: 'math', tex }] : [];
+      return tex === null ? [] : [tex ? { t: 'math', tex } : this.missingMath()];
     }
+    const raw = this.rawTex(node);
+    if (raw) return [{ t: 'math', tex: raw.tex }];
     if (this.skipped(node)) return [];
     switch (tag) {
     case 'em': case 'i': case 'cite': case 'var':
@@ -141,7 +160,7 @@ export class HtmlConverter {
       return [{ t: 'math', tex: mathmlToLatex(node) }];
     case 'mjx-container': {
       const m = node.querySelector('math');
-      return m ? [{ t: 'math', tex: mathmlToLatex(m) }] : [];
+      return [m ? { t: 'math', tex: mathmlToLatex(m) } : this.missingMath()];
     }
     case 'img':
       if (this.matches(node, this.sel.equationImage)) return [{ t: 'mathImage', src: this.url(node.getAttribute('src')) }];
@@ -182,6 +201,7 @@ export class HtmlConverter {
     if (tag === 'mjx-container') return el.getAttribute('display') === 'true' || el.getAttribute('display') === 'block';
     if (tag === 'script') return !!(this.mathScript(el) && this.mathScript(el).display);
     if (this.matches(el, '.display-inline')) return false;
+    if (this.matches(el, this.sel.rawTex)) return !!(this.rawTex(el) && this.rawTex(el).display);
     return BLOCK_TAGS.has(tag) || this.matches(el, this.sel.figure) || this.matches(el, this.sel.table) || this.matches(el, this.sel.formula);
   }
 
@@ -223,12 +243,14 @@ export class HtmlConverter {
     if (this.matches(el, this.sel.figure)) return [{ type: 'figure', id: this.figure(el) }];
     if (this.matches(el, this.sel.table) || tag === 'table') return [{ type: 'table', id: this.table(el) }];
     if (this.matches(el, this.sel.formula)) return [this.displayFormula(el)].filter(Boolean);
+    const raw = this.rawTex(el);
+    if (raw) return [{ type: 'math', tex: raw.tex }];
     switch (tag) {
     case 'math':
       return [{ type: 'math', tex: mathmlToLatex(el) }];
     case 'mjx-container': {
       const m = el.querySelector('math');
-      return m ? [{ type: 'math', tex: mathmlToLatex(m) }] : [];
+      return [m ? { type: 'math', tex: mathmlToLatex(m) } : { type: 'paragraph', inlines: [this.missingMath()] }];
     }
     case 'ul': case 'ol':
       return [this.list(el)];
@@ -287,6 +309,9 @@ export class HtmlConverter {
     if (tex && tex.textContent.trim()) return { type: 'math', tex: tex.textContent.trim() };
     const math = el.querySelector('math');
     if (math) return { type: 'math', tex: mathmlToLatex(math) };
+    const raw = Array.from(el.querySelectorAll(this.sel.rawTex)).map((n) => this.rawTex(n)).find(Boolean);
+    if (raw) return { type: 'math', tex: raw.tex };
+    if (el.querySelector('mjx-container')) return { type: 'paragraph', inlines: [this.missingMath()] };
     const img = el.querySelector('img');
     if (img && img.getAttribute('src')) {
       this.ir.notices.push('equation_image');

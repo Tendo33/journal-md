@@ -8,7 +8,7 @@ import {
   normalizeMcpPort,
   normalizeVaultSubdir,
 } from '@utils/mcp-protocol';
-import { estimateMarkdownStats, formatTokenCount } from '@core/export-options';
+import { estimateMarkdownStats } from '@core/export-options';
 import { createMcpBridge, resolveJournalInputUrl } from '@/background/mcp-bridge';
 import manifest from '../src/manifest.json';
 
@@ -70,7 +70,7 @@ describe('Extension-side bridge requests', () => {
       .toBe('https://pmc.ncbi.nlm.nih.gov/articles/PMC7095418/');
     expect(normalizeVaultSubdir('Papers/Journal')).toEqual({ subdir: 'Papers/Journal', error: '' });
     expect(normalizeVaultSubdir('../oops').error).toBe('traversal');
-    expect(formatTokenCount(estimateMarkdownStats('CRISPR gene editing 论文正文').estimatedTokens)).toMatch(/^~\d+ tokens$/);
+    expect(estimateMarkdownStats('CRISPR gene editing 论文正文')).toMatchObject({ words: 7, estimatedTokens: expect.any(Number) });
 
     let listenerCount = 0;
     const dedupBridge = createMcpBridge({

@@ -2,12 +2,13 @@
 // 每个站点只提供选择器配置（PRD §2.2「选择器配置 + 少量代码」）。
 import { createArticle, inlinesToPlain, trimInlines } from '../article-ir';
 import { HtmlConverter, refIdsFromElement, citationMeta } from '../parsers/html-blocks';
-import { classifyBackSection } from '../parsers/back-matter';
+import { classifySection } from '../parsers/back-matter';
 import { completeDanglingSections } from '../parsers/dangling';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids';
 import { normalizeLicense } from '../license';
 import { textOf, resolveUrl } from '../parsers/dom-utils';
 import { isPermissiveLicense } from '../oa/open-access';
+import { NOTICE } from '../errors';
 
 const REF_LINK_NOISE = /^(DOI|PubMed|PMC free article|Google Scholar|CrossRef|Crossref|Article|CAS|PubMed Central|Europe PMC|Free full text|Abstract|Full Text)$/i;
 const DROP_SECTION = /^(references?|literature cited|bibliography|associated data|supplementary (information|materials?|data)|additional files?|electronic supplementary material|citations?( (&|and) impact)?|cited by|similar articles|related articles|articles citing this|author information|authors? and affiliations|ethics declarations|additional information|rights and permissions|about this article|cite this article|share this article|comments|statements|authors[’'] original submitted files for images|peer review( information)?|publisher[’']s note|reprints and permissions|metrics|article and author information|download links|copyright)$/i;
@@ -174,6 +175,36 @@ function suppItems(conv, root, cfg, baseUrl) {
   return out;
 }
 
+/** 正文提到、但本页没有的附图 */
+function missingFigures(body, cfg) {
+  if (!cfg.extraFigures) return [];
+  const ids = all(body, cfg.extraFigures.link).map((a) => a.getAttribute('href').split('#')[1]).filter((id) => cfg.extraFigures.id.test(id));
+  return [...new Set(ids)].filter((id) => !body.querySelector(`[id="${id}"]`));
+}
+
+/** 把 from 里的附图放到 doc 里各自的主图后面，按原来的顺序；doc 里已有的不动 */
+export function addExtraFigures(doc, from, cfg) {
+  const last = new Map();
+  for (const el of all(from, cfg.extraFigures.item)) {
+    const parent = el.getAttribute(cfg.extraFigures.parent);
+    const after = last.get(parent) || doc.getElementById(parent);
+    if (!after || doc.getElementById(el.id)) continue;
+    const copy = doc.importNode(el, true);
+    after.after(copy);
+    last.set(parent, copy);
+  }
+}
+
+/** 单独的表格页 → Table；页面上没有表格时返回 null */
+export function extractTablePage(doc, url, cfg, refs = []) {
+  const el = first(doc, cfg.tablePage);
+  if (!el) return null;
+  const ir = createArticle();
+  const conv = new HtmlConverter(ir, { baseUrl: url, refIds: new Set(refs.map((r) => r.id)), selectors: cfg.selectors, hooks: cfg.hooks || {} });
+  conv.table(el);
+  return ir.tables[0] || null;
+}
+
 /**
  * @param {Document} doc
  * @param {string} url
@@ -268,6 +299,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
   } else {
     body = root.cloneNode(true);
   }
+  for (let n = all(body, cfg.cut).length + missingFigures(body, cfg).length; n > 0; n--) ir.notices.push(NOTICE.FIGURE_CUT);
   removeAll(body, [cfg.abstract, cfg.refList, cfg.supp, cfg.keywords, ...(cfg.remove || [])]);
   if (cfg.abstractByHeading) { const a = abstractByHeading(body); if (a) a.remove(); }
   if (cfg.hooks && cfg.hooks.prepareBody) cfg.hooks.prepareBody(body);
@@ -281,7 +313,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
     const children = [];
     for (const c of sec.children || []) {
       const t = plainTitle(c);
-      const k = c.title ? classifyBackSection(t, '') : null;
+      const k = c.title ? classifySection(t, '') : null;
       if (k) ir.back[k].push(...c.blocks, ...flatten(c.children));
       // 正文小节也可能叫 Metrics（如 Nature 的 Methods > Metrics），只有顶层的才是访问量
       else if (DROP_SECTION.test(t) && !/^metrics$/i.test(t)) continue;
@@ -296,7 +328,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
   };
   for (const s of sections) {
     const title = plainTitle(s);
-    const key = s.title ? classifyBackSection(title, '') : null;
+    const key = s.title ? classifySection(title, '') : null;
     if (key) {
       ir.back[key].push(...s.blocks, ...flatten(s.children));
     } else if (NOTES_SECTION.test(title)) {
@@ -307,6 +339,7 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
       if (pruned.blocks.length || pruned.children.length) ir.sections.push(pruned);
     }
   }
+  ir.lost = ir.notices.filter((n) => n === NOTICE.FORMULA_MISSING || n === NOTICE.FIGURE_CUT).length;
   ir.notices = [...new Set(ir.notices)];
   return ir;
 }

@@ -95,11 +95,13 @@ export async function lookupPmcidByDoi(doi, { fetchImpl = globalThis.fetch, time
     const json = await res.json();
     const hits = (json && json.resultList && json.resultList.result) || [];
     // 只认 DOI 完全相同的那条（检索是模糊的）
-    const hit = hits.find((h) => h && h.doi && h.doi.toLowerCase() === id.toLowerCase() && h.pmcid);
-    if (!hit) return { ok: false, reason: 'not_found' };
+    const ours = hits.filter((h) => h && h.doi && h.doi.toLowerCase() === id.toLowerCase());
+    const retracted = ours.some((h) => /retracted publication/i.test(h.pubType || '')) ? { retracted: true } : {};
+    const hit = ours.find((h) => h.pmcid);
+    if (!hit) return { ok: false, reason: 'not_found', ...retracted };
     const openAccess = hit.isOpenAccess === 'Y';
-    if (!openAccess) return { ok: false, reason: 'not_available', pmcid: normalizePmcid(hit.pmcid) };
-    return { ok: true, pmcid: normalizePmcid(hit.pmcid), openAccess };
+    if (!openAccess) return { ok: false, reason: 'not_available', pmcid: normalizePmcid(hit.pmcid), ...retracted };
+    return { ok: true, pmcid: normalizePmcid(hit.pmcid), openAccess, ...retracted };
   } catch (_) {
     return { ok: false, reason: timedOut ? 'timeout' : 'network' };
   } finally {

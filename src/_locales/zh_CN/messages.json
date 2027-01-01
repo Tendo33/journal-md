@@ -21,7 +21,7 @@
     "message": "复制本页为 Markdown"
   },
   "routeJatsDeferred": {
-    "message": "先试开放获取全文"
+    "message": "会先找免费公开的全文，那里的公式更准"
   },
   "routeAbstract": {
     "message": "摘要"
@@ -42,16 +42,17 @@
     "message": "已复制 {count} 个字符。"
   },
   "routeUsedJats": {
-    "message": "来源：Europe PMC（结构化全文）。"
+    "message": "内容来自免费全文库 Europe PMC。"
   },
   "routeUsedDom": {
-    "message": "来源：当前页面。"
+    "message": "内容来自本页。"
   },
+  "routeUsedDomWhole": { "message": "没用上免费公开版，内容来自本页，公式和表格都齐。" },
   "routeUsedElsevier": {
-    "message": "来源：Elsevier 全文接口（结构化全文）。"
+    "message": "内容来自 Elsevier 的全文接口。"
   },
   "noticeElsevierFulltext": {
-    "message": "本页只有摘要，全文来自 Elsevier 全文接口（你的 Key 和机构网络）。"
+    "message": "本页只有摘要，全文来自 Elsevier 全文接口（你的密钥和机构网络）。"
   },
   "noticeElsevier_not_entitled": {
     "message": "Elsevier 接口只给了摘要：当前网络没有这篇文章的订阅。"
@@ -69,7 +70,7 @@
     "message": "Elsevier 全文接口没有返回全文。"
   },
   "routeUsedPreprint": {
-    "message": "来源：bioRxiv / medRxiv 预印本（结构化全文）。"
+    "message": "内容来自 bioRxiv / medRxiv 预印本。"
   },
   "noticeOpenPreprint": {
     "message": "本页只有摘要，全文来自 {server} 预印本{version}，可能与正式发表的版本不同。"
@@ -78,13 +79,13 @@
     "message": "本页只有摘要，全文来自 PubMed Central 上的免费版本。"
   },
   "noticeOpenPmcAccepted": {
-    "message": "本页只有摘要，全文来自 PubMed Central 上的作者接收稿，可能与正式发表的版本有出入。"
+    "message": "本页只有摘要，全文来自 PubMed Central 上的录用稿（评审通过、还没排版），可能与正式发表的版本有出入。"
   },
   "openVersion_submittedVersion": {
     "message": "预印本"
   },
   "openVersion_acceptedVersion": {
-    "message": "作者接收稿"
+    "message": "录用稿（未排版）"
   },
   "openVersion_publishedVersion": {
     "message": "正式版"
@@ -93,43 +94,71 @@
     "message": "打开"
   },
   "noticeAbstractOnly": {
-    "message": "仅摘要：没有找到可公开获取的全文。"
+    "message": "只有摘要。找过了，没找到免费的全文。"
+  },
+  "noticeAbstractFree": {
+    "message": "只有摘要。免费的全文在 {where}。"
+  },
+  "noticeAbstractOffline": {
+    "message": "只有摘要，查免费全文时网络没连上。"
+  },
+  "noticeAbstractAsked": {
+    "message": "只有摘要，没有正文。"
   },
   "noticeFullTextLink": {
     "message": "全文链接"
   },
   "noticeJats_timeout": {
-    "message": "Europe PMC 响应超时。"
+    "message": "免费全文库 Europe PMC 没有及时回应。"
   },
   "noticeJats_slow": {
-    "message": "Europe PMC 响应较慢，没有继续等；稍后再导出一次，可以拿到它的完整版。"
+    "message": "免费全文库 Europe PMC 回应慢，这次没有等它。稍后再导出一次，公式和表格可能更全。"
   },
   "noticeJats_not_available": {
-    "message": "Europe PMC 上没有这篇文章的开放获取全文。"
+    "message": "免费全文库 Europe PMC 没有收这一篇。"
   },
   "noticeJats_network": {
-    "message": "无法连接 Europe PMC。"
+    "message": "没连上免费全文库 Europe PMC。"
   },
   "noticeJats_http": {
-    "message": "Europe PMC 返回了错误。"
+    "message": "免费全文库 Europe PMC 暂时出错了。"
   },
   "noticeJats_parse": {
-    "message": "Europe PMC 返回的 XML 无法解析。"
+    "message": "免费全文库 Europe PMC 给的内容读不出来。"
   },
   "noticeJats_invalid_id": {
-    "message": "本页的 PMCID 格式不正确。"
+    "message": "本页的 PMC 编号不对，没法去找全文。"
   },
   "noticeJats_mismatch": {
-    "message": "Europe PMC 返回的全文不是这篇文章。"
+    "message": "免费全文库 Europe PMC 给的是另一篇文章，没有用。"
   },
   "noticeFallbackDom": {
-    "message": "已改为从当前页面导出。"
+    "message": "改用本页内容。"
   },
   "noticePubmedFulltext": {
-    "message": "已通过 Europe PMC 取得全文（{pmcid}）。"
+    "message": "本页只有摘要，全文来自免费全文库 Europe PMC（{pmcid}）。"
+  },
+  "readAgain": {
+    "message": "重新取内容，再复制"
+  },
+  "readAgainSave": { "message": "重新取内容，另存一份" },
+  "openPdf": {
+    "message": "打开 PDF"
   },
   "noticeEquationImage": {
-    "message": "部分公式只有图片，已保留为图片链接。"
+    "message": "部分公式是图片，AI 只看文字会漏掉。"
+  },
+  "noticeTableImage": {
+    "message": "有 {count} 张表格是图片，AI 只看文字会漏掉。"
+  },
+  "noticeFormulaMissing": {
+    "message": "有 {count} 个公式没取到，正文里用 [formula missing]（缺公式）标出了位置。"
+  },
+  "noticeFigureCut": {
+    "message": "有些图没取全：缺了附图，或长图注只有开头几句。"
+  },
+  "noticeTableMissing": {
+    "message": "有 {count} 张表格没取到，正文里留了完整表格的链接。"
   },
   "err_unsupported_page": {
     "message": "请打开 PMC、Europe PMC、PubMed、Springer/BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 或 ScienceDirect 上的文章页。"
@@ -146,6 +175,9 @@
   "err_no_content": {
     "message": "此页面上没有找到文章内容。如果是登录页或预览页，请确认访问权限后刷新。"
   },
+  "err_verification": {
+    "message": "网站正在确认你不是机器人，文章还没显示出来。请先在页面上完成验证，看到文章后再试一次。"
+  },
   "err_abstract_only": {
     "message": "这个页面上只有摘要，没有生成文件。通常是没有这篇文章的访问权限：请在校园网或机构 VPN 里刷新后再试。"
   },
@@ -153,7 +185,7 @@
     "message": "只导出摘要"
   },
   "abstractOnlyToastHint": {
-    "message": "点工具栏里的扩展图标，可以找免费版本或解析 PDF。"
+    "message": "点工具栏里的扩展图标，可以找免费版本或读 PDF。"
   },
   "err_content_unreachable": {
     "message": "无法读取此标签页。请刷新页面后重试。"
@@ -189,16 +221,16 @@
     "message": "已保存"
   },
   "optPrivacy": {
-    "message": "文章在你的浏览器里转换，没有自己的服务器；打开弹窗不会发出请求。只有点保存、复制或解析时，才可能联系下面这些服务，都不带 Cookie 和页面地址：\n· Europe PMC（EMBL-EBI）：取开放获取全文，只发送 PMCID 或 DOI。\n· Unpaywall、bioRxiv / medRxiv：页面只有摘要时找免费版本，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）。\n· Elsevier：填了 API Key 才会用，发送 DOI 或 PII 和你的 Key。\n· PaddleOCR 或 MinerU：点「解析 PDF」时才会用，发送 PDF（或它的链接）和你的 Key。\n「快速解析 PDF」只在本页进行。"
+    "message": "文章在你的浏览器里转换，没有自己的服务器；点开扩展图标不会发出请求。只有点保存、复制或解析时，才可能联系下面这些服务，都不带 Cookie 和页面地址：\n· Europe PMC（EMBL-EBI）：取开放获取全文，只发送 PMCID 或 DOI。\n· Unpaywall、bioRxiv / medRxiv：页面只有摘要时找免费版本，只发送 DOI（Unpaywall 还要求附上扩展的联系邮箱）。\n· Elsevier：填了 API Key 才会用，发送 DOI 或 PII 和你的密钥。\n· PaddleOCR 或 MinerU：点「识别 PDF，公式更全」时才会用，发送 PDF（或它的链接）和你的密钥。\n「只存 PDF 里的文字」只在本页进行。"
   },
   "err_page_changed": {
     "message": "页面还在切换到另一篇文章。请等它加载完成后再试。"
   },
   "routeUsedSiteXml": {
-    "message": "来源：出版商提供的 XML（结构化全文）。"
+    "message": "内容来自出版商提供的全文文件。"
   },
   "noticeJats_not_found": {
-    "message": "Europe PMC 上没有这个 DOI 对应的全文。"
+    "message": "免费全文库 Europe PMC 没有收这一篇。"
   },
   "optShowFab": {
     "message": "文章页上的按钮"
@@ -207,46 +239,59 @@
     "message": "在支持的文章页右下角显示：点一下保存，旁边还有复制和隐藏。"
   },
   "pdfButton": {
-    "message": "用 {provider} 解析 PDF"
+    "message": "用 {provider} 转换 PDF"
   },
   "pdfButtonTitle": {
-    "message": "把这篇文章的 PDF 链接发给 {provider} 解析，结果下载为 ZIP"
+    "message": "把这篇文章的 PDF 交给 {provider} 转成 Markdown，公式、表格更全，扫描版也能认；结果下载为 ZIP"
+  },
+  "pdfSmall": { "message": "识别 PDF，公式更全" },
+  "popupTables": {
+    "message": "正在取表格 {done}/{total}"
+  },
+  "popupTablesSay": {
+    "message": "正在取表格"
   },
   "btnPdfFast": {
-    "message": "快速解析 PDF"
+    "message": "只存 PDF 里的文字"
   },
+  "pdfFastWhen": { "message": "不如导出的全" },
+  "pdfFastWhenLack": { "message": "找不到全文时用" },
+  "pdfWhen": { "message": "用 {provider}，导出缺公式时试" },
   "btnPdfFastTitle": {
-    "message": "在本页下载 PDF，读取文字层转成 Markdown：几秒完成，不发给任何服务；公式、表格、图片可能不完整"
+    "message": "下载这篇的 PDF，把里面的文字存成 Markdown：几秒完成，不发给任何服务；公式、表格、图片可能不全"
   },
   "pdfFastWorking": {
-    "message": "正在本页读取 PDF 文字层…"
+    "message": "正在读 PDF 里的文字…"
   },
+  "pdfFastPage": { "message": "正在读 PDF：{done}/{total} 页" },
+  "lackAim": { "message": "只是先找，不保存；关掉这个小窗会停下" },
+  "lackStopped": { "message": "已取消，没有再找" },
   "pdfFastDone": {
-    "message": "已保存 {filename}（{pages} 页，来自 PDF 文字层）。"
+    "message": "已保存 {filename}（{pages} 页，来自 PDF 里的文字）。"
   },
   "pdfFastErr_pdf_http": {
-    "message": "下载 PDF 失败：可能没有这篇文章的访问权限。"
+    "message": "没下到 PDF，可能没有这篇文章的访问权限。"
   },
   "pdfFastErr_pdf_not_pdf": {
-    "message": "拿到的不是 PDF（可能是登录页或人机验证页）。请先在浏览器里打开一次 PDF，确认能看到再试。"
+    "message": "拿到的不是 PDF，多半是登录页或人机验证页。"
   },
   "pdfFastErr_pdf_too_large": {
-    "message": "PDF 超过 80 MB，没有解析。"
+    "message": "PDF 太大，没有读。"
   },
   "pdfFastErr_pdf_timeout": {
-    "message": "下载 PDF 超时。"
+    "message": "PDF 一直没下完，可以再试一次。"
   },
   "pdfFastErr_pdf_network": {
-    "message": "下载 PDF 失败（网络错误，或 PDF 在别的网站上、对方不允许读取）。"
+    "message": "没下到 PDF，可能是网络断了，也可能是对方网站不让读取。"
   },
   "pdfFastErr_pdf_not_https": {
     "message": "PDF 地址不是 https，没有下载。"
   },
   "pdfFastErr_pdf_no_text": {
-    "message": "这个 PDF 没有文字层（多半是扫描版），快速解析读不出内容，请用 PaddleOCR 解析。"
+    "message": "这份 PDF 里没有文字，多半是扫描版。可以用 PaddleOCR 识别，要用自己的密钥。"
   },
   "pdfFastErr_pdf_parse": {
-    "message": "PDF 解析失败。"
+    "message": "这份 PDF 打不开，可能已损坏或加了密。"
   },
   "pdfFastErr_download_failed": {
     "message": "保存文件失败。"
@@ -264,13 +309,13 @@
     "message": "正在把 PDF 上传给 {provider}…"
   },
   "pdfStateRunning": {
-    "message": "{provider} 正在解析 PDF（{progress}%）。可以关闭弹窗，完成后会自动下载。"
+    "message": "{provider} 正在解析 PDF（{progress}%）。可以关掉这个小窗，完成后会自动下载。"
   },
   "pdfStateDone": {
     "message": "{provider} 已解析 PDF：已保存 {filename}"
   },
   "pdfErr_AUTH_INVALID": {
-    "message": "{provider} 不接受这个 Key。请到「设置 › PDF 与 Key」检查。"
+    "message": "{provider} 不接受这个密钥。请到「设置 › PDF 与密钥」检查。"
   },
   "pdfErr_QUOTA_EXCEEDED": {
     "message": "{provider} 的额度已用完。请稍后再试，或在设置里换一个服务。"
@@ -300,7 +345,7 @@
     "message": "还有一个 PDF 正在解析，请等它完成。"
   },
   "pdfErr_reason_key_not_on_device": {
-    "message": "这台设备上没有 {provider} 的 Key。请在「设置 › PDF 与 Key」里填写。"
+    "message": "这台设备上没有 {provider} 的密钥。请在「设置 › PDF 与密钥」里填写。"
   },
   "pdfErr_reason_forbidden_empty": {
     "message": "{provider} 拒绝了请求。请重启浏览器后重试。"
@@ -318,7 +363,7 @@
     "message": "PDF 解析"
   },
   "optPdfHelp": {
-    "message": "页面没有可用全文时，可以用你自己的 Key 让第三方服务解析文章 PDF（排版完整，较慢）；只要文字的话，弹窗里的「快速解析 PDF」不需要 Key、不发给任何服务。填好 Key 后，弹窗会在带 PDF 的文章页显示「解析 PDF」，点击后直接把 PDF 和 Key 发给所选服务，不再确认，所以只用于你有权分享给该服务的 PDF。"
+    "message": "页面没有可用全文时，可以用你自己的密钥让第三方服务解析文章 PDF（排版完整，较慢）；只要文字的话，点扩展图标后的「只存 PDF 里的文字」不需要密钥、不发给任何服务。填好密钥后，在带 PDF 的文章页点扩展图标，会多出「识别 PDF，公式更全」，点击后直接把 PDF 和密钥发给所选服务，不再确认，所以只用于你有权分享给该服务的 PDF。"
   },
   "optSectionPublisher": {
     "message": "出版商全文接口"
@@ -330,25 +375,25 @@
     "message": "Elsevier API Key"
   },
   "optElsevierKeyHelp": {
-    "message": "在 Elsevier 开发者网站免费申请。Key 只存在本浏览器，只发给 api.elsevier.com。"
+    "message": "在 Elsevier 开发者网站免费申请。密钥只存在本浏览器，只发给 api.elsevier.com。"
   },
   "optElsevierNoKey": {
-    "message": "请先填写 Key。"
+    "message": "请先填写密钥。"
   },
   "optElsevierOk": {
-    "message": "Key 可用。"
+    "message": "密钥可用。"
   },
   "optElsevierErr_auth": {
-    "message": "Key 无效或没有开通全文接口。"
+    "message": "密钥无效或没有开通全文接口。"
   },
   "optElsevierErr_quota": {
     "message": "超过 Elsevier 的调用额度，请稍后再试。"
   },
   "optElsevierErr_unavailable": {
-    "message": "Elsevier 返回「服务不可用」：Key 不对时也是这个回答。请检查 Key；Key 没问题的话就是服务暂时不可用。"
+    "message": "Elsevier 返回「服务不可用」：密钥不对时也是这个回答。请检查密钥；密钥没问题的话就是服务暂时不可用。"
   },
   "optElsevierErr_not_found": {
-    "message": "测试文章没找到，Key 可能可用，请在文章页上试一次。"
+    "message": "测试文章没找到，密钥可能可用，请在文章页上试一次。"
   },
   "optElsevierErr_timeout": {
     "message": "连接 api.elsevier.com 超时。"
@@ -369,19 +414,19 @@
     "message": "只保存在本浏览器（不同步），只发给所选服务。"
   },
   "optPdfGetToken": {
-    "message": "获取 Key"
+    "message": "获取密钥"
   },
   "optPdfTest": {
     "message": "测试"
   },
   "optPdfTesting": {
-    "message": "正在测试 Key…"
+    "message": "正在测试密钥…"
   },
   "optPdfTestOk": {
-    "message": "Key 可用。"
+    "message": "密钥可用。"
   },
   "optPdfNeedToken": {
-    "message": "请先填写 Key。"
+    "message": "请先填写密钥。"
   },
   "popupUnsupportedTitle": {
     "message": "这个页面不支持导出"
@@ -408,10 +453,10 @@
     "message": "返回"
   },
   "paywallTitle": {
-    "message": "这里只有摘要，还没有保存"
+    "message": "没取到全文，本页只有摘要"
   },
   "paywallDesc": {
-    "message": "多半是没有访问权限。可以试试下面的办法，或连上校园网 / 机构 VPN 后刷新页面重试。"
+    "message": "多半是没有访问权限。"
   },
   "stepOpenArxiv": {
     "message": "打开 arXiv 版本"
@@ -419,23 +464,26 @@
   "stepOpenArxivDesc": {
     "message": "免费，用 arXiv to Markdown 可以导出全文"
   },
+  "stepOpenPmcDesc": {
+    "message": "免费，打开后点扩展图标就能导出全文"
+  },
   "stepOpenFree": {
     "message": "打开免费版本"
   },
   "stepParseFree": {
-    "message": "解析免费版本的 PDF"
+    "message": "转换免费版本的 PDF"
   },
   "stepFillKey": {
     "message": "填 Elsevier API Key"
   },
   "stepFillKeyDesc": {
-    "message": "Key 可免费申请；在有订阅的机构网络里直接取全文"
+    "message": "密钥可免费申请；在有订阅的机构网络里直接取全文"
   },
   "stepCheckKey": {
     "message": "检查 Elsevier API Key"
   },
   "stepPdfFastDesc": {
-    "message": "你能打开这篇 PDF 时可用，不需要 Key"
+    "message": "你能打开这篇 PDF 时可用，不需要密钥"
   },
   "stepOpenPublisher": {
     "message": "打开出版商页面"
@@ -449,10 +497,99 @@
   "routeAbstractHere": { "message": "本页只有摘要" },
   "routeNothingHere": { "message": "本页没有正文" },
   "btnRetry": { "message": "重试" },
-  "pdfFastPages": { "message": "{pages} 页，来自 PDF 文字层；公式、表格、图片可能不完整" },
+  "pdfFastPages": { "message": "{pages} 页，来自 PDF 里的文字；公式、表格、图片可能不全" },
   "optPdfDefault": { "message": "默认，有免费额度" },
   "pageSaved": { "message": "已保存" },
   "pageAbstract": { "message": "只保存摘要" },
-  "optPdfNote_paddleocr": { "message": "PaddleOCR（百度飞桨星河社区）会收到 PDF 文件和你的 Key：PDF 先由你的浏览器下载（订阅文章也能用），下载不成功时改发 PDF 链接。结果文字和图片来自 *.bj.bcebos.com。有每日免费额度。" },
-  "optPdfNote_mineru": { "message": "MinerU（OpenDataLab）会收到 PDF 链接和你的 Key，由它自己下载 PDF，结果 ZIP 来自 cdn-mineru.openxlab.org.cn。" }
+  "lookedNone": { "message": "免费版本也找过了，没找到。" },
+  "lookedOffline": { "message": "查免费版本时网络没连上。" },
+  "lookAgain": { "message": "再找一次" },
+  "askWaiting": { "message": "「{question}」还没问出去。" },
+  "askInPmc": { "message": "免费，在那里点扩展图标再问，能带上全文" },
+  "askPdfDesc": { "message": "出版商的 PDF，你能打开时可用" },
+  "askAbstractDesc": { "message": "复制问题和摘要，粘贴就能问" },
+  "askAfterReload": { "message": "先连上校园网或机构 VPN，刷新后再问" },
+  "askAtPublisher": { "message": "有权限的话，在那里点扩展图标再问" },
+  "askAbstract": { "message": "只拿摘要去问" },
+  "optPdfNote_paddleocr": { "message": "PaddleOCR（百度飞桨星河社区）会收到 PDF 文件和你的密钥：PDF 先由你的浏览器下载（订阅文章也能用），下载不成功时改发 PDF 链接。结果文字和图片来自 *.bj.bcebos.com。有每日免费额度。" },
+  "optPdfNote_mineru": { "message": "MinerU（OpenDataLab）会收到 PDF 链接和你的密钥，由它自己下载 PDF，结果 ZIP 来自 cdn-mineru.openxlab.org.cn。" },
+  "paywallTitleNone": { "message": "没取到全文，本页没有正文" },
+  "paywallDescNone": { "message": "可能没有访问权限，也可能这篇只有 PDF。" },
+  "stepReload": { "message": "刷新这个页面" },
+  "stepReloadDesc": { "message": "先连上校园网或机构 VPN" },
+  "lackAbstract": { "message": "本页只有摘要，没有正文" },
+  "lackNothing": { "message": "本页没有正文" },
+  "lackLook": { "message": "保存或提问时，会先去找免费全文。" },
+  "lackPmc": { "message": "保存或提问时会改用 PubMed Central 上的全文。" },
+  "lackNoWay": { "message": "这篇没有 DOI，没法自动找全文。" },
+  "lackOff": { "message": "找免费全文的功能关着，可以在设置里打开。" },
+  "lackFind": { "message": "先找找看" },
+  "lackFinding": { "message": "正在找全文…" },
+  "lackWays": { "message": "看看别的办法" },
+  "lackFound": { "message": "找到全文了，保存和提问都会用它" },
+  "cardOpenFree": { "message": "打开免费版本" },
+  "paywallTitleFree": { "message": "本页没有全文，别处有免费版本" },
+  "paywallDescPmc": { "message": "PubMed Central 的网页免费能看，在那里可以导出全文。" },
+  "paywallDescFree": { "message": "没法直接转换，可以先打开看看。" },
+  "askReadPdf": { "message": "读出 PDF 的文字去问 {site}" },
+  "askReadPdfDesc": { "message": "和问题一起复制，粘贴就能问；公式、表格可能不全" },
+  "askReadFree": { "message": "读出免费全文去问 {site}" },
+  "askReadCopy": { "message": "读出 PDF 的文字，和问题一起复制" },
+  "askReadFreeDesc": { "message": "来自 {where}，粘贴就能问；公式、表格可能不全" },
+  "askHandToo": { "message": "公式、图片也要时用：粘贴问题，再把 PDF 拖进去" },
+  "askManyPdf": {
+    "message": "公式、表格可能不全，旁边标了在 PDF 第几页，可以对照。用的是 PDF 里的文字（{pages} 页）。"
+  },
+  "askManyFreePdf": {
+    "message": "公式、表格可能不全，旁边标了在 PDF 第几页，可以对照。用的是免费全文 PDF 里的文字（{where}，{pages} 页）。"
+  },
+  "askManyDiffers": { "message": "内容可能和正式发表的版本有出入。" },
+  "lackAbstractLocked": { "message": "本页只有摘要，全文要登录才能看" },
+  "lackNothingLocked": { "message": "本页没有正文，要登录才能看" },
+  "lackOpenTab": { "message": "全文开在另一个标签页里" },
+  "missingByDoi": { "message": "用 DOI 找这篇文章" },
+  "missingHome": { "message": "去网站首页" },
+  "err_page_missing": { "message": "网站上没有这一页。文章可能换了地址，也可能是网址不对。" },
+  "retractedTitle": { "message": "这篇文章已撤稿" },
+  "retractedText": { "message": "期刊不再认可它的结论。笔记和提问里都会写明。" },
+  "retractedLink": { "message": "看撤稿声明" },
+  "noticeRetracted": { "message": "这篇文章已撤稿，笔记开头写明了" },
+  "lackOpenTabText": { "message": "保存和提问都会用那一页的（{where}）。" },
+  "noticeOpenTab": { "message": "全文来自你打开的另一个标签页（{where}）。" },
+  "noticeAbstractLocked": { "message": "只有摘要，全文要登录或有权限才能看，也没找到免费版本。" },
+  "paywallTitleLocked": { "message": "没取到全文：要登录或有权限才能看" },
+  "paywallDescLocked": { "message": "学校或机构订了这份期刊的话，用它的账号登录，这一页就会有全文。" },
+  "stepSignIn": { "message": "通过学校或机构登录" },
+  "stepSignInDesc": { "message": "登录后会回到这一篇，再点扩展图标导出" },
+  "askAfterSignIn": { "message": "登录后会回到这一篇。问题会留着，点扩展图标就能接着问" },
+  "cardAfterSignIn": { "message": "学校或机构订了这份期刊的话，登录后回来就能接着问，问题会留着。" },
+  "askScanned": { "message": "这份 PDF 里没有文字，多半是扫描版。把文件交给 AI，它多半能自己认字。" },
+  "stepUsePdf": { "message": "改用 PDF 里的文字" },
+  "stepReadFree": { "message": "读出免费版 PDF 的文字" },
+  "pdfReadFailed": { "message": "PDF 没读出来" },
+  "pdfReadShort": { "message": "读 PDF {done}/{total} 页" },
+  "paywallDescFreePdf": { "message": "可以改用它的 PDF 里的文字；公式、表格可能不全。" },
+  "cardSavePdf": { "message": "只存 PDF 里的文字" },
+  "cardSaveFree": { "message": "存下免费版的文字" },
+  "cardCopyPdf": { "message": "复制 PDF 里的文字" },
+  "cardCopyFree": { "message": "复制免费版的文字" },
+  "cardCopyAbstract": { "message": "只复制摘要" },
+  "cardPdfDesc": { "message": "可以改用本页 PDF 里的文字；公式、表格可能不全。" },
+  "pdfTextSaved": { "message": "已保存 PDF 里的文字" },
+  "pdfTextCopied": { "message": "已复制 PDF 里的文字" },
+  "askVisit": { "message": "看到 PDF 后点工具栏图标，问题还在那里" },
+  "saveVisit": { "message": "看到 PDF 后点工具栏图标，就能存下文字" },
+  "copyVisit": { "message": "看到 PDF 后点工具栏图标，就能复制文字" },
+  "stepOpenFreePdf": { "message": "打开免费全文" },
+  "paywallDescFreeVisit": { "message": "那个网站上的 PDF 要先打开，才读得到。" },
+  "pdfOpenHere": { "message": "这是一份 PDF，会读出里面的文字" },
+  "pdfGone": { "message": "这份 PDF 没能再取一次，可能是登录过期了。刷新页面，看到 PDF 后再试。" },
+  "scanTitle": { "message": "这份 PDF 是扫描的图片，读不出文字" },
+  "scanHint": { "message": "要先识别出文字，才能存下来。" },
+  "scanNeedsKey": { "message": "PaddleOCR 或 MinerU 能识别扫描版，要在设置里填自己的密钥。" },
+  "scanConvert": { "message": "把扫描页识别成文字，存成文件" },
+  "scanAsk": { "message": "把文件交给 AI，它多半能自己认字。" },
+  "scanGo": { "message": "复制问题，打开 {site}" },
+  "scanCopy": { "message": "复制问题" },
+  "askHandSelf": { "message": "要自己下载 PDF，再拖进聊天框" }
 }

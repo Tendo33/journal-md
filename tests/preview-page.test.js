@@ -1,0 +1,175 @@
+/** @jest-environment jsdom */
+import { renderPreview } from '../src/utils/preview-page';
+
+const NOTE = ['# Title', 'Opening words.', '## Methods', 'How it was done.', '### Samples', 'Forty mice.', '## Results', 'What came out.'].join('\n\n');
+
+async function open(lang = 'en', note = {}) {
+  globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
+  globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
+  Element.prototype.scrollIntoView = () => {};
+  globalThis.chrome = { storage: { sync: { get: async () => ({}), set: async () => {} }, local: { get: async () => ({}), set: async () => {} } }, runtime: { getURL: (path) => path } };
+  document.body.innerHTML = '<div id="preview"></div>';
+  await renderPreview({
+    root: document.getElementById('preview'), lang, icon: '', kind: 'article',
+    load: async () => ({ markdown: NOTE, filename: 'note.md', ...note }),
+    save: async () => ({}),
+    target: async () => ({ kind: 'download' }),
+    render: (text) => { const box = document.createElement('div'); box.textContent = text.replace(/^#+ /gm, ''); return box; },
+    countWords: (text) => text.length,
+  });
+  const named = (name) => [...document.querySelectorAll('nav li')].findIndex((row) => row.querySelector('.go').textContent === name);
+  return {
+    summary: () => document.querySelector('#summary').textContent,
+    check: (name) => document.querySelectorAll('nav li')[named(name)].querySelector('input'),
+    section: (name) => [...document.querySelectorAll('article > section')].find((part) => part.querySelector(`[aria-label$=": ${name}"]`)),
+    go: (name) => document.querySelectorAll('nav li')[named(name)].querySelector('.go').click(),
+  };
+}
+
+test('a part that is left out can be read without being picked', async () => {
+  const page = await open();
+  page.check('Methods').click();
+  const before = page.summary();
+  const look = page.section('Methods').querySelector('.look');
+  expect(look.textContent).toBe('Read');
+  expect(page.section('Samples').hidden).toBe(true); // the line of its chapter stands for it
+
+  look.click();
+  expect(look.getAttribute('aria-expanded')).toBe('true');
+  expect(page.section('Methods').classList.contains('is-open')).toBe(true);
+  expect(page.section('Samples').hidden).toBe(false);
+  expect(page.check('Methods').checked).toBe(false);
+  expect(page.summary()).toBe(before);
+
+  look.click();
+  expect(page.section('Samples').hidden).toBe(true);
+  page.go('Methods'); // its name in the outline opens it too
+  expect(page.section('Methods').classList.contains('is-open')).toBe(true);
+  expect(page.summary()).toBe(before);
+});
+
+test('including it from there ticks it, sub-parts and all', async () => {
+  const page = await open();
+  const whole = page.summary();
+  page.check('Methods').click();
+  page.section('Methods').querySelector('.look').click();
+  page.section('Methods').querySelector('.dropped button:last-child').click();
+  expect(page.check('Methods').checked && page.check('Samples').checked).toBe(true);
+  expect(page.summary()).toBe(whole);
+});
+
+test('the summary says what is picked and what the whole is', async () => {
+  const en = await open();
+  expect(en.summary()).toMatch(/^All (\d+) sections · about \d+ words$/);
+  en.check('Results').click();
+  expect(en.summary()).toMatch(/^\d+ of \d+ sections · about \d+ of \d+ words$/);
+  const zh = await open('zh');
+  zh.check('Results').click();
+  expect(zh.summary()).toMatch(/^已选 \d+\/\d+ 部分 · 约 \d+ 字（全部 \d+）$/);
+});
+
+describe('something is missing', () => {
+  const PDF = 'https://www.nature.com/a.pdf';
+  const missing = { warning: 'No formulas.', fix: { what: 'pdf', urls: [PDF] } };
+  const status = () => document.querySelector('#status');
+  const steps = () => [...status().querySelectorAll('.steps li')].map((x) => x.textContent);
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+  async function look(note = missing) {
+    const page = await open('en', note);
+    const opened = [];
+    globalThis.chrome.tabs = { getCurrent: async () => ({ id: 1, index: 0 }), create: async ({ url }) => { opened.push(url); } };
+    const copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text); } } });
+    return { ...page, opened, copied };
+  }
+
+  test('the steps are listed next to the PDF, and stay after copying', async () => {
+    const { opened } = await look();
+    expect(status().querySelector('#open-files').textContent).toBe('Open the PDF');
+    expect(steps()).toEqual(['Copy and paste the text', 'Save the PDF', 'Drag it to chat']);
+    document.querySelector('#copy').click();
+    await settle();
+    expect(status().className).toBe('is-good');
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it to chat']); // the text is in the clipboard now
+    status().querySelector('#open-files').click();
+    await settle();
+    expect(opened).toEqual([PDF]);
+  });
+
+  test('with a question, the copy button itself brings the PDF', async () => {
+    const { opened, copied } = await look();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    const copy = document.querySelector('#copy');
+    expect(copy.textContent).toMatch(/^Copy and open .+ and the PDF$/);
+    expect(copy.classList.contains('btn-main')).toBe(true);
+    expect(status().querySelector('#open-files')).toBeNull(); // not offered twice
+    expect(status().querySelector('#open-ai')).toBeNull();
+    copy.click();
+    await settle();
+    expect(copied).toHaveLength(1);
+    expect(opened).toHaveLength(2);
+    expect(opened).toContain(PDF);
+    expect(status().querySelector('#text-only')).toBeNull(); // done: nothing left to choose
+    expect(status().querySelector('#open-files').textContent).toBe('Open the PDF'); // on its own, should the tab be gone
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it to chat']);
+    expect(copy.textContent).toBe('Copy again'); // the site is open by now
+    copy.click();
+    await settle();
+    expect(copied).toHaveLength(2);
+    expect(copied[1]).toBe(copied[0]);
+    expect(opened).toHaveLength(2); // no second tab
+    document.querySelectorAll('[data-ask]')[1].click(); // another question starts over
+    await settle();
+    expect(copy.textContent).toMatch(/^Copy and open /);
+  });
+
+  test('going without the PDF is one click too', async () => {
+    const { opened, copied } = await look();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    const plain = status().querySelector('#text-only');
+    expect(plain.textContent).toBe('Text only, without the PDF');
+    plain.click();
+    await settle();
+    expect(copied).toHaveLength(1);
+    expect(opened).toHaveLength(1);
+    expect(opened).not.toContain(PDF);
+    const copy = document.querySelector('#copy'); // it still brings the PDF
+    expect(copy.textContent).toMatch(/^Copy and open .+ and the PDF$/);
+    copy.click();
+    await settle();
+    expect(opened).toHaveLength(3);
+    expect(opened).toContain(PDF);
+    expect(copy.textContent).toBe('Copy again');
+  });
+
+  test('pictures go along only while the text shows them', async () => {
+    const pictures = { warning: 'A table is a picture.', fix: { what: 'pictures', urls: ['https://x.test/t1.png'], only: true } };
+    const { copied } = await look(pictures);
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(document.querySelector('#copy').textContent).not.toMatch(/image/);
+    expect(copied).toHaveLength(0);
+  });
+
+  test('another question after copying: what is missing is said again', async () => {
+    await look();
+    document.querySelector('#copy').click();
+    await settle();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(status().className).toBe('is-warn');
+    expect(status().textContent).toContain('No formulas.');
+  });
+
+  test('text from a PDF lacks nothing: said calmly, the PDF is an extra', async () => {
+    await look({ warning: 'Read from the PDF.', fix: { what: 'pdf', urls: [PDF], enough: true } });
+    expect(status().className).toBe('is-info');
+    expect(status().querySelector('.steps p').textContent).toMatch(/^To ask about formulas or figures/);
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(document.querySelector('#copy').textContent).not.toMatch(/PDF/);
+    expect(status().querySelector('#open-files').textContent).toMatch(/^Copy and open .+ and the PDF$/);
+  });
+});

@@ -1,5 +1,6 @@
 // PDF 解析任务的状态 / 错误文案（弹窗和设置页共用）。错误码来自 pdf-parse-core（9 类统一错误码）+ 本扩展自己的几个。
 import { t } from '../../config/i18n';
+import { pdfFailText } from '../../utils/result-text';
 import { saveErrorText } from '../../utils/save-panel';
 
 export const PROVIDER_LABELS = { paddleocr: 'PaddleOCR', mineru: 'MinerU' };
@@ -32,9 +33,7 @@ export function pdfStatusText(lang, task) {
   case 'fast_failed': {
     const saving = saveErrorText(lang, task.error, task.folder);
     if (saving) return saving.join(lang === 'zh' ? '。' : '. ');
-    const key = `pdfFastErr_${task.error}`;
-    const text = t(lang, key);
-    return text === key ? t(lang, 'pdfFastErr_pdf_parse') : text;
+    return pdfFailText(lang, task.error);
   }
   case 'checking': case 'submitting':
     return t(lang, task.uploaded ? 'pdfStateUploading' : 'pdfStateSubmitting', p);
