@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Notes made from publisher XML (Europe PMC, PubMed Central) no longer lose: the second half of a table printed in several blocks (also on web pages and in Elsevier XML); the footnotes at the end of an article, such as funding, conflicts of interest, abbreviations and contributions; the names of theorems and proofs, and lists, tables and figures inside them; the titles and publishers of books in the reference list; the publisher's Highlights.
+- More formulas display in KaTeX: function names as an index (`T_{\min}`), upright Greek letters, and a lone backslash, which used to swallow the rest of its paragraph.
+- Citations in tables no longer show double brackets: `[38], [39]` instead of `[[38], [39]]`.
 - Figures and supplementary files in notes made from Europe PMC full text link to the open copies PMC keeps on AWS, so they also show on networks that cannot reach ncbi.nlm.nih.gov. Articles with several versions (F1000Research, Wellcome Open Research) link to the files of the right version. Saving the images with the note still fetches them from PMC; no new permission.
 - On Springer Nature pages, a figure without a number (an algorithm, a graphical abstract) links to the publisher's image, like the numbered ones.
 - Reference lists read from publisher XML keep all initials (“Jankowsky JL”, not “Jankowsky J”) and name up to 20 authors instead of 6, as the publishers' own pages do. Frontiers references no longer have a space before every comma between authors, and MDPI references no longer carry “[Scilit]” buttons.

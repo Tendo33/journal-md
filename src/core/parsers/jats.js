@@ -7,7 +7,7 @@ import { classifySection } from './back-matter.js';
 import { pmcAssetUrl } from '../assets.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 import { completeDanglingSentence } from './dangling.js';
-import { extractMeta, extractBack, extractRefList, extractFloatsGroup, dedupeBack, pruneSection, flattenSectionIr } from './jats-front-back.js';
+import { extractMeta, extractBack, extractRefList, extractFloatsGroup, sortFootnotes, dedupeBack, pruneSection, flattenSectionIr } from './jats-front-back.js';
 
 /**
  * 图 / 表自己的图片：先找直接子元素 <graphic>，再找不在图注、公式里的 <graphic>。
@@ -26,7 +26,7 @@ export function floatGraphic(node) {
   }) || null;
 }
 
-const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
+const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material', 'statement']);
 const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table', 'fig']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
@@ -275,8 +275,10 @@ class JatsParser {
       return [{ type: 'table', id: this.table(node) }];
     case 'table-wrap-group':
       return kids(node, 'table-wrap').map((t) => ({ type: 'table', id: this.table(t) }));
-    case 'disp-quote': case 'statement':
+    case 'disp-quote':
       return [{ type: 'quote', blocks: this.blocks(kids(node).filter((k) => ln(k) !== 'label')) }];
+    case 'statement':
+      return [{ type: 'quote', blocks: this.statement(node) }];
     case 'boxed-text': {
       const inner = [];
       const cap = child(node, 'caption');
@@ -300,6 +302,10 @@ class JatsParser {
     case 'supplementary-material':
       this.supp(node);
       return [];
+    case 'fn-group':
+      // PubMed 把文末脚注放在正文末尾的一节里：基金、利益冲突归到各自的标题下，其余留在原处
+      // eLife 在这里只列分工、不写是谁（id="con1"），没有用，不要
+      return sortFootnotes(this, node, (fn) => !/^con\d+$/.test(attr(fn, 'id')));
     case 'ref-list':
       // 有的文章把参考文献放在 back 的 <sec> 里；当成文本会挤成一段、正文引用也对不上（QA JM-03）
       extractRefList(this, node);
@@ -317,6 +323,22 @@ class JatsParser {
       return inl.length ? [{ type: 'paragraph', inlines: inl }] : [];
     }
     }
+  }
+
+  /** 定理、引理、证明：「Theorem 1 (名字).」加粗，接在第一段前面 */
+  statement(node) {
+    const blocks = this.blocks(kids(node).filter((k) => !['label', 'title'].includes(ln(k))));
+    const label = child(node, 'label');
+    const title = child(node, 'title');
+    const name = trimInlines([
+      ...(label ? this.inlines(label) : []),
+      ...(title ? [...(label ? [{ t: 'text', v: ' (' }] : []), ...this.inlines(title), ...(label ? [{ t: 'text', v: ')' }] : [])] : []),
+    ]);
+    const plain = inlinesToPlain(name);
+    if (!plain) return blocks;
+    const head = { t: 'strong', c: /[.:]$/.test(plain) ? name : [...name, { t: 'text', v: '.' }] };
+    if (blocks[0] && blocks[0].type === 'paragraph') return [{ ...blocks[0], inlines: [head, { t: 'text', v: ' ' }, ...blocks[0].inlines] }, ...blocks.slice(1)];
+    return [{ type: 'paragraph', inlines: [head] }, ...blocks];
   }
 
   /** 块级容器里出现 sec 时（如 boxed-text）把小节压平成加粗标题段 */
@@ -406,12 +428,16 @@ class JatsParser {
     const id = this.nodeId(node, 'table');
     if (this.tableIds.has(id)) return id;
     this.tableIds.add(id);
-    const tableEl = find(node, 'table');
+    // 一张表可能拆成上下几块，各有各的表头（Springer 的 CIMO 表）；套在单元格里的表不算
+    const first = find(node, 'table');
+    const tableEls = !first ? [] : ln(first.parentNode) === 'alternatives' ? [first] : kids(first.parentNode, 'table');
     const rows = [];
-    if (tableEl) {
+    for (const tableEl of tableEls) {
+      const from = rows.length;
       for (const tr of findAll(tableEl, 'tr')) {
         const inHead = ln(tr.parentNode) === 'thead';
         rows.push({
+          ...(from && rows.length === from ? { start: true } : {}),
           cells: kids(tr, 'th', 'td').map((c) => ({
             header: inHead || ln(c) === 'th',
             colspan: parseInt(attr(c, 'colspan'), 10) || 1,
@@ -421,7 +447,7 @@ class JatsParser {
         });
       }
     }
-    const graphic = !tableEl ? floatGraphic(node) : null;
+    const graphic = !tableEls.length ? floatGraphic(node) : null;
     const foot = child(node, 'table-wrap-foot');
     this.ir.tables.push({
       id,

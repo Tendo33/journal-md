@@ -8,7 +8,7 @@ import { classifyBackSection, classifySection, isCodeSection } from './back-matt
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 
 const CITATION_TAGS = ['element-citation', 'mixed-citation', 'citation', 'nlm-citation'];
-const SKIP_ABSTRACT_TYPES = new Set(['graphical', 'teaser', 'author-highlights', 'precis', 'editor-summary', 'web-summary', 'toc']);
+const SKIP_ABSTRACT_TYPES = new Set(['graphical', 'teaser', 'precis', 'editor-summary', 'web-summary', 'toc']);
 
 function affText(aff) {
   let raw = '';
@@ -47,7 +47,7 @@ export function pruneSection(ir, s) {
 
 function extractAbstract(parser, am) {
   const abs = kids(am, 'abstract');
-  const main = abs.find((a) => !attr(a, 'abstract-type')) || abs.find((a) => !SKIP_ABSTRACT_TYPES.has(attr(a, 'abstract-type'))) || null;
+  const main = abs.find((a) => !attr(a, 'abstract-type')) || abs.find((a) => ![...SKIP_ABSTRACT_TYPES, 'author-highlights'].includes(attr(a, 'abstract-type'))) || null;
   if (!main) return;
   const secs = kids(main, 'sec');
   if (secs.length) {
@@ -81,10 +81,7 @@ function extractFrontBack(parser, am) {
   }
   const notes = child(am, 'author-notes');
   if (notes) {
-    for (const fn of findAll(notes, 'fn')) {
-      const key = classifyBackSection(textOf(child(fn, 'title')) || textOf(find(fn, 'bold')), attr(fn, 'fn-type'));
-      if (key) back[key].push(...parser.blocks(kids(fn).filter((k) => !['label', 'title'].includes(ln(k)))));
-    }
+    for (const fn of findAll(notes, 'fn')) sortFootnote(parser, fn);
   }
   for (const cm of findAll(am, 'custom-meta')) {
     const name = textOf(child(cm, 'meta-name'));
@@ -184,7 +181,7 @@ function elementCitation(parser, cit) {
   }).filter(Boolean);
   const etal = find(cit, 'etal') || people.length > MAX_AUTHORS;
   const authors = people.slice(0, MAX_AUTHORS).join(', ') + (etal ? ', et al' : '');
-  const title = child(cit, 'article-title') || child(cit, 'chapter-title');
+  const title = child(cit, 'article-title') || child(cit, 'chapter-title') || child(cit, 'part-title') || child(cit, 'data-title'); // part-title：Elsevier 的书
   const source = child(cit, 'source');
   const year = textOf(child(cit, 'year'));
   const volume = textOf(child(cit, 'volume'));
@@ -199,6 +196,10 @@ function elementCitation(parser, cit) {
   const withStop = (inl) => (/[.?!]$/.test(inlinesToPlain(inl).trim()) ? inl : [...inl, { t: 'text', v: '.' }]);
   if (title) add(withStop(trimInlines(parser.inlines(title))));
   if (source) add(withStop(trimInlines(parser.inlines(source))));
+  // 书的出版社、会议的名字
+  for (const extra of [child(cit, 'conf-name'), child(cit, 'publisher-name')]) {
+    if (extra && textOf(extra) && !inlinesToPlain(out).includes(textOf(extra))) add(withStop(trimInlines(parser.inlines(extra))));
+  }
   let tail = year;
   if (volume) tail += `${tail ? ';' : ''}${volume}${issue ? `(${issue})` : ''}`;
   if (fpage) tail += `:${fpage}${lpage ? `-${lpage}` : ''}`;
@@ -266,14 +267,22 @@ function extractBackSec(parser, node) {
   }
 }
 
+/** 一条脚注：能认出是基金、利益冲突等就归到文末对应的标题下（同一段话只放一次），认不出的返回内容 */
+function sortFootnote(parser, fn) {
+  const key = classifyBackSection(textOf(child(fn, 'title')) || textOf(find(fn, 'bold')), attr(fn, 'fn-type'));
+  const blocks = parser.blocks(kids(fn).filter((k) => !['label', 'title'].includes(ln(k))));
+  if (!key) return blocks;
+  // 第一段只有加粗的小标题：和归类后的标题重复，不要
+  const lead = blocks.length > 1 && blocks[0].type === 'paragraph' ? blocks[0].inlines : [];
+  if (lead.length === 1 && lead[0].t === 'strong' && classifyBackSection(inlinesToPlain(lead), '') === key) blocks.shift();
+  if (!blocksToPlain(parser.ir.back[key]).includes(blocksToPlain(blocks))) parser.ir.back[key].push(...blocks);
+  return [];
+}
+
+export const sortFootnotes = (parser, group, keep = () => true) => kids(group, 'fn').filter(keep).flatMap((fn) => sortFootnote(parser, fn));
+
 function extractFnGroup(parser, group) {
-  const misc = [];
-  for (const fn of kids(group, 'fn')) {
-    const key = classifyBackSection(textOf(child(fn, 'title')) || textOf(find(fn, 'bold')), attr(fn, 'fn-type'));
-    const blocks = parser.blocks(kids(fn).filter((k) => !['label', 'title'].includes(ln(k))));
-    if (key) parser.ir.back[key].push(...blocks);
-    else misc.push(...blocks);
-  }
+  const misc = sortFootnotes(parser, group);
   if (misc.length) parser.ir.back.other.push({ title: [{ t: 'text', v: 'Notes' }], blocks: misc, children: [] });
 }
 

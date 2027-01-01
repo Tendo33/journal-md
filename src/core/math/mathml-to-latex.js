@@ -28,7 +28,7 @@ const OPERATORS = {
   '⌊': '\\lfloor', '⌋': '\\rfloor', '⌈': '\\lceil', '⌉': '\\rceil', '…': '\\ldots', '⋯': '\\cdots',
   '⋮': '\\vdots', '⋱': '\\ddots', '′': '\'', '″': '\'\'', '°': '^{\\circ}', '−': '-', '–': '-',
   '≪': '\\ll', '≫': '\\gg', '≺': '\\prec', '≻': '\\succ', '√': '\\surd', '∖': '\\setminus',
-  '{': '\\{', '}': '\\}', '%': '\\%', '#': '\\#', '&': '\\&', '$': '\\$', '_': '\\_',
+  '\\': '\\backslash', '{': '\\{', '}': '\\}', '%': '\\%', '#': '\\#', '&': '\\&', '$': '\\$', '_': '\\_',
   '⁡': '', '⁢': '', '⁣': '', '⁤': '',
 };
 
@@ -77,7 +77,7 @@ export function joinTex(parts) {
 
 function group(tex) {
   const t = tex.trim();
-  if (/^[A-Za-z0-9]$/.test(t) || /^\\[a-zA-Z]+$/.test(t)) return t;
+  if (/^[A-Za-z0-9]$/.test(t) || (/^\\[a-zA-Z]+$/.test(t) && !FUNCTIONS.has(t.slice(1)))) return t; // T_\min：KaTeX 要写成 T_{\min}
   return `{${t}}`;
 }
 

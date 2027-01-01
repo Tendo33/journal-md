@@ -378,14 +378,24 @@ export class HtmlConverter {
     if (this.seenTable.has(id)) return id;
     this.seenTable.add(id);
     const source = (this.hooks.tableSource && this.hooks.tableSource(el)) || el;
-    const tableEl = ln(el) === 'table' ? el : source.querySelector('table');
+    const footEl = ln(el) === 'table' ? null : source.querySelector(this.sel.tableFoot);
+    // 一张表可能拆成上下几块，各有各的表头；套在单元格里的、表注里的、内容重复的不算
+    const seen = new Set();
+    const tableEls = ln(el) === 'table' ? [el] : Array.from(source.querySelectorAll('table')).filter((t) => {
+      const text = t.textContent.replace(/\s+/g, ' ').trim();
+      const outer = t.parentElement && t.parentElement.closest('table');
+      if ((outer && source.contains(outer)) || (footEl && footEl.contains(t)) || seen.has(text)) return false;
+      return seen.add(text);
+    });
     const { label, caption } = ln(el) === 'table' ? { label: '', caption: [] } : this.labelAndCaption(el);
     const rows = [];
-    if (tableEl) {
+    for (const tableEl of tableEls) {
+      const from = rows.length;
       for (const tr of Array.from(tableEl.querySelectorAll('tr'))) {
         if (tr.closest('table') !== tableEl) continue;
         const inHead = !!tr.closest('thead');
         rows.push({
+          ...(from && rows.length === from ? { start: true } : {}),
           cells: Array.from(tr.children).filter((c) => ['td', 'th'].includes(ln(c))).map((c) => ({
             header: inHead || ln(c) === 'th',
             colspan: parseInt(c.getAttribute('colspan'), 10) || 1,
@@ -395,10 +405,9 @@ export class HtmlConverter {
         });
       }
     }
-    const footEl = ln(el) === 'table' ? null : source.querySelector(this.sel.tableFoot);
-    const img = !tableEl ? Array.from(el.querySelectorAll('img')).find((i) => !this.matches(i, '.html-media-button img, button img')) : null;
+    const img = !tableEls.length ? Array.from(el.querySelectorAll('img')).find((i) => !this.matches(i, '.html-media-button img, button img')) : null;
     // 页面只放了表题和「完整表格」链接（Springer / Nature 的 inline table）：记下链接，渲染时给出
-    const linkEl = !tableEl && !img ? el.querySelector(this.sel.tableLink) : null;
+    const linkEl = !tableEls.length && !img ? el.querySelector(this.sel.tableLink) : null;
     this.ir.tables.push({
       id, label, caption, rows,
       foot: footEl ? this.mixed(footEl) : [],
