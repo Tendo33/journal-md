@@ -74,3 +74,51 @@ test('同号的注和文献分得开', () => {
   cites[1].click();
   expect(card.textContent).toContain('A remark.');
 });
+
+// PDF 里的文献没有编号：「Smith et al., 2020」按第一作者和年份找
+const NAMED = [
+  'Bandura, A. (1977). Self-efficacy: toward a unifying theory. Psychol. Rev. 84.',
+  'Gao, Y., Tong, X., and Hu, J. (2022a). A first paper with a long title. J. Test. https://doi.org/10.1/a',
+  'Gao, Y., Xiong, L., and Hu, J. (2022b). A second paper with a long title. J. Test.',
+  'Li, C., and Zhao, Y. (2024). Two people wrote this paper about skill. J. Test.',
+  'Li, X., Leng, Y., Xiong, Z., and Liu, J. (2024). Four people wrote this one. J. Test.',
+  'van der Kolk, B. A., Hodgdon, H., and Gapen, M. (2016). A study of neurofeedback. J. Test.',
+  'World Health Organization. (2020). A report about the health of the world. Geneva.',
+  'Zhao, B., Huang, L., and Chen, T. (2024). Digital skills of farmers. J. Test.',
+  'Zhao, X., Zhang, K., and Zhao, R. (2024). Sustainable development of forests. J. Test.',
+].map((each) => `- ${each}`).join('\n');
+function opened(md, list = NAMED) {
+  const { cites, card } = page(md, list);
+  return cites.map((a) => { a.click(); const refs = Array.from(card.children, (p) => p.textContent.slice(0, 12)); card.hidePopover(); a.click(); card.hidePopover(); return [a.textContent, ...refs]; });
+}
+
+test('作者和年份：括号里的、句子里的、一位作者好几年的，各开各的', () => {
+  expect(opened('Known (Bandura, 1977; van der Kolk et al., 2016). In Gao et al. (2022a, 2022b) and Bandura’s (1977) work.')).toEqual([
+    ['Bandura, 1977', 'Bandura, A. '], ['van der Kolk et al., 2016', 'van der Kolk'],
+    ['Gao et al. (2022a', 'Gao, Y., Ton'], ['2022b', 'Gao, Y., Xio'], ['Bandura’s (1977)', 'Bandura, A. '],
+  ]);
+  expect(opened('By the WHO (2020) and (World Health Organization, 2020).').map(([, ref]) => ref)).toEqual(['World Health', 'World Health']);
+});
+
+test('同姓同年：看合著者、人数和名字缩写；还分不出就都列出来', () => {
+  expect(opened('A (Li et al., 2024), b (Li and Zhao, 2024), c (Zhao B. et al., 2024), d (X. Zhao et al. 2024), e (Gao, Xiong, et al. 2022).').map(([, ...refs]) => refs)).toEqual([
+    ['Li, X., Leng'], ['Li, C., and '], ['Zhao, B., Hu'], ['Zhao, X., Zh'], ['Gao, Y., Xio'],
+  ]);
+  expect(opened('Both (Zhao et al., 2024).')).toEqual([['Zhao et al., 2024', 'Zhao, B., Hu', 'Zhao, X., Zh']]);
+});
+
+test('日期、别的年份、没列出的作者、合著者不是引用', () => {
+  expect(marked('In May 2024, AIME 2024 and Bandura (1978) with Smith et al. (2020), Jones and Li (2024).', NAMED)).toEqual([]);
+});
+
+test('名在前、年份在最后的文献也认得；方括号编号的笔记不受影响', () => {
+  const given = Array.from({ length: 5 }, (_, i) => `- E. Akyürek, M. Damani, and J. Andreas. In ICLR 2023, a long title here. OpenReview, 2024${'abcde'[i]}. URL https://x.test/2019`).join('\n');
+  expect(opened('See (Akyürek et al., 2024d).', given)).toEqual([['Akyürek et al., 2024d', 'E. Akyürek, ']]);
+  expect(marked('Shown [1] by Author (2020).')).toEqual(['[1]']);
+});
+
+test('没有编号的文献里，网址能点；普通的列表不当成文献', () => {
+  const { article } = page('- Water 2020, a short point.\n- Another point.\n- More.', NAMED);
+  expect(article.querySelectorAll('.ref')).toHaveLength(9);
+  expect(article.querySelector('.ref a').getAttribute('href')).toBe('https://doi.org/10.1/a');
+});
