@@ -89,6 +89,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: more mentions open their reference: raised ones in square brackets such as [4,7–9], those right after a year or a two-letter name, and both ends of “[11]–[16]”.
+- PDF text: a raised or lowered opening bracket stays with what it opens, so notes read `<sup>[1]</sup>` instead of `[<sup>1]</sup>`, and likewise in formulas.
 - PDFs: pages that hold a full-width abstract or table above two columns are read column by column. The lines of the two columns no longer alternate.
 - “Code availability” and “Data and code availability” keep their own heading and place. They used to be folded into “Data availability” without a word.
 - “Quick PDF parse” failed on every PDF in browsers older than about Chrome 145, although the extension supports Chrome 121 and later.

@@ -39,6 +39,22 @@ test('方括号、上标、圆括号、脚注都认得', () => {
   expect(marked('Shown[^1][^note-1].', '[^1]: A reference.\n[^note-1]: A remark.')).toEqual(['[1]', '[1]']);
 });
 
+test('上标里带方括号、紧跟在名字或年份后面、后面没空格，都认得', () => {
+  expect(marked('Shown so.<sup>[4,7–9]</sup> By Li<sup>5</sup> and by Lee, 1961<sup>6</sup>and others,<sup>7</sup>then.')).toEqual(['[4,7–9]', '5', '6', '7']);
+  expect(marked('Shown so.<sup>[4</sup> An area of 5 mm<sup>2</sup>.')).toEqual([]);
+});
+
+test('两种括号都有：用能点到更多文献的那种', () => {
+  expect(marked('Shown [1], [2], [3], [4], [5], [6], [7]. Scores (1), (2), (3), (4), (5), (6) and (1), (2), (3) again.')).toEqual(['[1]', '[2]', '[3]', '[4]', '[5]', '[6]', '[7]']);
+});
+
+test('「[2]–[5]」两头都打开整段范围', () => {
+  const list = Array.from({ length: 6 }, (_, i) => `[^${i + 1}]: Author ${i + 1}. Title.`).join('\n');
+  const { cites, card } = page('Shown [^2]–[^5] and [^1], [^6].', list);
+  const opens = (a) => { a.click(); const n = card.children.length; card.hidePopover(); a.click(); card.hidePopover(); return n; };
+  expect(cites.map(opens)).toEqual([4, 4, 1, 1]);
+});
+
 test('数值、公式号、列出的几点、单位编号不是引用', () => {
   expect(marked('The median was 9 [7–12] here [1].')).toEqual(['[1]']);
   expect(marked('By 2015 [7–12] it was clear.')).toEqual(['[7–12]']);
