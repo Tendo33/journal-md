@@ -35,8 +35,8 @@ test('文章页：期刊名、标题、编号、全文从哪来，一个主按�
 });
 
 test('图片勾选框写明只管导出；存进 Obsidian 时图片只在下载 .md 时有用', async () => {
-  expect((await open()).$('images').parentElement.textContent).toBe('图片存到本地（仅导出）');
-  expect((await open({ settings: { obsidianVault: 'Notes' } })).$('images').parentElement.textContent).toBe('图片存到本地（仅下载）');
+  expect((await open()).$('images').parentElement.textContent).toBe('导出时下载图片');
+  expect((await open({ settings: { obsidianVault: 'Notes' } })).$('images').parentElement.textContent).toBe('下载文件时带上图片');
 });
 
 test('保存：一次点击，结果就在按钮的位置，带文件名', async () => {
@@ -49,11 +49,11 @@ test('保存：一次点击，结果就在按钮的位置，带文件名', async
   expect(chrome.downloads.show).toHaveBeenCalledWith(9);
 });
 
-test('复制：写进剪贴板，按钮上告诉多少 token；BibTeX 也能直接复制', async () => {
+test('复制：写进剪贴板，按钮上告诉多少字；BibTeX 也能直接复制', async () => {
   const ui = await open();
   await ui.click('copy');
   expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('# 正文');
-  expect(ui.text('copy')).toMatch(/已复制.*token/);
+  expect(ui.text('copy')).toMatch(/已复制 · 约 [\d.]+ (万)?字/);
   await ui.click('bibtex');
   expect(navigator.clipboard.writeText.mock.calls.at(-1)[0]).toContain('@article{li2025genomic');
   expect(ui.text('bibtex')).toBe(zh('popupQuickBibtexCopied'));
@@ -154,7 +154,7 @@ describe('问 AI', () => {
     });
   });
 
-  test('进行中：写明会打开哪个网站；会关掉弹窗的入口先不让点，做完恢复', async () => {
+  test('进行中：写明会打开哪个网站；会关掉这个小窗的入口先不让点，做完恢复', async () => {
     let finish;
     const ui = await open({ read: () => new Promise((resolve) => { finish = resolve; }), local: { askSite: 'claude' } });
     ui.$('question').value = '样本量多少？';
@@ -186,7 +186,7 @@ describe('问 AI', () => {
     for (let i = 1; i <= 7; i += 1) await tables(i);
     expect(ui.$('ask').classList.contains('is-counted')).toBe(true);
     expect(Number(ui.$('ask').style.getPropertyValue('--done'))).toBeCloseTo(7 / 30);
-    expect(document.querySelector('.ask-after').textContent).toMatch(/^约还要 15 秒 · 关掉弹窗会停下/);
+    expect(document.querySelector('.ask-after').textContent).toMatch(/^约还要 15 秒 · 关掉这个小窗会停下/);
     expect(document.activeElement).toBe(ui.$('ask-cancel'));
     now.mockRestore();
     finish({ ok: false, error: 'unknown' });
@@ -255,11 +255,11 @@ describe('问 AI', () => {
     expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
   });
 
-  test('公式或表格只是图片：AI 读不到，先说', async () => {
+  test('公式或表格只是图片：AI 只看文字会漏掉，先说', async () => {
     const ui = await open({ read: () => ({ ...read(), notices: [{ code: 'table_image', count: 2 }] }) });
     await ask(ui, 'data');
     expect(chrome.tabs.create).not.toHaveBeenCalled();
-    expect(ui.text('problem')).toMatch(/已复制，但不完整.*有 2 张表格只有图片/);
+    expect(ui.text('problem')).toMatch(/已复制，但不完整.*有 2 张表格是图片/);
   });
 
   test('表格只是图片：连图片一起打开', async () => {
@@ -271,7 +271,7 @@ describe('问 AI', () => {
     expect(chrome.tabs.create.mock.calls.map(([x]) => [x.url, x.active !== false])).toEqual([[urls[0], false], ['https://chat.deepseek.com/', true]]);
   });
 
-  test('没取到的重新取一遍：取齐了就直接打开 AI', async () => {
+  test('没取到的重新取内容，再复制：取齐了就直接打开 AI', async () => {
     let notices = [{ code: 'table_missing', count: 2 }];
     const ui = await open({ read: () => ({ ...read(), notices }) });
     await ask(ui, 'data');
@@ -438,7 +438,7 @@ describe('问 AI', () => {
         expect(chrome.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 2 }, files: ['pdf-fast.js'] });
         expect(copied()).toContain('PDF 里的正文');
         expect(copied()).not.toContain('只有摘要');
-        expect(ui.text('problem')).toMatch(/问题和 3 篇的文字已复制，粘贴就能问「Second」：用的是免费全文 PDF 里的文字（arXiv · 预印本，12 页）/);
+        expect(ui.text('problem')).toMatch(/问题和 3 篇的文字已复制，粘贴就能问「Second」：公式、表格可能不全，因为用的是免费全文 PDF 里的文字（arXiv · 预印本，12 页）/);
         expect(ui.text('problem')).toContain(zh('askManyDiffers'));
         expect(ui.$('problem').className).toContain('is-good');
         await ui.click('open-ai');
@@ -467,7 +467,7 @@ describe('问 AI', () => {
         expect(ui.text('problem')).toMatch(/已复制，但 3 篇里有 1 篇不完整「Second」：只有摘要。找过了，没找到免费的全文。PDF 没读出来：这份 PDF 里没有文字/);
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('打开 Claude 和 PDF');
         ui = await lost('pdf_network');
-        expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取一遍');
+        expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取内容，再复制');
         ui = await lost('pdf_http');
         expect(ui.text('problem')).not.toContain('打开 Claude 和 PDF');
         ui = await go({ 2: nothing }, { fast: () => ({ ok: false, error: 'pdf_no_text' }) });

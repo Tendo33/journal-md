@@ -21,7 +21,7 @@
     "message": "Copy this page as Markdown"
   },
   "routeJatsDeferred": {
-    "message": "Prefers a free copy with better math"
+    "message": "Looks for a free copy, better for math"
   },
   "routeAbstract": {
     "message": "Abstract"
@@ -47,6 +47,7 @@
   "routeUsedDom": {
     "message": "Text from this page."
   },
+  "routeUsedDomWhole": { "message": "No free copy this time, so this is the text of this page. Its formulas and tables are all here." },
   "routeUsedElsevier": {
     "message": "Text from Elsevier’s full-text API."
   },
@@ -138,19 +139,20 @@
     "message": "This page only shows the abstract; the full text comes from Europe PMC, a free full-text library ({pmcid})."
   },
   "readAgain": {
-    "message": "Read it again"
+    "message": "Re-read page and copy"
   },
+  "readAgainSave": { "message": "Try again for the rest (new file)" },
   "openPdf": {
     "message": "Open the PDF"
   },
   "noticeEquationImage": {
-    "message": "Some equations are only images. An AI can’t read those."
+    "message": "Some equations are images. An AI that only gets the text misses them."
   },
   "noticeTableImage": {
-    "message": "Tables that are only images: {count}. An AI can’t read those."
+    "message": "Tables that are images: {count}. An AI that only gets the text misses them."
   },
   "noticeFormulaMissing": {
-    "message": "Equations that couldn’t be read: {count}. They are marked [formula missing]."
+    "message": "Equations that couldn’t be read: {count}. [formula missing] marks each place."
   },
   "noticeFigureCut": {
     "message": "Some figures are incomplete: an extra figure is missing, or a long caption is cut short."
@@ -242,6 +244,7 @@
   "pdfButtonTitle": {
     "message": "Give this article’s PDF to {provider} to turn into Markdown: fuller formulas and tables, and it can read scans. Downloads as a ZIP"
   },
+  "pdfSmall": { "message": "Read PDF with formulas" },
   "popupTables": {
     "message": "Getting tables {done}/{total}"
   },
@@ -253,7 +256,7 @@
   },
   "pdfFastWhen": { "message": "as a fallback" },
   "pdfFastWhenLack": { "message": "if no full text" },
-  "pdfWhen": { "message": "If the export lacks formulas or tables" },
+  "pdfWhen": { "message": "{provider}, if Export lacks some" },
   "btnPdfFastTitle": {
     "message": "Download this article’s PDF and save its text as Markdown: takes seconds and sends nothing to any service; formulas, tables and figures may be incomplete"
   },
@@ -360,7 +363,7 @@
     "message": "PDF parsing"
   },
   "optPdfHelp": {
-    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). To get just the text, \"Save PDF text only\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Convert PDF\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
+    "message": "For pages without usable full text, a third-party service can parse the article PDF with your own key (full layout, slower). To get just the text, \"Save PDF text only\" in the popup needs no key and sends nothing to any service. Once a key is set, the popup shows \"Read PDF with formulas\" on articles with a PDF; clicking it sends the PDF and your key to that service right away, without asking again, so only use it for PDFs you may share with that service."
   },
   "optSectionPublisher": {
     "message": "Publisher full-text APIs"
@@ -520,7 +523,7 @@
   "lackPmc": { "message": "Saving or asking uses the full text in PubMed Central." },
   "lackNoWay": { "message": "Without a DOI, the full text can’t be looked up." },
   "lackOff": { "message": "Looking for free full text is off. You can turn it on in Settings." },
-  "lackFind": { "message": "Look now" },
+  "lackFind": { "message": "Look for it now" },
   "lackFinding": { "message": "Looking for the full text…" },
   "lackWays": { "message": "See other ways" },
   "lackFound": { "message": "Full text found. Saving and asking will use it" },
@@ -535,10 +538,10 @@
   "askReadFreeDesc": { "message": "From {where}, ready to paste. Formulas and tables may be incomplete" },
   "askHandToo": { "message": "For formulas and figures too: paste the question, then drag the PDF in" },
   "askManyPdf": {
-    "message": "Uses the text of its PDF ({pages} pages). Formulas and tables may be incomplete."
+    "message": "Formulas and tables may be incomplete: this is the text of its PDF ({pages} pages)."
   },
   "askManyFreePdf": {
-    "message": "Uses the text of the free PDF ({where}, {pages} pages). Formulas and tables may be incomplete."
+    "message": "Formulas and tables may be incomplete: this is the text of the free PDF ({where}, {pages} pages)."
   },
   "askManyDiffers": { "message": "It may differ from the published version." },
   "lackAbstractLocked": { "message": "Only the abstract is here. The full text needs a sign-in" },

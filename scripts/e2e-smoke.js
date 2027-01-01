@@ -276,14 +276,14 @@ async function main() {
   // 提问时取不到全文：问题留着，只拿摘要也能问出去（不真的打开 AI 网站）
   await lack.evaluate(() => { window.__opened = []; window.close = () => {}; chrome.tabs.create = async ({ url }) => { window.__opened.push(url); return { id: 99 }; }; });
   await lack.click('#back');
-  // 进行中：不能点的都一样暗，并说明关掉弹窗会怎样
+  // 进行中：不能点的都一样暗，并说明关掉这个小窗会怎样
   const during = await lack.evaluate(async () => {
     document.querySelector('[data-ask="method"]').click();
     await new Promise((resolve) => { window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)); });
     const dim = (e) => { let all = 1; for (let x = e; x; x = x.parentElement) all *= Number(window.getComputedStyle(x).opacity); return all.toFixed(2); };
     return { said: document.querySelector('.ask-hint').textContent, dims: [...new Set(['#save', '#copy', '#preview', '[data-ask="trust"]', '#settings'].map((x) => dim(document.querySelector(x))))].join(), cancel: dim(document.querySelector('#ask-cancel')) };
   });
-  check('while asking: what closing does is said, and all that waits is equally dim', /关掉弹窗会停下|Closing this stops it/.test(during.said) && during.dims === '0.45' && during.cancel === '1.00', JSON.stringify(during));
+  check('while asking: what closing does is said, and all that waits is equally dim', /关掉这个小窗会停下|Closing this stops it/.test(during.said) && during.dims === '0.45' && during.cancel === '1.00', JSON.stringify(during));
   await lack.waitForSelector('#problem:not([hidden])', { timeout: 30000 });
   const waitingAsk = await lack.textContent('#problem');
   check('a question without full text is kept, and the search is named', /还没问出去|has not been asked yet/.test(waitingAsk) && /没找到|found none/.test(waitingAsk) && !(await lack.isVisible('#try-again')), waitingAsk);
@@ -388,7 +388,7 @@ async function main() {
   check('page button: the card names the question it is preparing', await page.evaluate(() => window.__cardSaid.some((x) => /「怎么做的」|“Method”/.test(x))));
   await page.locator('#journal-md-page-button .card:not([data-tone="working"])').waitFor({ timeout: 20000 }).catch(() => {});
   const askedTone = await page.locator('#journal-md-page-button .card').getAttribute('data-tone');
-  // 这篇有公式只是图片，AI 读不到：先说清楚，点了按钮才打开；有 PDF 就连 PDF 一起
+  // 这篇有公式只是图片，AI 只看文字会漏掉：先说清楚，点了按钮才打开；有 PDF 就连 PDF 一起
   const askedFirst = await sw.evaluate(() => [...globalThis.opened]);
   await page.locator('#journal-md-page-button .card .does .main').click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(300);
@@ -435,7 +435,7 @@ async function main() {
   const blocked = await runOn(CHECK_URL, { type: 'JMD_INSPECT' });
   check('a human check page is named', blocked && !blocked.ok && blocked.error === 'verification', JSON.stringify(blocked));
 
-  // eLife：弹窗打开「图片存到本地」后导出 → ZIP（笔记 + images/）
+  // eLife：弹窗勾上「导出时下载图片」后导出 → ZIP（笔记 + images/）
   const eli = await ctx.newPage();
   await eli.goto(ELIFE_URL);
   await eli.waitForTimeout(800);
@@ -655,7 +655,7 @@ async function main() {
 
   // 快速解析 PDF：下载到一半能取消，什么都不写；再来一次真的读出文字层
   const quick = await openPopup(natTab, NATURE_URL);
-  check('popup: the images option says it is for exports only', /仅导出|on export/.test(await quick.locator('label:has(#images)').textContent()));
+  check('popup: the images option says it is for exports only', /导出时|on export/.test(await quick.locator('label:has(#images)').textContent()));
   const beforePdf = (await finished()).length;
   const plainPdf = articlePdf;
   pdfHangs = true;
@@ -806,7 +806,7 @@ async function main() {
   const closedTab = await sw.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, NATURE_CLOSED_URL);
   const np = await openPopup(closedTab, NATURE_CLOSED_URL);
   await np.waitForSelector('#pdf', { timeout: 3000 }).catch(() => {});
-  check('PDF: button offered once the selected backend has a token', /PaddleOCR/.test(await np.textContent('#pdf')), await np.textContent('#pdf'));
+  check('PDF: button offered once the selected backend has a token', /识别 PDF|Read PDF/.test(await np.textContent('#pdf')), await np.textContent('#pdf'));
   // 第二道保险：ctx.route 不一定拦得到 service worker 的请求，这里在后台里直接替换 fetch，PDF 后端一律回同样的 401，
   // 保证无论如何都不会访问真实的 PaddleOCR / MinerU（vendored http.js 每次调用时才读 globalThis.fetch）
   await sw.evaluate(() => {

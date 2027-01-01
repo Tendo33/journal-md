@@ -142,7 +142,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       notes.push(abstractText(lang, n));
     }
   }
-  let route = t(lang, 'routeUsedDom');
+  const passed = result.complete && (result.notices || []).some((n) => n.code === 'jats_fallback'); // 先说过会去找免费公开版
+  let route = t(lang, passed ? 'routeUsedDomWhole' : 'routeUsedDom');
   if (sourceSaid || (result.notices || []).some((n) => SAYS_SOURCE.has(n.code))) route = '';
   else if (result.route === 'jats-preprint') route = t(lang, 'routeUsedPreprint');
   else if (result.route === 'xml-elsevier') route = t(lang, 'routeUsedElsevier');

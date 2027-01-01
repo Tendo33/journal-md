@@ -105,7 +105,7 @@ describe('PLOS: the publisher’s own XML comes first', () => {
     const r = await exportArticle({ ...failing, url: PLOS, services: { lookupDoi, fetchSiteXml: async () => ({ ok: true, xml }) }, doc: doc() });
     expect(r.markdown).toMatch(/!\[Table 1[^\]]*\]\(/);
     expect(r).toMatchObject({ complete: false, notices: [{ code: 'table_image', count: 1 }] });
-    expect(describeResult(r, 'zh').notes).toEqual(['有 1 张表格只有图片，AI 读不到。']);
+    expect(describeResult(r, 'zh').notes).toEqual(['有 1 张表格是图片，AI 只看文字会漏掉。']);
   });
 
   test('formulas are kept, each figure gets its own image, Europe PMC is not asked', async () => {
@@ -148,6 +148,7 @@ describe('what the user is told', () => {
     const whole = await exportArticle({ ...failing, url: NATURE, services: { lookupDoi }, doc: nature('<p>All here.</p>') });
     expect(whole.notices).toEqual([{ code: 'jats_fallback', reason: 'http' }]);
     expect(describeResult(whole, 'zh', 'download').notes).toEqual([]);
+    expect(describeResult(whole, 'zh', 'download').route).toBe('没用上免费公开版，内容来自本页，公式和表格都齐。'); // the popup had said that it would look for one
     const lost = await exportArticle({ ...failing, url: ELIFE, services: { lookupDoi }, doc: elife(DRAWN) });
     expect(describeResult(lost, 'zh', 'download').notes.join('')).toMatch(/^有 1 个公式没取到.*Europe PMC 暂时出错了。改用本页内容。$/);
   });

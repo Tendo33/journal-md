@@ -1,7 +1,7 @@
 // 弹窗：期刊这边的事——认文章、向页面要正文、只有摘要时的几条路、PDF。界面和保存流程在共用的 popup-app.js
 import { applyThemePreference, loadSettings, saveSettings } from '../../config/settings';
 import { resolveLanguage, t } from '../../config/i18n';
-import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
+import { estimateMarkdownStats } from '../../core/export-options';
 import { renderBibtex } from '../../core/render/bibtex';
 import { loadPdfSettings, pdfReady } from '../../pdf/settings';
 import { askToRead, canceledError, isCanceled, stopIfCanceled } from '../../utils/cancel';
@@ -273,7 +273,7 @@ async function main() {
       const settings = await loadSettings();
       return { vault: settings.obsidianVault, folder: settings.obsidianFolder };
     },
-    size: (markdown) => formatTokenCount(estimateMarkdownStats(markdown).estimatedTokens),
+    words: (markdown) => estimateMarkdownStats(markdown).words,
     images: {
       get: async () => (await loadSettings()).saveImages,
       set: (on) => saveSettings({ saveImages: on }),
@@ -344,7 +344,7 @@ async function main() {
       page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },
       page.pdf && page.type !== 'pdf' && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), when: t(lang, page.notice && page.notice.tone !== 'good' ? 'pdfFastWhenLack' : 'pdfFastWhen'), run: () => parseFast() },
       page.pdf && provider && {
-        id: 'pdf', label: t(lang, 'pdfButton', { provider: providerLabel(provider) }), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), when: t(lang, 'pdfWhen'), always: true,
+        id: 'pdf', label: t(lang, 'pdfSmall'), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), when: t(lang, 'pdfWhen', { provider: providerLabel(provider) }), always: true,
         run: () => pdf.start(page.pdf, page.meta || { title: page.title }, provider),
       },
     ],

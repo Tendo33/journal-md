@@ -70,7 +70,7 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   mockExport.mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [{ code: 'equation_image' }] });
   await page.press(page.root.querySelector('.close'));
   await ask('data');
-  expect(page.tone()).toBe('warn'); // 公式只是图片，AI 读不到
+  expect(page.tone()).toBe('warn'); // 公式只是图片，AI 只看文字会漏掉
   mockExport.mockResolvedValue({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [{ code: 'pubmed_fulltext' }] });
   await page.press(page.root.querySelector('.close'));
   await ask('data');

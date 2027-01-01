@@ -165,10 +165,10 @@ async function convertPage(settings, allowAbstract, wantImages, planOnly = false
 let showSaving = null;
 
 /** 存下或复制了，但少了东西：卡片上直接能补 */
-function cardFixes(result, lang, again) {
+function cardFixes(result, lang, again, copying) {
   const { again: canRead, what, urls: [pdf] } = fixFor(result);
   return [
-    canRead && { label: t(lang, 'readAgain'), main: true, run: again },
+    canRead && { label: t(lang, copying ? 'readAgain' : 'readAgainSave'), main: true, run: again },
     what === 'pdf' && pdf && { label: t(lang, 'openPdf'), run: () => { window.open(pdf, '_blank', 'noopener'); } },
   ].filter(Boolean);
 }
@@ -180,7 +180,7 @@ function tellResult(ui, result, lang, action) {
     const saved = result.filename && action === ACTIONS.DOWNLOAD;
     const lost = somethingMissing(result);
     ui.show({ tone: lost ? 'warn' : 'good', stay: lost, title: saved ? t(lang, 'pageSaved') : status.replace(/[。.]$/, ''), text: saved ? result.filename : '', more: notes.join(' '),
-      actions: lost ? cardFixes(result, lang, () => { runExport(action, true); }) : [] });
+      actions: lost ? cardFixes(result, lang, () => { runExport(action, true); }, action !== ACTIONS.DOWNLOAD) : [] });
     return;
   }
   const copying = action === ACTIONS.COPY;

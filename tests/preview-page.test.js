@@ -15,8 +15,7 @@ async function open(lang = 'en', note = {}) {
     save: async () => ({}),
     target: async () => ({ kind: 'download' }),
     render: (text) => { const box = document.createElement('div'); box.textContent = text.replace(/^#+ /gm, ''); return box; },
-    countTokens: (text) => text.length,
-    formatTokens: (n) => `~${n} tokens`,
+    countWords: (text) => text.length,
   });
   const named = (name) => [...document.querySelectorAll('nav li')].findIndex((row) => row.querySelector('.go').textContent === name);
   return {
@@ -61,12 +60,12 @@ test('including it from there ticks it, sub-parts and all', async () => {
 
 test('the summary says what is picked and what the whole is', async () => {
   const en = await open();
-  expect(en.summary()).toMatch(/^All (\d+) parts · ~\d+ tokens$/);
+  expect(en.summary()).toMatch(/^All (\d+) sections · about \d+ words$/);
   en.check('Results').click();
-  expect(en.summary()).toMatch(/^\d+ of \d+ parts · ~\d+ of ~\d+ tokens$/);
+  expect(en.summary()).toMatch(/^\d+ of \d+ sections · about \d+ of \d+ words$/);
   const zh = await open('zh');
   zh.check('Results').click();
-  expect(zh.summary()).toMatch(/^已选 \d+\/\d+ 部分 · ~\d+ tokens（全部 ~\d+）$/);
+  expect(zh.summary()).toMatch(/^已选 \d+\/\d+ 部分 · 约 \d+ 字（全部 \d+）$/);
 });
 
 describe('something is missing', () => {
@@ -87,11 +86,11 @@ describe('something is missing', () => {
   test('the steps are listed next to the PDF, and stay after copying', async () => {
     const { opened } = await look();
     expect(status().querySelector('#open-files').textContent).toBe('Open the PDF');
-    expect(steps()).toEqual(['Copy and paste the text', 'Save the PDF', 'Drag it in']);
+    expect(steps()).toEqual(['Copy and paste the text', 'Save the PDF', 'Drag it to chat']);
     document.querySelector('#copy').click();
     await settle();
     expect(status().className).toBe('is-good');
-    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it in']); // the text is in the clipboard now
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it to chat']); // the text is in the clipboard now
     status().querySelector('#open-files').click();
     await settle();
     expect(opened).toEqual([PDF]);
@@ -113,7 +112,7 @@ describe('something is missing', () => {
     expect(opened).toContain(PDF);
     expect(status().querySelector('#text-only')).toBeNull(); // done: nothing left to choose
     expect(status().querySelector('#open-files').textContent).toBe('Open the PDF'); // on its own, should the tab be gone
-    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it in']);
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it to chat']);
   });
 
   test('going without the PDF is one click too', async () => {
@@ -151,7 +150,7 @@ describe('something is missing', () => {
   test('text from a PDF lacks nothing: said calmly, the PDF is an extra', async () => {
     await look({ warning: 'Read from the PDF.', fix: { what: 'pdf', urls: [PDF], enough: true } });
     expect(status().className).toBe('is-info');
-    expect(status().querySelector('.steps p').textContent).toMatch(/^For formulas and figures/);
+    expect(status().querySelector('.steps p').textContent).toMatch(/^To ask about formulas or figures/);
     document.querySelector('[data-ask]').click();
     await settle();
     expect(document.querySelector('#copy').textContent).not.toMatch(/PDF/);

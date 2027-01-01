@@ -1,7 +1,7 @@
 // 先看再存：弹窗里点「先看内容，挑章节」打开；正文向原来的文章页要，和「复制 Markdown」是同一份
 import { applyThemePreference, loadSettings } from '../../config/settings';
 import { applyI18n, resolveLanguage } from '../../config/i18n';
-import { estimateMarkdownStats, formatTokenCount } from '../../core/export-options';
+import { estimateMarkdownStats } from '../../core/export-options';
 import { restoreRemoteImages } from '../../core/export/zip-plan';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { createNoteRenderer } from '../../utils/note-render';
@@ -26,8 +26,7 @@ async function main() {
     icon: 'assets/icon-128.png',
     kind: 'article',
     render: createNoteRenderer(),
-    countTokens: (text) => estimateMarkdownStats(text).estimatedTokens,
-    formatTokens: formatTokenCount,
+    countWords: (text) => estimateMarkdownStats(text).words,
     async load() {
       page = await ask();
       if (!page || !page.ok) throw new Error(describeResult(page, lang).status);
