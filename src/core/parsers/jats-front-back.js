@@ -1,5 +1,6 @@
 // JATS 元数据（front / abstract / front-back）与文末（back / ref-list / floats-group）提取。
 // 由 JatsParser 委托调用，保持 jats.js 聚焦于正文块/行内/图表树转换。
+import { jatsRetraction } from '../retraction.js';
 import { normalizeInlines, trimInlines, inlinesToPlain, blocksToPlain, sectionHasContent } from '../article-ir.js';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids.js';
 import { normalizeLicense } from '../license.js';
@@ -112,6 +113,8 @@ export function extractMeta(parser) {
   const titleGroup = child(am, 'title-group');
   const title = titleGroup && child(titleGroup, 'article-title');
   meta.title = title ? inlinesToPlain(parser.inlines(title)).replace(/\s+/g, ' ').trim() : '';
+  const retracted = jatsRetraction(parser.article, meta.title, findAll(front, 'related-article'));
+  if (retracted) meta.retracted = retracted;
   const subtitle = titleGroup && child(titleGroup, 'subtitle');
   if (subtitle && textOf(subtitle)) meta.title = `${meta.title}: ${textOf(subtitle)}`;
 

@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Retracted articles are marked: the popup says so before you export and links the notice, and the note opens with a line about it (plus `status: retracted` in the properties; on PLOS the editors' reason comes along). It is recognised from the page, the article's XML or its Europe PMC record.
+- When the site has no such page, the popup says so instead of offering to look for the full text.
 - Text read out of a PDF now holds its tables as tables: they are rebuilt from where the words stand, sit under their caption and give their PDF page. Displayed formulas are kept in one piece and marked `[Formula, PDF p. N]`. Whole-page tables printed sideways, which used to be dropped without a word, are read too.
 - Plainer words throughout: lengths are given in words instead of tokens, the steps say where to drag the PDF, “Re-read page and copy” and “Error details” say what they do, and a second copy explains its “(1)”. When the free copy was looked for but could not be used, the result says that the page had everything.
 - After saving again, the popup gives the name the file really got, such as “Title (1).md”, and the button says beforehand that it makes another file.

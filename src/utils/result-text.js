@@ -116,6 +116,8 @@ export function describeResult(result, lang, action, { onPage = false } = {}) {
       const fromPage = !result.abstractOnly && /^dom-/.test(result.route || '');
       notes.push(fromPage ? `${reason}${lang === 'zh' ? '' : ' '}${t(lang, 'noticeFallbackDom')}` : reason);
       sourceSaid ||= fromPage;
+    } else if (n.code === 'retracted') {
+      notes.unshift(t(lang, 'noticeRetracted'));
     } else if (n.code === 'pubmed_fulltext') {
       notes.push(t(lang, 'noticePubmedFulltext', { pmcid: (result.meta && result.meta.pmcid) || '' }));
     } else if (n.code === 'equation_image') {

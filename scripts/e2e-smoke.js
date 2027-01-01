@@ -27,6 +27,9 @@ const NATURE_CLOSED_URL = `${NATURE_URL}?e2e=closed`;
 const NATURE_TABLE_URL = `${NATURE_URL}?e2e=table`;
 const FORMULA_AND_TABLE = `<p>With <span class="mathjax-tex">\\(\\varvec{\\tau }=1\\)</span>.</p><div class="c-article-table" id="table-1"><figure>
   <figcaption class="c-article-table__figcaption"><b>Table 1 Errors</b></figcaption><a data-test="table-link" href="/articles/s41586-021-03819-2/tables/1">Full size table</a></figure></div>`;
+// 同一篇文章当成已撤稿；网站说没有的地址
+const RETRACTED_URL = `${NATURE_URL}?e2e=retracted`;
+const MISSING_URL = 'https://www.nature.com/articles/s41586-021-00009-9';
 const TABLE_PAGE = '<main><div class="c-article-table-container"><table><thead><tr><th>Method</th><th>Error</th></tr></thead><tbody><tr><td>PINN</td><td>0.51</td></tr></tbody></table></div></main>';
 // PLOS：页面上的公式只有图片，正文用它自己的 XML（后台去取，页面里会被 CORS 拦）
 const PLOS_URL = 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124';
@@ -60,6 +63,8 @@ const ROUTES = {
   [PUBMED_FREE_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html').replace(/31768545/g, '40000009').replaceAll('10.1093/jas/skz370', FREE_DOI) },
   [CHECK_URL]: { type: 'text/html', body: '<html><head><title>Just a moment...</title></head><body><h1>Verifying you are human</h1></body></html>' },
   [NATURE_TABLE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => m + FORMULA_AND_TABLE) },
+  [RETRACTED_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace('<div class="main-content">', (m) => `<p>This article has been <a href="https://doi.org/10.1038/e2e-notice">retracted</a></p>${m}`) },
+  [MISSING_URL]: { type: 'text/html', body: '<html><head><title>Page not found</title></head><body><main><h1>Page not found</h1></main></body></html>' },
   [`${NATURE_URL}/tables/1`]: { type: 'text/html', body: TABLE_PAGE },
   [PMC_URL]: { type: 'text/html', body: fixture('html/pmc-article.html') },
   // 摘要页，全文在 Europe PMC：什么都没少，只是来源不同（fixture 里图片公式去掉，否则确实少了东西）
@@ -432,6 +437,10 @@ async function main() {
   const plosSearches = searchHits.length;
   const plos = await runOn(PLOS_URL, { type: 'JMD_EXPORT', action: 'none' });
   check('PLOS export: its own XML through the background, Europe PMC not asked', plos && plos.ok && plos.route === 'jats-plos' && plos.markdown.includes('Let $R$ be the ratio.') && searchHits.length === plosSearches, JSON.stringify(plos && { ok: plos.ok, route: plos.route, notices: plos.notices, error: plos.error }));
+  const gone = await runOn(RETRACTED_URL, { type: 'JMD_EXPORT', action: 'none' });
+  check('a retracted article: the note says so and links the notice', gone && gone.ok && /\nstatus: retracted\n/.test(gone.markdown) && gone.markdown.includes('Retraction notice: <https://doi.org/10.1038/e2e-notice>'), JSON.stringify(gone && { ok: gone.ok, error: gone.error, head: (gone.markdown || '').slice(0, 900) }));
+  const nowhere = await runOn(MISSING_URL, { type: 'JMD_INSPECT' });
+  check('a page the site does not have is named', nowhere && !nowhere.ok && nowhere.error === 'page_missing', JSON.stringify(nowhere));
   const blocked = await runOn(CHECK_URL, { type: 'JMD_INSPECT' });
   check('a human check page is named', blocked && !blocked.ok && blocked.error === 'verification', JSON.stringify(blocked));
 

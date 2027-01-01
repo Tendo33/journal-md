@@ -6,6 +6,7 @@ export const ERR = Object.freeze({
   NOT_ARTICLE: 'not_article',
   NO_CONTENT: 'no_content',
   VERIFICATION: 'verification', // 网站给的是人机验证页，不是文章
+  PAGE_MISSING: 'page_missing', // 地址像文章，网站却说没有这一页
   ABSTRACT_ONLY: 'abstract_only', // 页面上只有摘要（多半是没有订阅权限），默认不导出
   PAGE_CHANGED: 'page_changed',
   CONTENT_UNREACHABLE: 'content_unreachable',
@@ -18,6 +19,7 @@ export const ERR = Object.freeze({
 export const NOTICE = Object.freeze({
   JATS_FALLBACK: 'jats_fallback', // L1 失败，回退到页面 DOM；reason: timeout / not_available / network / http / parse / mismatch
   ABSTRACT_ONLY: 'abstract_only',
+  RETRACTED: 'retracted', // 期刊已撤稿：笔记开头写明
   PUBMED_FULLTEXT: 'pubmed_fulltext', // PubMed 页通过 Europe PMC 拿到了全文
   EQUATION_IMAGE: 'equation_image',
   FORMULA_MISSING: 'formula_missing', // 页面上画出来了、但取不到内容的公式；正文里留了标记，count 是个数

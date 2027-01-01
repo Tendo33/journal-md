@@ -7,6 +7,7 @@
 // - 失败不自动换后端；Token 只从 chrome.storage.local 读，只发给该后端。
 // - 后端能收文件（provider.acceptsFile，目前只有 PaddleOCR）时，先由后台用用户自己的登录状态下载 PDF 再上传：
 //   订阅文章的 PDF 解析服务自己下载不到。下载失败（登录页、超时……）就退回只发链接，和以前一样。
+import { retractionLine } from '../core/retraction';
 import { ParseError, isParseError, ERROR_REASONS } from '@pdf-core/errors.js';
 import { buildMineruLayout } from '@pdf-core/output/mineru-layout.js';
 import { assertSavableMarkdown } from '@pdf-core/output/pre-save.js';
@@ -67,7 +68,7 @@ export function createPdfRunner(deps) {
     assertSavableMarkdown(fetched.markdown, { provider: provider.id });
     const layout = await buildMineruLayout(fetched, { meta: null });
     const fm = renderFrontMatter({ ...(task.meta || {}), url: task.pageUrl }, { sourceRoute: PDF_SOURCE_ROUTE[provider.id], exported: formatExported(new Date(now())) });
-    const saved = await saveDeliverable({ ...layout, markdown: `${fm}\n\n${layout.markdown}` }, `${base} (PDF)`);
+    const saved = await saveDeliverable({ ...layout, markdown: `${fm}\n\n${task.meta?.retracted ? `${retractionLine(task.meta.retracted)}\n\n` : ''}${layout.markdown}` }, `${base} (PDF)`);
     return saved.filename;
   }
 
@@ -113,7 +114,7 @@ export function createPdfRunner(deps) {
     const provider = registry.get(settings.provider);
     if (!provider) return { ok: false, code: 'PROVIDER_FAILED' };
     const meta = req.meta && typeof req.meta === 'object' ? req.meta : {};
-    const task = { id: `pdf-${now()}`, provider: provider.id, pdfUrl, pageUrl, meta: { title: String(meta.title || ''), year: meta.year || null, doi: String(meta.doi || ''), pmid: String(meta.pmid || ''), pmcid: String(meta.pmcid || ''), journal: String(meta.journal || ''), authors: Array.isArray(meta.authors) ? meta.authors.slice(0, 50).map((a) => ({ name: String((a && a.name) || a || '') })) : [], license: String(req.license || '') } };
+    const task = { id: `pdf-${now()}`, provider: provider.id, pdfUrl, pageUrl, meta: { title: String(meta.title || ''), year: meta.year || null, doi: String(meta.doi || ''), pmid: String(meta.pmid || ''), pmcid: String(meta.pmcid || ''), journal: String(meta.journal || ''), authors: Array.isArray(meta.authors) ? meta.authors.slice(0, 50).map((a) => ({ name: String((a && a.name) || a || '') })) : [], license: String(req.license || ''), ...(meta.retracted ? { retracted: { notice: String(meta.retracted.notice || ''), reason: String(meta.retracted.reason || '') } } : {}) } };
     await storage.set({ [PDF_TASK_KEY]: { id: task.id, provider: provider.id, title: task.meta.title, pageUrl, state: 'checking', progress: 0, errorCode: null, errorReason: null, filename: null, updatedAt: now() } });
     running = task;
     badge('run');

@@ -6,6 +6,7 @@ import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { breathe, extractPages } from '@pdf-core/text/extract';
 import { layoutPdfText } from '@pdf-core/text/layout';
 import { renderFrontMatter, formatExported } from '../core/render/frontmatter';
+import { retractionLine } from '../core/retraction';
 import { buildFilename } from '../core/filename';
 import { loadSettings } from '../config/settings';
 import { isSupportedHost } from '../core/sites/registry';
@@ -90,6 +91,7 @@ export async function readPdf(req, signal, onPage = report) {
   const settings = await loadSettings();
   const fm = renderFrontMatter({ ...meta, url: (open && meta.url) || location.href }, { sourceRoute: PDF_TEXT_ROUTE, exported: formatExported(new Date()), frontMatterStyle: settings.frontMatterStyle, customTags: settings.customTags });
   const head = [`# ${meta.title || document.title}`];
+  if (meta.retracted) head.push(retractionLine(meta.retracted));
   if (meta.authors && meta.authors.length) head.push(`**Authors:** ${meta.authors.map((a) => a.name || a).join(', ')}`);
   else if (open && !known && r.byline.length) head.push(r.byline.join('  \n')); // 没有题录，就留着 PDF 上印的作者和单位
   head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete. Tables are rebuilt from where the words stand; a formula is only its loose symbols, marked [Formula, PDF p. N]. Check both on that page.');

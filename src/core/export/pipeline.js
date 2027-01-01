@@ -27,14 +27,20 @@ import { normalizePmcid } from '../ids';
 import { planAssets, assetAlternates } from './zip-plan';
 import { signInWall } from '../sign-in-wall';
 import { isOpenAccessPdf } from '../oa/open-access';
+import { findRetraction, mergeRetraction } from '../retraction';
 
 /** 站点 id → 从页面取文章；to-md-mcp 的离线转换也用 */
-export const DOM_ADAPTERS = {
+export const DOM_ADAPTERS = Object.fromEntries(Object.entries({
   pmc: extractPmc,
   europepmc: extractEuropePmc,
   pubmed: extractPubmed,
   ...PUBLISHER_ADAPTERS,
-};
+}).map(([id, extract]) => [id, (doc, url, ids) => {
+  const ir = extract(doc, url, ids);
+  const retracted = findRetraction(doc, url, ir.meta);
+  if (retracted) ir.meta.retracted = retracted;
+  return ir;
+}]));
 
 function fail(error, extra = {}) {
   return { ok: false, error, ...extra };
@@ -46,6 +52,13 @@ const VERIFY_TITLE = /^(just a moment|attention required|verify(ing)? (that )?yo
 export function isVerificationPage(doc) {
   return VERIFY_TITLE.test((doc.title || '').trim())
     || !!doc.querySelector('#challenge-form, #challenge-error-text, #cf-challenge-running, #px-captcha, script[src*="/cdn-cgi/challenge-platform/"][src*="/orchestrate/"]');
+}
+
+const MISSING_TITLE = /^\W*(?:(?:error )?404\b|(?:page|article|content|document|doi) (?:not found|unavailable|does not exist|cannot be found)|not found\b|找不到页面)/i;
+
+/** 地址像文章、网站却说没有这一页（撤下、写错的 DOI）。只在取不到正文时才看 */
+export function isMissingPage(doc) {
+  return !doc.querySelector('meta[name="citation_title" i]') && [doc.title, doc.querySelector('h1')?.textContent].some((x) => MISSING_TITLE.test((x || '').trim()));
 }
 
 /** 页面状态检查（不联网）：popup 显示平台、ID、可用通道 */
@@ -66,11 +79,13 @@ export function inspectPage(doc, url, rawSettings) {
   const m = ir.meta;
   const domFull = det.site.id !== 'pubmed' && hasBody(ir);
   if (!hasContent(ir) && isVerificationPage(doc)) return { ...base, ok: false, error: ERR.VERIFICATION };
+  if (!hasContent(ir) && isMissingPage(doc)) return { ...base, ok: false, error: ERR.PAGE_MISSING };
   return {
     ...base,
     ok: !!m.title,
     error: m.title ? undefined : ERR.NO_CONTENT,
     title: m.title,
+    retracted: m.retracted || null,
     ids: { doi: m.doi, pmid: m.pmid, pmcid: m.pmcid },
     locked: domFull ? null : signInWall(doc, url),
     // L3 PDF 解析用：PDF 地址、是否开放获取（只用于显示，不拦截上传），任务文件名和 front matter 用的题录
@@ -86,6 +101,7 @@ export function inspectPage(doc, url, rawSettings) {
       issue: m.issue,
       pages: m.pages,
       url: m.url || url,
+      ...(m.retracted ? { retracted: m.retracted } : {}),
       authors: (m.authors || []).slice(0, 50).map((a) => ({ name: a.name })),
     },
     routes: {
@@ -143,6 +159,7 @@ function finish(ir, settings, notices, now, format = 'md', looked = {}) {
     customTags: settings.customTags,
     appendBibtex: settings.appendBibtex,
   });
+  if (ir.meta.retracted) notices.push({ code: NOTICE.RETRACTED });
   if (ir.notices.includes(NOTICE.EQUATION_IMAGE)) notices.push({ code: NOTICE.EQUATION_IMAGE });
   // 缺了什么按最后写出来的内容数，不按解析时的提示数
   const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
@@ -370,6 +387,7 @@ async function publisherJats({ det, dom, doc, url, fetchJats, services, notices 
   }
   if (!dom.meta.doi || !services.lookupDoi) return null;
   const look = await callService(services.lookupDoi, dom.meta.doi);
+  if (look.retracted) dom.meta.retracted = mergeRetraction(dom.meta.retracted, { notice: '', reason: '' });
   if (!look.ok) {
     notices.push({ code: NOTICE.JATS_FALLBACK, reason: look.reason || 'network' });
     return null;
@@ -456,9 +474,16 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
   const notices = [];
   const page = await extractPage(det, doc, url, services);
   const dom = page.ir;
+  /** 全文可能来自别处：本页说已撤稿的，写出来的笔记也要说 */
+  const written = (ir, ...rest) => {
+    const retracted = mergeRetraction(dom.meta.retracted, ir.meta.retracted);
+    if (retracted) ir.meta.retracted = retracted;
+    return finish(ir, ...rest);
+  };
   doc = page.doc;
   // 单页应用换了文章、DOM 还没更新时，URL 里的 ID 和页面上的对不上：不导出旧文章（审查 N-D）
   if (!hasContent(dom) && isVerificationPage(doc)) return fail(ERR.VERIFICATION);
+  if (!hasContent(dom) && isMissingPage(doc)) return fail(ERR.PAGE_MISSING);
   if (staleDom(det.ids, dom.meta)) return fail(ERR.PAGE_CHANGED);
   const pmcid = dom.meta.pmcid || det.ids.pmcid || '';
   /** 本页没有全文：找别处的免费版本；都取不到时，说好了可以只带摘要的就带摘要 */
@@ -468,11 +493,11 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
     if (near?.ok) return { ...near.result, notices: [...(near.result.notices || []), { code: NOTICE.OPEN_TAB, where: near.where }] };
     const locked = signInWall(doc, url);
     const open = settings.findOpenVersions ? await openVersion(dom, url, services, notices) : { ir: null, links: [], looked: 'off' };
-    if (open.ir) return finish(open.ir, settings, notices, now, format);
+    if (open.ir) return written(open.ir, settings, notices, now, format);
     // 本页写着 PMC 编号、接口却不给全文：PMC 的网页免费能看
     if (pmcid && det.site.id !== 'pmc' && !open.links.some((l) => l.kind === 'pmc')) open.links = [{ kind: 'pmc', url: `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`, pdfUrl: '', version: '', repository: 'PubMed Central', license: '' }, ...open.links];
     open.links = open.links.map((l) => ({ ...l, textUrl: readablePdf(l) }));
-    if (allowAbstract === 'last' && (dom.abstract || []).length) return finish(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links, locked });
+    if (allowAbstract === 'last' && (dom.abstract || []).length) return written(dom, settings, notices, now, format, { looked: open.looked, openVersions: open.links, locked });
     return noFullText(dom, notices, open.links, open.looked, locked);
   };
   const verify = (jatsMeta) => jatsMatchesPage(jatsMeta, dom.meta, det.ids);
@@ -487,13 +512,13 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
         if (!ir.meta.pmid) ir.meta.pmid = dom.meta.pmid;
         if (!ir.meta.keywords.length) ir.meta.keywords = dom.meta.keywords;
         notices.push({ code: NOTICE.PUBMED_FULLTEXT });
-        return finish(ir, settings, notices, now, format);
+        return written(ir, settings, notices, now, format);
       }
     }
     if (!dom.meta.title) return fail(ERR.NO_CONTENT);
-    if (allowAbstract === true && dom.abstract.length) return finish(dom, settings, notices, now, format);
+    if (allowAbstract === true && dom.abstract.length) return written(dom, settings, notices, now, format);
     const els = await elsevierFullText(dom, url, det.ids, services, notices);
-    if (els) return finish(els, settings, notices, now, format);
+    if (els) return written(els, settings, notices, now, format);
     return elsewhere();
   }
 
@@ -504,14 +529,14 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
       preferPageImages(ir, dom);
       if (!ir.meta.license) ir.meta.license = dom.meta.license;
       if (!ir.meta.keywords.length) ir.meta.keywords = dom.meta.keywords;
-      return finish(ir, settings, notices, now, format);
+      return written(ir, settings, notices, now, format);
     }
   } else if (pmcid && settings.preferJats) {
     const ir = await withinBudget((own) => tryJats(pmcid, url, fetchJats, own, verify), dom, budgetMs, notices);
     if (ir) {
       ir.meta.url = url;
       if (!ir.meta.pmid) ir.meta.pmid = dom.meta.pmid;
-      return finish(ir, settings, notices, now, format);
+      return written(ir, settings, notices, now, format);
     }
   }
   if (!dom.meta.title) return fail(ERR.NO_CONTENT);
@@ -520,10 +545,10 @@ export async function exportArticle({ doc, url, settings: rawSettings, fetchJats
     dom.meta.fullTextUrl = dom.meta.doi ? `https://doi.org/${dom.meta.doi}` : '';
     if (allowAbstract !== true || !(dom.abstract || []).length) {
       const els = await elsevierFullText(dom, url, det.ids, services, notices);
-      if (els) return finish(els, settings, notices, now, format);
+      if (els) return written(els, settings, notices, now, format);
       return elsewhere();
     }
   }
   await fillTables(dom, url, det.site.id, services);
-  return finish(dom, settings, notices, now, format);
+  return written(dom, settings, notices, now, format);
 }

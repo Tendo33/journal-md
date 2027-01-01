@@ -138,16 +138,22 @@ async function main() {
   /** 本页没有全文，但从别处取到了：提醒换成好消息，不再说「本页只有摘要」 */
   function found(result) {
     const { page } = app;
-    if (!page?.notice || page.notice.tone === 'good' || onlyAbstract(result)) return;
+    if (!page?.lacking || page.notice.tone === 'good' || onlyAbstract(result)) return;
     const from = (result.notices || []).find((n) => n.code === 'open_version');
     const near = (result.notices || []).find((n) => n.code === 'open_tab');
     const said = describeResult(result, lang);
     app.state.page = { ...page, notice: { tone: 'good', title: t(lang, 'lackFound'), text: near ? openTabText(lang, near) : from ? openVersionText(lang, from) : said.route || said.notes[0] } };
   }
 
+  /** 已撤稿：点保存或提问之前就说，附上期刊的撤稿声明 */
+  const retractedNotice = ({ notice: href }) => ({ tone: 'warn', title: t(lang, 'retractedTitle'), text: t(lang, 'retractedText'), actions: href ? [{ id: 'retraction', label: t(lang, 'retractedLink'), href }] : [] });
+  /** 弹窗里已经说过的，结果里不再重复 */
+  const unsaid = (result) => (app.page?.retracted && result?.notices ? { ...result, notices: result.notices.filter((n) => n.code !== 'retracted') } : result);
+
   function notice(info, near) {
     const lack = lackingText(lang, info);
     if (lack && near) return { tone: 'good', title: t(lang, 'lackOpenTab'), text: t(lang, 'lackOpenTabText', { where: near.where }) };
+    if (lack && info.retracted) lack.text = `${t(lang, 'retractedTitle')}${lang === 'zh' ? '。' : '. '}${lack.text}`;
     return lack && { tone: lack.known ? 'info' : 'warn', title: lack.title, text: lack.text, actions: [{ id: 'look', label: lack.action, run: lookForText }, lack.signIn && { id: 'sign-in', label: t(lang, 'stepSignIn'), run: () => { chrome.tabs.create({ url: lack.signIn }); window.close(); } }].filter(Boolean) };
   }
 
@@ -171,7 +177,7 @@ async function main() {
       return { ok: false, code: error || 'unknown', ...sentence(errorText(lang, error, result)), refresh: error === 'content_unreachable' };
     }
     found(result);
-    const text = describeResult(result, lang);
+    const text = describeResult(unsaid(result), lang);
     const cut = onlyAbstract(result);
     return {
       ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route].filter(Boolean),
@@ -297,12 +303,13 @@ async function main() {
       const info = await sendToTab(tab.id, { type: MSG.INSPECT }).catch(() => ({ ok: false, error: 'content_unreachable' }));
       if (!info || !info.ok) {
         const code = (info && info.error) || 'no_content';
+        if (code === 'page_missing') { const { title, hint } = sentence(errorText(lang, code)); return { kind: 'none', type: check.siteId, title, text: hint }; } // 刷新也不会有
         return { kind: 'none', type: check.siteId, title: t(lang, 'popupReadFailTitle'), text: errorText(lang, code, info || {}), code, refresh: true };
       }
       await loadProvider();
       if (info.pdf?.url) leaveTrail([info.pdf.url], { meta: info.meta, ids: noteIds(info.ids), from: tab.url }); // 接着去看 PDF 的话，那边认得出是哪一篇
       const near = info.routes.dom ? null : await chrome.runtime.sendMessage({ type: MSG.FIND_OPEN_TAB, doi: info.ids.doi, tabId: tab.id }).catch(() => null);
-      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info, near?.where ? near : null), ids: noteIds(info.ids), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null };
+      return { kind: 'note', type: info.siteId, title: info.title, masthead: info.siteName, facts: articleFacts(lang, info), notice: notice(info, near?.where ? near : null) || (info.retracted ? retractedNotice(info.retracted) : undefined), ids: noteIds(info.ids), meta: info.meta, pdf: info.pdf && info.pdf.url ? info.pdf : null, lacking: !info.routes.dom, retracted: Boolean(info.retracted) };
     },
     async save(target, { allowAbstract = false }, { tab, page }, again) {
       const result = await chrome.runtime.sendMessage({ type: MSG.EXPORT_PAGE, tabId: tab.id, url: tab.url, title: page.title, target, allowAbstract }).catch(() => null); // 后台被停掉
@@ -326,7 +333,7 @@ async function main() {
       if (!result || (!result.ok && !lost)) return outcome(result, again, true);
       if (!other) found(result);
       // 几篇的说明要挤在一起：只有摘要时，怎么找的就不细说了
-      const { notes } = describeResult(other && result.abstractOnly ? { ...result, notices: [onlyAbstract(result)].filter(Boolean) } : result, lang);
+      const { notes } = describeResult(other && result.abstractOnly ? { ...result, notices: [onlyAbstract(result)].filter(Boolean) } : other ? result : unsaid(result), lang);
       if (lost) {
         const why = `${t(lang, 'pdfReadFailed')}${lang === 'zh' ? '：' : ': '}${pdfFailText(lang, lost.error, { asking: true })}`;
         const found = fixFor(result, '');
@@ -342,7 +349,7 @@ async function main() {
     fromJob: (job, _app, again) => outcome(jobResult(job), again),
     quiet: ({ page }) => [
       page.meta && { id: 'bibtex', label: t(lang, 'popupQuickBibtex'), title: t(lang, 'popupQuickBibtexTitle'), always: true, run: copyBibtex },
-      page.pdf && page.type !== 'pdf' && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), when: t(lang, page.notice && page.notice.tone !== 'good' ? 'pdfFastWhenLack' : 'pdfFastWhen'), run: () => parseFast() },
+      page.pdf && page.type !== 'pdf' && { id: 'pdf-fast', label: t(lang, 'btnPdfFast'), title: t(lang, 'btnPdfFastTitle'), when: t(lang, page.lacking && page.notice?.tone !== 'good' ? 'pdfFastWhenLack' : 'pdfFastWhen'), run: () => parseFast() },
       page.pdf && provider && {
         id: 'pdf', label: t(lang, 'pdfSmall'), title: t(lang, 'pdfButtonTitle', { provider: providerLabel(provider) }), when: t(lang, 'pdfWhen', { provider: providerLabel(provider) }), always: true,
         run: () => pdf.start(page.pdf, page.meta || { title: page.title }, provider),
