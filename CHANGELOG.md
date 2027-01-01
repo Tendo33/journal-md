@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- A table in a PDF that runs on to the next page is one table, with its header once. Before, the rows on the next page became loose text unless the page repeated the caption. Tables and figure captions placed after the references (an appendix without a heading) are kept; before, such tables were lost and their captions ended up in the last reference.
 - References you can open on the publisher's page can be opened from the note: the DOI behind Springer Nature's “Article” button, PubMed addresses of the old form, and the links on titles at eLife (preprints, archived software). Before, such an entry ended without an address.
 - A publisher address in a reference stays as it is when it holds the DOI (`https://link.springer.com/articles/10.1186/…`). Before, the DOI in the middle was replaced by a second address and the link did not open.
 - Tables in a PDF are split into rows and columns by the lines the publisher drew, so tables with long texts in their cells, definition lists in two columns and tables with merged cells come out right. Counts such as `27 (22.9%)` under each other are separate rows; before, several of them could end up in one cell.
