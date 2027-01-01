@@ -30,3 +30,7 @@ test('短的数不折行，带字的照常折', () => {
   const cells = render('| A | B | C | D |\n| --- | --- | --- | --- |\n| 42 (36.8) | 1.45 (0.83–2.31) | 12 weeks later | None |').querySelectorAll('td');
   expect(Array.from(cells, (c) => c.classList.contains('value'))).toEqual([true, true, false, false]);
 });
+
+test('只有一个网址或一个词的脚注也在', () => {
+  expect(entries('[^1]: https://x.test/a\n[^2]: Ibid.').map((p) => p.textContent)).toEqual(['[1] https://x.test/a', '[2] Ibid.']);
+});
