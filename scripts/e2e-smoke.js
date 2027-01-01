@@ -54,6 +54,13 @@ const FREE_COPY = JSON.stringify({ is_oa: true, oa_locations: [{ url: `${NATURE_
 const ELIFE_FULL = fixture('html/elife-09560.html').replace(/…\s*<button class="caption-text__toggle[^>]*>see more<\/button>/g, 'and the caption goes on.');
 const ELIFE_FIGURES = `<main><div id="fig1s1" class="asset-viewer-inline asset-viewer-inline--supplement" data-parent-asset-id="fig1"><span class="asset-viewer-inline__header_text__prominent">Figure 1—figure supplement 1</span>
   <figure><img src="https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-figsupp1-v1.tif/full/617,/0/default.jpg"><figcaption><p>An extra view.</p></figcaption></figure></div></main>`;
+// 网站拦下重新取页面的请求（回一张验证页），但页面上的「see more」点得开
+const ELIFE_GUARDED_URL = 'https://elifesciences.org/articles/09561';
+const ELIFE_GUARDED = fixture('html/elife-09560.html').replace('</body>', `<script>document.addEventListener('click', ({ target }) => {
+  const box = target.closest('.caption-text__toggle') && target.closest('.caption-text__body');
+  if (!box) return;
+  if (target.matches('.caption-text__toggle--see-more')) { box.short = box.innerHTML; box.innerHTML = '<p>All of it, opened on the page.</p> <button class="caption-text__toggle caption-text__toggle--see-less">see less</button>'; } else box.innerHTML = box.short;
+});</script></body>`);
 const ROUTES = {
   [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
   [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
@@ -73,6 +80,7 @@ const ROUTES = {
   [PUBMED_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html') },
   [NATURE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html') },
   [ELIFE_URL]: { type: 'text/html', body: fixture('html/elife-09560.html') },
+  [ELIFE_GUARDED_URL]: { type: 'text/html', body: ELIFE_GUARDED },
   // 页面脚本截短的长图注和收在主图后面的附图：网站给的 HTML 里图注是全的，附图在 …/figures
   [`${ELIFE_URL}/figures`]: { type: 'text/html', body: ELIFE_FIGURES },
   [NATURE_CLOSED_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace(/creativecommons\.org/g, 'example.org').replace(/<meta name="dc\.rights"[^>]*>/g, '') },
@@ -143,7 +151,7 @@ async function main() {
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
-    const hit = url === ELIFE_URL && route.request().resourceType() !== 'document' ? { type: 'text/html', body: ELIFE_FULL } : ROUTES[url];
+    const hit = url.startsWith(ELIFE_GUARDED_URL) && route.request().resourceType() !== 'document' ? { type: 'text/html', body: '<title>Client Challenge</title>' } : url === ELIFE_URL && route.request().resourceType() !== 'document' ? { type: 'text/html', body: ELIFE_FULL } : ROUTES[url];
     if (url.includes('/fullTextXML')) jatsHits.push(url);
     if (/paddleocr\.aistudio-app\.com|bcebos\.com|mineru\.net|openxlab\.org\.cn/.test(url)) {
       pdfBackendHits.push(url);
@@ -443,6 +451,9 @@ async function main() {
   check('a page the site does not have is named', nowhere && !nowhere.ok && nowhere.error === 'page_missing', JSON.stringify(nowhere));
   const blocked = await runOn(CHECK_URL, { type: 'JMD_INSPECT' });
   check('a human check page is named', blocked && !blocked.ok && blocked.error === 'verification', JSON.stringify(blocked));
+
+  const guarded = await runOn(ELIFE_GUARDED_URL, { type: 'JMD_EXPORT', action: 'none' });
+  check('eLife: cut captions are opened on the page when the site will not give it again', guarded && guarded.ok && guarded.markdown.split('All of it, opened on the page.').length === 3 && !/see (more|less)/.test(guarded.markdown), JSON.stringify(guarded && { ok: guarded.ok, error: guarded.error, notices: guarded.notices }));
 
   // eLife：弹窗勾上「导出时下载图片」后导出 → ZIP（笔记 + images/）
   const eli = await ctx.newPage();

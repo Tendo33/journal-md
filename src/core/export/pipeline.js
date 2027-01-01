@@ -16,7 +16,7 @@ import { extractPmc } from '../adapters/pmc';
 import { extractEuropePmc } from '../adapters/europepmc';
 import { extractPubmed } from '../adapters/pubmed';
 import { PUBLISHER_ADAPTERS, PUBLISHER_CONFIGS } from '../adapters/publishers';
-import { addExtraFigures, extractTablePage } from '../adapters/dom-article';
+import { addExtraFigures, withOpenCaptions, extractTablePage } from '../adapters/dom-article';
 import { detectSite } from '../sites/registry';
 import { renderMarkdown } from '../render/markdown';
 import { escapeMarkdown, MISSING_FORMULA } from '../render/inline';
@@ -252,15 +252,17 @@ export function domAssetResolver(doc, url) {
 }
 
 /**
- * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在本页缺了东西时用（eLife：公式画出来后取不到内容、图注被截短）：
+ * 当前页面的文章。MDPI 总是先用服务器给的 HTML；别的站点只在本页缺了东西时用（eLife：公式画出来后取不到内容、图注被截短又点不开）：
  * 服务器的 HTML 里还是 MathML 或 TeX 原文，图注也是全的；附图在另一页，同时取来。缺的没有变少就用当前页面。
  */
 async function extractPage(det, doc, url, services) {
   const extract = (page) => DOM_ADAPTERS[det.site.id](page, url, det.ids);
-  const current = det.site.serverHtml ? null : extract(doc);
+  const cfg = PUBLISHER_CONFIGS[det.site.id];
+  const current = det.site.serverHtml ? null : withOpenCaptions(doc, cfg, () => extract(doc));
+  // 点开才全的页面不列补充材料：结构化来源照样值得等，不因为本页看着全了就少等
+  if (current && cfg?.cutOpen && doc.querySelector(cfg.cut)) current.worthWaiting = true;
   if ((det.site.serverHtml || current.lost) && services.fetchPageHtml && typeof DOMParser !== 'undefined') {
     const page = url.split(/[?#]/)[0].replace(/\/$/, '');
-    const cfg = PUBLISHER_CONFIGS[det.site.id];
     const extra = cfg?.extraFigures && services.fetchFiguresPage;
     const [res, figures] = await Promise.all([
       callService(services.fetchPageHtml, url.split('#')[0]),
@@ -326,7 +328,7 @@ export function pageIsComplete(ir) {
  * 后台那次请求不取消，成功后会进缓存，下次导出或复制直接用。
  */
 async function withinBudget(load, dom, budgetMs, notices) {
-  if (!pageIsComplete(dom)) return load(notices);
+  if (!pageIsComplete(dom) || dom.worthWaiting) return load(notices);
   const own = [];
   let timer;
   const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), budgetMs); });

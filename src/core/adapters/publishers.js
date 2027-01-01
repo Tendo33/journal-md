@@ -204,13 +204,16 @@ export const ELIFE_CONFIG = {
   refItems: '#references .reference',
   refText: '',
   refLabel: '',
-  supp: '',
-  suppCaption: '',
+  // 图下面的「Figure 1—source data 1」：名字和说明在 dt，下载地址在后面的 dd
+  supp: 'dt.additional-asset__text',
+  suppLabel: 'h6.caption-text__heading',
+  suppCaption: 'p.caption-text__heading',
   // 折叠起来的章节（窄窗口会自动折叠）正文、收在主图后面的附图也带 visuallyhidden，不能当成隐藏文字删掉
   remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body):not(.asset-viewer-inline--supplement)', '.authors-details__heading',
     '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
-  // 长图注被页面截短成「… see more」，全文只在服务器给的 HTML 里
+  // 长图注被页面截短成「… see more」：点开就有全文；点不开时，全文在服务器给的 HTML 里
   cut: '.caption-text__toggle--see-more',
+  cutOpen: '.caption-text__toggle--see-less',
   // 附图（Figure 2—figure supplement 1）不在正文页的 HTML 里，页面脚本从 …/figures 取来放到主图后面
   extraFigures: { page: '/figures', item: '.asset-viewer-inline--supplement', link: 'a[href*="/figures#"]', id: /fig\d+s\d+$/, parent: 'data-parent-asset-id' },
   pdfLink: 'a[href$=".pdf"], a[href*=".pdf?"]',
