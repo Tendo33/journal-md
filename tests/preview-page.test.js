@@ -94,6 +94,43 @@ test('the summary says what is picked and what the whole is', async () => {
   expect(zh.summary()).toMatch(/^已选 \d+\/\d+ 部分 · 约 \d+ 字（全部 \d+）$/);
 });
 
+describe('the statements at the end of a paper', () => {
+  const PAPER = `${NOTE}\n\n## Funding\n\nA grant.\n\n## Ethics\n\nApproved.\n\n## Data availability\n\nOn request.\n\n## References\n\nOne.`;
+  const row = (name) => [...document.querySelectorAll('nav li')].find((li) => li.querySelector('.go').textContent === name);
+  const group = () => document.querySelector('nav li.group');
+
+  test('stand behind one row, which takes them all out and back', async () => {
+    const page = await open('en', { markdown: PAPER });
+    const whole = page.summary();
+    expect(group().querySelector('.go').textContent).toBe('Statements (3)');
+    expect(['Funding', 'Ethics', 'Data availability'].map((name) => row(name).hidden)).toEqual([true, true, true]);
+    expect(row('References').hidden).toBe(false);
+    expect(group().querySelector('.go').title).toBe('Funding, Ethics, Data availability');
+
+    group().querySelector('input').click();
+    expect(['Funding', 'Ethics', 'Data availability', 'References'].map((name) => page.check(name).checked)).toEqual([false, false, false, true]);
+    expect(page.summary()).toMatch(/^5 of 8 sections/);
+    group().querySelector('input').click();
+    expect(page.summary()).toBe(whole);
+  });
+
+  test('open to pick from, and the row says when only some are in', async () => {
+    const page = await open('zh', { markdown: PAPER });
+    const all = group().querySelector('input');
+    const go = group().querySelector('.go');
+    expect(go.textContent).toBe('致谢和声明（3）');
+    go.click();
+    expect([go.getAttribute('aria-expanded'), row('Ethics').hidden]).toEqual(['true', false]);
+    page.check('Ethics').click();
+    expect([all.checked, all.indeterminate]).toEqual([true, true]);
+    page.check('Funding').click();
+    page.check('Data availability').click();
+    expect([all.checked, all.indeterminate]).toEqual([false, false]);
+    go.click();
+    expect([go.getAttribute('aria-expanded'), row('Ethics').hidden]).toEqual(['false', true]);
+  });
+});
+
 describe('something is missing', () => {
   const PDF = 'https://www.nature.com/a.pdf';
   const missing = { warning: 'No formulas.', fix: { what: 'pdf', urls: [PDF] } };

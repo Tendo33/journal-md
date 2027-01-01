@@ -597,10 +597,25 @@ async function main() {
   await pv.setViewportSize({ width: 1280, height: 860 });
   await pv.waitForTimeout(300);
   // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选
-  const pvAll = await pv.locator('nav li input').count();
+  const pvAll = await pv.locator('nav li:not(.group) input').count();
+  // 文末的声明收成一行：点一下全去掉，再点回来；点名字展开，能只去掉其中一段
+  const few = pv.locator('nav li.group');
+  const fewText = await few.locator('.go').textContent();
+  const inFew = Number(fewText.match(/\d+/)?.[0]);
+  await few.locator('input').click();
+  const withoutFew = await pv.locator('nav li:not(.group) input:checked').count();
+  await few.locator('input').click();
+  check('preview: the statements at the end go and come back with one click', inFew >= 3 && withoutFew === pvAll - inFew && await pv.locator('nav li:not(.group) input:checked').count() === pvAll, `${fewText} | ${withoutFew}/${pvAll}`);
+  const fund = pv.locator('nav li:not(.group)', { hasText: 'Acknowledgements' });
+  const hiddenFirst = await fund.isHidden();
+  await few.locator('.go').click();
+  await fund.locator('input').click();
+  check('preview: opened, one of them can be left out', hiddenFirst && await few.locator('input').evaluate((el) => el.indeterminate) && await pv.locator('nav li:not(.group) input:checked').count() === pvAll - 1);
+  await fund.locator('input').click();
+  await few.locator('.go').click();
   const method = pv.locator('[data-ask]').nth(1);
   await method.click();
-  const pvAsked = await pv.locator('nav li input:checked').count();
+  const pvAsked = await pv.locator('nav li:not(.group) input:checked').count();
   check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
   await pv.click('#ask-site');
   await pv.click('[data-site="none"]');
@@ -608,12 +623,12 @@ async function main() {
   await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
   check('preview: the copy is meant for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await pv.textContent('#status')), await pv.textContent('#status'));
   await method.click();
-  check('preview: choosing it again takes the choice back', await pv.locator('nav li input:checked').count() === pvAll);
+  check('preview: choosing it again takes the choice back', await pv.locator('nav li:not(.group) input:checked').count() === pvAll);
   await pv.locator('nav .tools button').last().click(); // 全不选
   check('preview: nothing picked → nothing to save', await pv.isDisabled('#copy') && await pv.isDisabled('#download'));
   const figureAt = await pv.evaluate(() => [...document.querySelectorAll('article > section')].slice(1).findIndex((s) => s.querySelector('img')));
-  const heading = (await pv.locator('nav li .go').nth(figureAt).textContent()).trim();
-  await pv.locator('nav li input').nth(figureAt).check();
+  const heading = (await pv.locator('nav li:not(.group) .go').nth(figureAt).textContent()).trim();
+  await pv.locator('nav li:not(.group) input').nth(figureAt).check();
   await pv.click('#download');
   await pv.waitForSelector('#status:is(.is-good, .is-bad)', { timeout: 15000 }).catch(() => {});
   await pv.waitForTimeout(500);
