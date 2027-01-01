@@ -97,18 +97,45 @@ describe('something is missing', () => {
     expect(opened).toEqual([PDF]);
   });
 
-  test('with a question, one click copies it and opens the AI site together with the PDF', async () => {
+  test('with a question, the copy button itself brings the PDF', async () => {
     const { opened, copied } = await look();
     document.querySelector('[data-ask]').click();
     await settle();
-    const both = status().querySelector('#open-files');
-    expect(both.textContent).toMatch(/^Copy and open .+ and the PDF$/);
-    expect(status().querySelector('#open-ai')).toBeNull(); // the copy button does that
-    both.click();
+    const copy = document.querySelector('#copy');
+    expect(copy.textContent).toMatch(/^Copy and open .+ and the PDF$/);
+    expect(copy.classList.contains('btn-main')).toBe(true);
+    expect(status().querySelector('#open-files')).toBeNull(); // not offered twice
+    expect(status().querySelector('#open-ai')).toBeNull();
+    copy.click();
     await settle();
     expect(copied).toHaveLength(1);
     expect(opened).toHaveLength(2);
     expect(opened).toContain(PDF);
+    expect(status().querySelector('#text-only')).toBeNull(); // done: nothing left to choose
+    expect(status().querySelector('#open-files').textContent).toBe('Open the PDF'); // on its own, should the tab be gone
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it in']);
+  });
+
+  test('going without the PDF is one click too', async () => {
+    const { opened, copied } = await look();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    const plain = status().querySelector('#text-only');
+    expect(plain.textContent).toBe('Text only, without the PDF');
+    plain.click();
+    await settle();
+    expect(copied).toHaveLength(1);
+    expect(opened).toHaveLength(1);
+    expect(opened).not.toContain(PDF);
+  });
+
+  test('pictures go along only while the text shows them', async () => {
+    const pictures = { warning: 'A table is a picture.', fix: { what: 'pictures', urls: ['https://x.test/t1.png'], only: true } };
+    const { copied } = await look(pictures);
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(document.querySelector('#copy').textContent).not.toMatch(/image/);
+    expect(copied).toHaveLength(0);
   });
 
   test('another question after copying: what is missing is said again', async () => {
@@ -125,5 +152,9 @@ describe('something is missing', () => {
     await look({ warning: 'Read from the PDF.', fix: { what: 'pdf', urls: [PDF], enough: true } });
     expect(status().className).toBe('is-info');
     expect(status().querySelector('.steps p').textContent).toMatch(/^For formulas and figures/);
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(document.querySelector('#copy').textContent).not.toMatch(/PDF/);
+    expect(status().querySelector('#open-files').textContent).toMatch(/^Copy and open .+ and the PDF$/);
   });
 });

@@ -605,6 +605,29 @@ async function main() {
   const packed = Object.keys(pvFiles).filter((name) => name.startsWith('images/'));
   check('preview: the ZIP holds only the picked section and its images', pvMd.includes(heading) && pvMd.length < zmd.length / 2 && linked.length > 0 && packed.length < Object.keys(zfiles).length - 1
     && linked.every((name) => pvFiles[name]) && packed.every((name) => linked.includes(name)), `${pvStatus} | ${heading} | ${pvMd.length}/${zmd.length} | ${linked} | ${packed}`);
+  // 缺公式时选了问题：大按钮自己就带上 PDF；也能只用文字。缺公式是摆出来的，AI 网站不真打开
+  await pv.addInitScript(() => {
+    if (!globalThis.chrome?.tabs) return;
+    const send = chrome.tabs.sendMessage.bind(chrome.tabs);
+    chrome.tabs.sendMessage = async (...a) => { const r = await send(...a); return r?.markdown ? { ...r, notices: [{ code: 'formula_missing', count: 3 }], meta: { ...r.meta, pdfUrl: 'https://www.nature.com/articles/x.pdf' } } : r; };
+    window.pvOpened = [];
+    chrome.tabs.create = async ({ url }) => { window.pvOpened.push(url); return { id: -1 }; };
+    window.navigator.clipboard.writeText = async () => {};
+    window.navigator.clipboard.write = async () => {};
+  });
+  await pv.reload();
+  await pv.waitForSelector('#status.is-warn .steps li', { timeout: 15000 }).catch(() => {});
+  await pv.locator('[data-ask]').nth(1).click();
+  await pv.click('#ask-site');
+  await pv.click('[data-site="claude"]');
+  const pvBig = await pv.textContent('#copy');
+  await pv.click('#text-only');
+  await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
+  const pvPlain = await pv.evaluate(() => window.pvOpened.splice(0));
+  await pv.click('#copy');
+  await pv.waitForFunction(() => window.pvOpened.length > 1, null, { timeout: 10000 }).catch(() => {});
+  const pvBoth = await pv.evaluate(() => window.pvOpened);
+  check('preview: with formulas missing, the big button brings the PDF along; text only is a click too', /PDF/.test(pvBig) && pvPlain.length === 1 && pvBoth.length === 2 && pvBoth.some((u) => u.endsWith('x.pdf')), `${pvBig} | ${pvPlain} | ${pvBoth}`);
   await pv.close();
 
   // Nature 的图在 media.springernature.com（安装时授予，导出时不申请）；上面的路由让这些图片全都取不到：
