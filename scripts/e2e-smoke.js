@@ -598,21 +598,6 @@ async function main() {
   await pv.waitForTimeout(300);
   // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选
   const pvAll = await pv.locator('nav li:not(.group) input').count();
-  // 文末的声明收成一行：点一下全去掉，再点回来；点名字展开，能只去掉其中一段
-  const few = pv.locator('nav li.group');
-  const fewText = await few.locator('.go').textContent();
-  const inFew = Number(fewText.match(/\d+/)?.[0]);
-  await few.locator('input').click();
-  const withoutFew = await pv.locator('nav li:not(.group) input:checked').count();
-  await few.locator('input').click();
-  check('preview: the statements at the end go and come back with one click', inFew >= 3 && withoutFew === pvAll - inFew && await pv.locator('nav li:not(.group) input:checked').count() === pvAll, `${fewText} | ${withoutFew}/${pvAll}`);
-  const fund = pv.locator('nav li:not(.group)', { hasText: 'Acknowledgements' });
-  const hiddenFirst = await fund.isHidden();
-  await few.locator('.go').click();
-  await fund.locator('input').click();
-  check('preview: opened, one of them can be left out', hiddenFirst && await few.locator('input').evaluate((el) => el.indeterminate) && await pv.locator('nav li:not(.group) input:checked').count() === pvAll - 1);
-  await fund.locator('input').click();
-  await few.locator('.go').click();
   const method = pv.locator('[data-ask]').nth(1);
   await method.click();
   const pvAsked = await pv.locator('nav li:not(.group) input:checked').count();
@@ -664,6 +649,28 @@ async function main() {
   const pvBoth = await pv.evaluate(() => window.pvOpened);
   check('preview: with formulas missing, the big button brings the PDF along; text only is a click too', /PDF/.test(pvBig) && pvPlain.length === 1 && pvBoth.length === 2 && pvBoth.some((u) => u.endsWith('x.pdf')), `${pvBig} | ${pvPlain} | ${pvBoth}`);
   await pv.close();
+
+  // 文末的声明收成一行：点一下全去掉，再点回来；点名字展开，能只去掉其中一段
+  const nv = await ctx.newPage();
+  nv.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(`preview: ${m.text()}`); });
+  await nv.goto(`chrome-extension://${extId}/preview.html?tab=${natTab}&url=${encodeURIComponent(NATURE_URL)}`);
+  await nv.waitForSelector('nav li.group', { timeout: 15000 });
+  const nvAll = await nv.locator('nav li:not(.group) input').count();
+  const few = nv.locator('nav li.group');
+  const fewText = await few.locator('.go').textContent();
+  const inFew = Number(fewText.match(/\d+/)?.[0]);
+  await few.locator('input').click();
+  const withoutFew = await nv.locator('nav li:not(.group) input:checked').count();
+  await few.locator('input').click();
+  check('preview: the statements at the end go and come back with one click', inFew >= 3 && withoutFew === nvAll - inFew && await nv.locator('nav li:not(.group) input:checked').count() === nvAll, `${fewText} | ${withoutFew}/${nvAll}`);
+  const fund = nv.locator('nav li:not(.group)', { hasText: 'Acknowledgements' });
+  const hiddenFirst = await fund.isHidden();
+  await few.locator('.go').click();
+  await fund.locator('input').click();
+  check('preview: opened, one of them can be left out', hiddenFirst && await few.locator('input').evaluate((el) => el.indeterminate) && await nv.locator('nav li:not(.group) input:checked').count() === nvAll - 1);
+  await fund.locator('input').click();
+  await few.locator('.go').click();
+  await nv.close();
 
   // Nature 的图在 media.springernature.com（安装时授予，导出时不申请）；上面的路由让这些图片全都取不到：
   // 没有图片可打包，就存成 .md，图片保留原网址，并说明有几张没下载到
