@@ -549,7 +549,7 @@
   "lackOpenTab": { "message": "全文开在另一个标签页里" },
   "err_page_missing": { "message": "网站上没有这一页。文章可能换了地址，或 DOI 写错了，请检查网址。" },
   "retractedTitle": { "message": "这篇文章已撤稿" },
-  "retractedText": { "message": "期刊不再认可它的结论，笔记开头会写明。" },
+  "retractedText": { "message": "期刊不再认可它的结论。笔记和提问里都会写明。" },
   "retractedLink": { "message": "看撤稿声明" },
   "noticeRetracted": { "message": "这篇文章已撤稿，笔记开头写明了" },
   "lackOpenTabText": { "message": "保存和提问都会用那一页的（{where}）。" },

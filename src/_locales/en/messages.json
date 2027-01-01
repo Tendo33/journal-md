@@ -549,7 +549,7 @@
   "lackOpenTab": { "message": "The full text is open in another tab" },
   "err_page_missing": { "message": "The site has no such page. The article may have moved, or the DOI is wrong. Check the address." },
   "retractedTitle": { "message": "This article was retracted" },
-  "retractedText": { "message": "The journal no longer stands by it. The note says so at the top." },
+  "retractedText": { "message": "The journal no longer stands by it. Notes and questions say so." },
   "retractedLink": { "message": "Retraction notice" },
   "noticeRetracted": { "message": "This article was retracted; the note says so at the top" },
   "lackOpenTabText": { "message": "Saving and asking will use it ({where})." },
