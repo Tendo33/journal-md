@@ -156,6 +156,13 @@ describe('renderMarkdown', () => {
     expect(out).toContain('**MeSH terms:** Animals; Chickens / genetics\\*');
   });
 
+  test('a DOI inside an address stays as it is, one written in the text becomes a link', () => {
+    const url = 'https://link.springer.com/articles/10.1186/s1-1';
+    const out = (c) => renderMarkdown(createArticle({ meta: { title: 'T' }, refs: [{ id: 'r1', text: c, doi: '10.1186/s1-1' }] }), { exported: EXPORTED }).split('\n\n1. ').pop().trim();
+    expect(out([text('Ref. Available from: '), { t: 'link', href: url, c: [text(url)] }, text('.')])).toBe(`Ref. Available from: <${url}>. https://doi.org/10.1186/s1-1`);
+    expect(out([text('Ref. 10.1186/s1-1. From '), { t: 'link', href: url, c: [text(url)] }])).toBe(`Ref. https://doi.org/10.1186/s1-1. From <${url}>`);
+  });
+
   test('references without in-text citations become an ordered list', () => {
     const ir = createArticle({ meta: { title: 'T' }, refs: [{ id: 'r1', text: [text('Ref one')], doi: '10.1/a' }] });
     expect(renderMarkdown(ir, { exported: EXPORTED })).toContain('## References\n\n1. Ref one. https://doi.org/10.1/a');
