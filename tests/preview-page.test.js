@@ -6,6 +6,7 @@ const NOTE = ['# Title', 'Opening words.', '## Methods', 'How it was done.', '##
 async function open(lang = 'en', note = {}) {
   globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
   globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
   Element.prototype.scrollIntoView = () => {};
   globalThis.chrome = { storage: { sync: { get: async () => ({}), set: async () => {} }, local: { get: async () => ({}), set: async () => {} } }, runtime: { getURL: (path) => path } };
   document.body.innerHTML = '<div id="preview"></div>';

@@ -27,6 +27,7 @@ test('saving a picked section with images uses the note on screen', async () => 
   };
   window.matchMedia = () => ({ matches: false, addEventListener: () => {} });
   global.IntersectionObserver = class { observe() {} disconnect() {} };
+  global.ResizeObserver = class { observe() {} disconnect() {} };
   await import('@/ui/preview/preview.js');
   await settle();
   const picks = [...document.querySelectorAll('li input[type="checkbox"]')];
