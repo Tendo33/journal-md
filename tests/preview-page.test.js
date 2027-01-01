@@ -135,6 +135,13 @@ describe('something is missing', () => {
     expect(copied).toHaveLength(1);
     expect(opened).toHaveLength(1);
     expect(opened).not.toContain(PDF);
+    const copy = document.querySelector('#copy'); // it still brings the PDF
+    expect(copy.textContent).toMatch(/^Copy and open .+ and the PDF$/);
+    copy.click();
+    await settle();
+    expect(opened).toHaveLength(3);
+    expect(opened).toContain(PDF);
+    expect(copy.textContent).toBe('Copy again');
   });
 
   test('pictures go along only while the text shows them', async () => {
