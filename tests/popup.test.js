@@ -69,7 +69,7 @@ test('复制：写进剪贴板，按钮上告诉多少字；BibTeX 也能直接�
 });
 
 describe('问 AI', () => {
-  const LONG = ['# T', ...['Abstract', '1 Introduction', '2 Method', '3 Results', 'References'].map((x) => `## ${x}\n\n${`About ${x}. `.repeat(600)}`)].join('\n\n');
+  const LONG = ['# T', ...['Abstract', '1 Introduction', '2 Method', '3 Results', 'References'].map((x) => `## ${x}\n\n${`About ${x}. `.repeat(1500)}`)].join('\n\n');
   const read = () => ({ ok: true, markdown: LONG, filename: 'a.md', notices: [] });
   const ask = (ui, preset) => ui.click(document.querySelector(`[data-ask="${preset}"]`));
   const copied = () => navigator.clipboard.writeText.mock.calls.at(-1)?.[0];
