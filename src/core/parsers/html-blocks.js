@@ -517,6 +517,11 @@ export function splitFloatLabel(inlines) {
   return { label: m[1], rest: trimInlines([...(after ? [{ t: 'text', v: after }] : []), ...rest]) };
 }
 
+// 「Article」按钮指向出版社自己的网址，DOI 就在路径里：link.springer.com/article/10.1186/…、/doi/10.1007/…
+const PUBLISHER_DOI = /^https?:\/\/[^/]+\/(?:doi|articles?|chapter|book)\/(?:(?:abs|full|pdf|epdf)\/)?(10\.\d{4,9}(?:\/|%2F)[^?#]+)/i;
+// 搜索、收录数据库和引用导出的按钮打开的不是文献本身
+const NOT_THE_PAPER = /scholar\.google|google\.[a-z.]+\/scholar|scilit\.|scopus\.|webofscience|chemport|cas-redirect|adsabs|mathscinet|emis\.de|zbmath|openurl|citation-needed/i;
+
 /** 从 DOM 参考文献条目里取 DOI / PMID（链接优先，其次文本） */
 export function refIdsFromElement(el) {
   let doi = '';
@@ -525,12 +530,29 @@ export function refIdsFromElement(el) {
     const href = a.getAttribute('href');
     if (!doi && /doi\.org\/10\./i.test(href)) doi = normalizeDoi(href);
     if (!pmid && /pubmed\.ncbi\.nlm\.nih\.gov\/\d+|ncbi\.nlm\.nih\.gov\/pubmed\/\d+/i.test(href)) pmid = normalizePmid(href.replace(/^.*pubmed\/?/i, ''));
+    // 旧式网址：…/entrez/query.fcgi?cmd=Retrieve&db=PubMed&list_uids=37484721
+    if (!pmid && /ncbi\.nlm\.nih\.gov\/entrez\/.*[?&]list_uids=\d+/i.test(href)) pmid = normalizePmid(href.replace(/^.*[?&]list_uids=/i, ''));
   }
   if (!doi) {
     const m = textOf(el).match(/doi:?\s*(10\.\d{4,9}\/\S+)/i);
     if (m) doi = normalizeDoi(m[1]);
   }
   return { doi, pmid };
+}
+
+/** 条目里打开文献本身的链接：按钮和标题上的链接不进正文，正文里又没有别的地址时用它 */
+export function refLinkFromElement(el, baseUrl) {
+  const urls = Array.from(el.querySelectorAll('a[href]'))
+    .filter((a) => !/^#/.test(a.getAttribute('href')))
+    .map((a) => ({ url: resolveUrl(a.getAttribute('href'), baseUrl), button: /^\s*article\s*$/i.test(a.textContent || '') }))
+    .filter(({ url }) => /^https?:\/\//.test(url) && !NOT_THE_PAPER.test(url));
+  const host = (u) => { try { return new URL(u).host; } catch (_) { return ''; } };
+  // 本站的链接只认「Article」按钮，其他多半是跳到页内或登录
+  const found = urls.find(({ url, button }) => button || host(url) !== host(baseUrl));
+  if (!found) return {};
+  const m = found.url.match(PUBLISHER_DOI);
+  const doi = m ? normalizeDoi(m[1]) : '';
+  return doi ? { doi } : { url: found.url };
 }
 
 /** 读 <meta name="citation_*">（Highwire 标签，PMC / PubMed 都有） */

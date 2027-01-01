@@ -1,7 +1,7 @@
 // L2 DOM 适配器的公共流程：元数据（citation_* meta + 选择器）→ 摘要 → 参考文献 → 正文 → 文末信息 → 附件。
 // 每个站点只提供选择器配置（PRD §2.2「选择器配置 + 少量代码」）。
 import { createArticle, inlinesToPlain, trimInlines } from '../article-ir';
-import { HtmlConverter, refIdsFromElement, citationMeta } from '../parsers/html-blocks';
+import { HtmlConverter, refIdsFromElement, refLinkFromElement, citationMeta } from '../parsers/html-blocks';
 import { classifySection } from '../parsers/back-matter';
 import { completeDanglingSections } from '../parsers/dangling';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids';
@@ -127,6 +127,8 @@ function abstractByHeading(root) {
   const h = all(root, 'h2, h3').find((x) => /^\s*abstract\s*$/i.test(x.textContent || ''));
   return h && h.parentElement && h.parentElement !== root && h.parentElement.firstElementChild === h ? h.parentElement : null;
 }
+
+const hasLink = (inl) => inl.some((n) => n.t === 'link' || (Array.isArray(n.c) && hasLink(n.c)));
 
 function refText(conv, li, cfg) {
   const cite = first(li, cfg.refText);
@@ -282,12 +284,15 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
     const found = refIdsFromElement(li);
     // 站点把 DOI 放在链接和「doi:」文字以外的地方时（Wiley 的隐藏 span），由站点钩子给出
     if (!found.doi && cfg.hooks && cfg.hooks.refDoi) found.doi = normalizeDoi(cfg.hooks.refDoi(li) || '');
+    const text = refText(conv, li, cfg);
+    const more = found.doi || hasLink(text) ? {} : refLinkFromElement(li, url);
     return {
       id,
       label: textOf(first(li, cfg.refLabel)).replace(/[.\s]+$/, '') || String(i + 1),
-      text: refText(conv, li, cfg),
-      ...found,
-      url: '',
+      text,
+      pmid: found.pmid,
+      doi: found.doi || more.doi || '',
+      url: more.url || '',
     };
   });
 

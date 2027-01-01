@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- References you can open on the publisher's page can be opened from the note: the DOI behind Springer Nature's “Article” button, PubMed addresses of the old form, and the links on titles at eLife (preprints, archived software). Before, such an entry ended without an address.
 - A publisher address in a reference stays as it is when it holds the DOI (`https://link.springer.com/articles/10.1186/…`). Before, the DOI in the middle was replaced by a second address and the link did not open.
 - Tables in a PDF are split into rows and columns by the lines the publisher drew, so tables with long texts in their cells, definition lists in two columns and tables with merged cells come out right. Counts such as `27 (22.9%)` under each other are separate rows; before, several of them could end up in one cell.
 - Notes made from publisher XML (Europe PMC, PubMed Central) no longer lose: the second half of a table printed in several blocks (also on web pages and in Elsevier XML); the footnotes at the end of an article, such as funding, conflicts of interest, abbreviations and contributions; the names of theorems and proofs, and lists, tables and figures inside them; the titles and publishers of books in the reference list; the publisher's Highlights.
