@@ -217,7 +217,7 @@ async function main() {
   await popup.waitForTimeout(300);
   const status = await popup.textContent('#outcome');
   check('export button saves .md', /(Saved|已保存).*\(2025\)\.md/s.test(status), status);
-  check('nothing was lost: the button offers another copy, not another try', /^(再存一份|Save another copy)$/.test(await popup.textContent('#again')), await popup.textContent('#again'));
+  check('nothing was lost: the button offers another copy, not another try', /^(再存一份（不覆盖）|Save another copy)$/.test(await popup.textContent('#again')), await popup.textContent('#again'));
   check('the Obsidian option says where the tags go', /开头加 Obsidian 标签|Obsidian tags at top/.test(await popup.textContent('#options')), await popup.textContent('#options'));
   check('MF3: no stale "Converting…" line after export', !/Converting|正在转换/.test(status), status);
   check('M-1: export sends exactly one Europe PMC request', jatsHits.length === 1, jatsHits.join(', '));

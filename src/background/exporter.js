@@ -4,6 +4,7 @@
  * 整个过程在后台跑，弹窗关掉不影响；进度和结果按页面地址登记（utils/export-jobs.js），重新打开弹窗能接着看。
  * 弹窗、悬浮按钮、快捷键和右键菜单都走这里。
  */
+import { savedName } from '../utils/blob-download';
 import { createZip } from '@pdf-core/output/zip.js';
 import { MSG, ACTIONS } from '../utils/messages';
 import { askToRead, isCanceled } from '../utils/cancel';
@@ -75,7 +76,7 @@ export function createExporter({ jobs, sendToTab, loadSettings, saveToVault, dow
       }, onWaiting)
       : await downloadMarkdown({ markdown, filename: name }, onWaiting);
     if (!dl || !dl.ok) throw new ExportError((dl && dl.code) || 'download_failed');
-    return { target: 'download', filename: name, downloadId: dl.id ?? null };
+    return { target: 'download', filename: await savedName(dl.id, name), downloadId: dl.id ?? null };
   }
 
   async function run({ tabId, target, allowAbstract }, progress, { signal, commit }) {
