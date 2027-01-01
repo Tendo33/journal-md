@@ -7,7 +7,7 @@ import { loadPdfSettings, pdfReady } from '../../pdf/settings';
 import { askToRead, canceledError, isCanceled, stopIfCanceled } from '../../utils/cancel';
 import { writeClipboard } from '../../utils/clipboard';
 import { jobResult } from '../../utils/job-result';
-import { noteIds } from '../../core/sites/registry';
+import { detectSite, noteIds } from '../../core/sites/registry';
 import { ACTIONS, MSG } from '../../utils/messages';
 import { pageKey } from '../../utils/export-jobs';
 import { startPopup } from '../../utils/popup-app';
@@ -146,6 +146,11 @@ async function main() {
   }
 
   /** 已撤稿：点保存或提问之前就说，附上期刊的撤稿声明 */
+  /** 网站上没有这一页：网址里有 DOI 的，doi.org 知道文章搬去了哪 */
+  const elsewhere = (url) => {
+    const { doi } = detectSite(url).ids;
+    return [doi && { id: 'by-doi', label: t(lang, 'missingByDoi'), href: `https://doi.org/${doi}` }, { id: 'site-home', label: t(lang, 'missingHome'), href: new URL(url).origin }].filter(Boolean);
+  };
   const retractedNotice = ({ notice: href }) => ({ tone: 'warn', title: t(lang, 'retractedTitle'), text: t(lang, 'retractedText'), actions: href ? [{ id: 'retraction', label: t(lang, 'retractedLink'), href }] : [] });
   /** 弹窗里已经说过的，结果里不再重复 */
   const unsaid = (result) => (app.page?.retracted && result?.notices ? { ...result, notices: result.notices.filter((n) => n.code !== 'retracted') } : result);
@@ -303,7 +308,7 @@ async function main() {
       const info = await sendToTab(tab.id, { type: MSG.INSPECT }).catch(() => ({ ok: false, error: 'content_unreachable' }));
       if (!info || !info.ok) {
         const code = (info && info.error) || 'no_content';
-        if (code === 'page_missing') { const { title, hint } = sentence(errorText(lang, code)); return { kind: 'none', type: check.siteId, title, text: hint }; } // 刷新也不会有
+        if (code === 'page_missing') { const { title, hint } = sentence(errorText(lang, code)); return { kind: 'none', type: check.siteId, title, text: hint, actions: elsewhere(tab.url) }; } // 刷新也不会有
         return { kind: 'none', type: check.siteId, title: t(lang, 'popupReadFailTitle'), text: errorText(lang, code, info || {}), code, refresh: true };
       }
       await loadProvider();
@@ -335,7 +340,7 @@ async function main() {
       // 几篇的说明要挤在一起：只有摘要时，怎么找的就不细说了
       const { notes } = describeResult(other && result.abstractOnly ? { ...result, notices: [onlyAbstract(result)].filter(Boolean) } : other ? result : unsaid(result), lang);
       if (lost) {
-        const why = `${t(lang, 'pdfReadFailed')}${lang === 'zh' ? '：' : ': '}${pdfFailText(lang, lost.error, { asking: true })}`;
+        const why = pdfFailText(lang, lost.error, { asking: true });
         const found = fixFor(result, '');
         const fix = { ...found, again: found.again || ['pdf_network', 'pdf_timeout'].includes(lost.error) }; // 断线、超时，再取一次多半就有
         // 连摘要也没有的，至少留下题目，把 PDF 交给 AI

@@ -113,6 +113,15 @@ describe('something is missing', () => {
     expect(status().querySelector('#text-only')).toBeNull(); // done: nothing left to choose
     expect(status().querySelector('#open-files').textContent).toBe('Open the PDF'); // on its own, should the tab be gone
     expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it to chat']);
+    expect(copy.textContent).toBe('Copy again'); // the site is open by now
+    copy.click();
+    await settle();
+    expect(copied).toHaveLength(2);
+    expect(copied[1]).toBe(copied[0]);
+    expect(opened).toHaveLength(2); // no second tab
+    document.querySelectorAll('[data-ask]')[1].click(); // another question starts over
+    await settle();
+    expect(copy.textContent).toMatch(/^Copy and open /);
   });
 
   test('going without the PDF is one click too', async () => {

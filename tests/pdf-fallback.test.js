@@ -201,7 +201,7 @@ describe('PDF texts', () => {
     expect(pdfStatusText('zh', { state: 'fast' })).toBe('正在读 PDF 里的文字…');
     expect(pdfStatusText('en', { state: 'fast_done', filename: 'a (PDF).md', pages: 12 })).toBe('Saved a (PDF).md (12 pages, from the text of the PDF).');
     expect(pdfStatusText('zh', { state: 'fast_failed', error: 'pdf_no_text' })).toContain('没有文字，多半是扫描版');
-    expect(pdfStatusText('en', { state: 'fast_failed', error: 'something_new' })).toBe('Could not parse the PDF.');
+    expect(pdfStatusText('en', { state: 'fast_failed', error: 'something_new' })).toBe('The PDF could not be opened. It may be damaged or encrypted.');
   });
 
   test('download / upload states', () => {

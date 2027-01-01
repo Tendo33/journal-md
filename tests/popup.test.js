@@ -23,6 +23,15 @@ async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', d
 const label = (ui) => ui.$('save').querySelector('.label').textContent;
 const usable = (ui, id) => Boolean(ui.$(id)) && !ui.$(id).closest('[hidden]');
 
+test('网站上没有这一页：给两条去处，不说右键菜单也能导出', async () => {
+  const ui = await open({ info: { ok: false, error: 'page_missing' } });
+  expect(ui.text('note')).toContain('网站上没有这一页');
+  expect(ui.$('by-doi').href).toMatch(/^https:\/\/doi\.org\/10\./);
+  expect(ui.$('site-home')).toBeTruthy();
+  expect(ui.$('refresh')).toBeNull();
+  expect(ui.$('shortcut').hidden).toBe(true);
+});
+
 test('文章页：期刊名、标题、编号、全文从哪来，一个主按钮；次要操作都在', async () => {
   const ui = await open();
   expect(ui.text('masthead')).toBe('Nature');
@@ -464,7 +473,7 @@ describe('问 AI', () => {
         const lost = (error) => go({ 2: short() }, { fast: () => ({ ok: false, error }) });
         let ui = await lost('pdf_no_text');
         expect(copied()).toContain('只有摘要');
-        expect(ui.text('problem')).toMatch(/已复制，但 3 篇里有 1 篇不完整「Second」：只有摘要。找过了，没找到免费的全文。PDF 没读出来：这份 PDF 里没有文字/);
+        expect(ui.text('problem')).toMatch(/已复制，但 3 篇里有 1 篇不完整「Second」：只有摘要。找过了，没找到免费的全文。这份 PDF 里没有文字/);
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('打开 Claude 和 PDF');
         ui = await lost('pdf_network');
         expect(ui.$('problem').querySelector('.btn').textContent).toBe('重新取内容，再复制');

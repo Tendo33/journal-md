@@ -270,7 +270,7 @@
     "message": "Saved {filename} ({pages} pages, from the text of the PDF)."
   },
   "pdfFastErr_pdf_http": {
-    "message": "Could not download the PDF: you may not have access to this article."
+    "message": "The PDF did not download. You may not have access to this article."
   },
   "pdfFastErr_pdf_not_pdf": {
     "message": "The site sent a page instead of the PDF, probably a sign-in or bot check."
@@ -279,10 +279,10 @@
     "message": "The PDF is too large and was not read."
   },
   "pdfFastErr_pdf_timeout": {
-    "message": "Downloading the PDF timed out."
+    "message": "The PDF took too long to download. Try again."
   },
   "pdfFastErr_pdf_network": {
-    "message": "The PDF did not download: a network error, or its site does not allow it."
+    "message": "The PDF did not download. The network may be down, or its site does not allow it."
   },
   "pdfFastErr_pdf_not_https": {
     "message": "The PDF address is not https; nothing was downloaded."
@@ -291,7 +291,7 @@
     "message": "This PDF has no text in it, so it is probably a scan. PaddleOCR can read it, with your own key."
   },
   "pdfFastErr_pdf_parse": {
-    "message": "Could not parse the PDF."
+    "message": "The PDF could not be opened. It may be damaged or encrypted."
   },
   "pdfFastErr_download_failed": {
     "message": "Could not save the file."
@@ -547,7 +547,9 @@
   "lackAbstractLocked": { "message": "Only the abstract is here. The full text needs a sign-in" },
   "lackNothingLocked": { "message": "The article text needs a sign-in" },
   "lackOpenTab": { "message": "The full text is open in another tab" },
-  "err_page_missing": { "message": "The site has no such page. The article may have moved, or the DOI is wrong. Check the address." },
+  "missingByDoi": { "message": "Look it up by DOI" },
+  "missingHome": { "message": "Go to the site’s home page" },
+  "err_page_missing": { "message": "The site has no such page. The article may have moved, or the address is wrong." },
   "retractedTitle": { "message": "This article was retracted" },
   "retractedText": { "message": "The journal no longer stands by it. Notes and questions say so." },
   "retractedLink": { "message": "Retraction notice" },

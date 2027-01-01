@@ -21,7 +21,7 @@
     "message": "复制本页为 Markdown"
   },
   "routeJatsDeferred": {
-    "message": "免费公开版里的公式更准，会先找它"
+    "message": "会先找免费公开的全文，那里的公式更准"
   },
   "routeAbstract": {
     "message": "摘要"
@@ -270,7 +270,7 @@
     "message": "已保存 {filename}（{pages} 页，来自 PDF 里的文字）。"
   },
   "pdfFastErr_pdf_http": {
-    "message": "下载 PDF 失败：可能没有这篇文章的访问权限。"
+    "message": "没下到 PDF，可能没有这篇文章的访问权限。"
   },
   "pdfFastErr_pdf_not_pdf": {
     "message": "拿到的不是 PDF，多半是登录页或人机验证页。"
@@ -279,10 +279,10 @@
     "message": "PDF 太大，没有读。"
   },
   "pdfFastErr_pdf_timeout": {
-    "message": "下载 PDF 超时。"
+    "message": "PDF 一直没下完，可以再试一次。"
   },
   "pdfFastErr_pdf_network": {
-    "message": "下载 PDF 失败（网络错误，或 PDF 在别的网站上、对方不允许读取）。"
+    "message": "没下到 PDF，可能是网络断了，也可能是对方网站不让读取。"
   },
   "pdfFastErr_pdf_not_https": {
     "message": "PDF 地址不是 https，没有下载。"
@@ -291,7 +291,7 @@
     "message": "这份 PDF 里没有文字，多半是扫描版。可以用 PaddleOCR 识别，要用自己的密钥。"
   },
   "pdfFastErr_pdf_parse": {
-    "message": "PDF 解析失败。"
+    "message": "这份 PDF 打不开，可能已损坏或加了密。"
   },
   "pdfFastErr_download_failed": {
     "message": "保存文件失败。"
@@ -547,7 +547,9 @@
   "lackAbstractLocked": { "message": "本页只有摘要，全文要登录才能看" },
   "lackNothingLocked": { "message": "本页没有正文，要登录才能看" },
   "lackOpenTab": { "message": "全文开在另一个标签页里" },
-  "err_page_missing": { "message": "网站上没有这一页。文章可能换了地址，或 DOI 写错了，请检查网址。" },
+  "missingByDoi": { "message": "用 DOI 找这篇文章" },
+  "missingHome": { "message": "去网站首页" },
+  "err_page_missing": { "message": "网站上没有这一页。文章可能换了地址，也可能是网址不对。" },
   "retractedTitle": { "message": "这篇文章已撤稿" },
   "retractedText": { "message": "期刊不再认可它的结论。笔记和提问里都会写明。" },
   "retractedLink": { "message": "看撤稿声明" },

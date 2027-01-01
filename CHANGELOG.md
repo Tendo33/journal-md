@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Pages with nothing to export no longer end at a dead end: a missing article links to its DOI and the site's home page, and the last line stops saying that the right-click menu can export it.
+- On the preview page, the big button turns into “Copy again” once the AI site is open, and no longer opens another tab.
+- Messages about a PDF that could not be read are one plain sentence instead of three parts joined by colons.
 - Retracted articles are marked: the popup says so before you export and links the notice, and the note opens with a line about it (plus `status: retracted` in the properties; on PLOS the editors' reason comes along). It is recognised from the page, the article's XML or its Europe PMC record.
 - When the site has no such page, the popup says so instead of offering to look for the full text.
 - Text read out of a PDF now holds its tables as tables: they are rebuilt from where the words stand, sit under their caption and give their PDF page. Displayed formulas are kept in one piece and marked `[Formula, PDF p. N]`. Whole-page tables printed sideways, which used to be dropped without a word, are read too.
