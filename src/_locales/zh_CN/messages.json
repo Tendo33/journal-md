@@ -21,7 +21,7 @@
     "message": "复制本页为 Markdown"
   },
   "routeJatsDeferred": {
-    "message": "保存时先试免费公开版"
+    "message": "免费公开版里的公式更准，有就用它"
   },
   "routeAbstract": {
     "message": "摘要"

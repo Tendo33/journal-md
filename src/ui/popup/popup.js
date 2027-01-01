@@ -175,6 +175,7 @@ async function main() {
     const cut = onlyAbstract(result);
     return {
       ok: true, filename: result.filename, downloadId: result.downloadId, tone: somethingMissing(result) || cut ? 'warn' : 'good', notes: [...text.notes, text.route].filter(Boolean),
+      lost: Boolean(result.failedImages || fixFor(result).again),
       actions: [...fullTextLink(result), ...(somethingMissing(result) ? pdfLink(result) : [])],
     };
   }

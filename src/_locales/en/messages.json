@@ -21,7 +21,7 @@
     "message": "Copy this page as Markdown"
   },
   "routeJatsDeferred": {
-    "message": "Tries the free public version first"
+    "message": "Prefers a free copy with better math"
   },
   "routeAbstract": {
     "message": "Abstract"
@@ -490,7 +490,7 @@
   },
   "popupQuickBibtexTitle": {"message": "Copy the BibTeX citation for this article"},
   "guideExample": {"message": "Opens an open-access article to try things on. Any article on a supported site works too.", "description": "First-use guide: step 1"},
-  "routeHere": { "message": "Full text on this page" },
+  "routeHere": { "message": "Full text here" },
   "routeAbstractHere": { "message": "Only the abstract is on this page" },
   "routeNothingHere": { "message": "No text on this page" },
   "btnRetry": { "message": "Retry" },

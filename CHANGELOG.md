@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- After a save that lost something, the button beside the result says whether another try can bring it: “Try again for the rest” when it can, “Save another copy” when it would only make a second file. The option “Obsidian properties” is now “Obsidian tags at top”, which says what it adds and where. “Tries the free public version first” is now “Prefers a free copy with better math”.
 - After a question about several tabs, the popup says how many of them are incomplete, and the buttons for exporting, copying and picking parts say that they are about this tab only.
 - “Save the PDF’s text” is now “Save PDF text only”, and the popup says beside it that it holds less than the export, or that it is for when no full text is found. “Convert PDF with …” says when to use it too.
 - Click the icon on any PDF that is open in the browser, on whichever site: its text can be saved, copied, previewed or asked about. When the publisher sends a sign-in page instead of the PDF, or the free copy is on a university's site, the main button now opens that PDF; the question, the title and the authors are waiting there. A scan says so and leads to what can read it. No new permission. The PDF's text now follows the front matter style and tags from Settings.
