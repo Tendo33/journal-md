@@ -23,6 +23,7 @@ async function open(lang = 'en', note = {}) {
     summary: () => document.querySelector('#summary').textContent,
     check: (name) => document.querySelectorAll('nav li')[named(name)].querySelector('input'),
     section: (name) => [...document.querySelectorAll('article > section')].find((part) => part.querySelector(`[aria-label$=": ${name}"]`)),
+    only: (name) => document.querySelectorAll('nav li')[named(name)].querySelector('.only'),
     go: (name) => document.querySelectorAll('nav li')[named(name)].querySelector('.go').click(),
   };
 }
@@ -57,6 +58,30 @@ test('including it from there ticks it, sub-parts and all', async () => {
   page.section('Methods').querySelector('.dropped button:last-child').click();
   expect(page.check('Methods').checked && page.check('Samples').checked).toBe(true);
   expect(page.summary()).toBe(whole);
+});
+
+test('only one part: one click leaves it, the next brings everything back', async () => {
+  const page = await open('en', { markdown: NOTE.replace('## Results', '### Doses\n\nTwo of them.\n\n## Results') });
+  const whole = page.summary();
+  const ticked = () => [...document.querySelectorAll('nav li input')].map((each) => each.checked);
+  page.only('Samples').click(); // its chapter's heading stays, the rest goes
+  const wanted = ticked();
+  expect(page.check('Samples').checked && page.check('Methods').indeterminate).toBe(true);
+  expect(page.check('Results').checked).toBe(false);
+  expect([page.only('Samples').textContent, page.only('Methods').textContent]).toEqual(['All', 'Only']);
+
+  page.only('Results').click(); // straight on to another one
+  expect(page.check('Results').checked && !page.check('Methods').checked).toBe(true);
+  page.only('Methods').click(); // a chapter comes with its parts
+  expect(page.check('Methods').checked && !page.check('Methods').indeterminate && page.check('Samples').checked).toBe(true);
+  page.only('Methods').click();
+  expect(page.summary()).toBe(whole);
+
+  // the same as doing it by hand
+  [...document.querySelectorAll('nav .tools button')].pop().click();
+  page.check('Samples').click();
+  expect(ticked()).toEqual(wanted);
+  expect(page.only('Samples').textContent).toBe('All');
 });
 
 test('the summary says what is picked and what the whole is', async () => {
