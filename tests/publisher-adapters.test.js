@@ -154,6 +154,14 @@ describe('MDPI (Animals 11:1300)', () => {
     expect(r.markdown).toContain('has also increased [^1],[^2].');
     expect(r.markdown.match(/^\[\^\d+\]: /gm)).toHaveLength(44);
   });
+
+  test('link buttons after a reference (Google Scholar, Scilit, Green Version) are not part of it', async () => {
+    const button = (name) => ` [<a href="https://www.scilit.com/publications/1" target="_blank">${name}</a>]`;
+    const page = read('html/mdpi-animals-11-01300.html').replace(/ \[<a href="[^"]*" class="google-scholar"/, (m) => `${button('Scilit')}${button('Green Version')}${m}`);
+    expect(page).toContain('>Scilit</a>');
+    const again = await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: new DOMParser().parseFromString(page, 'text/html') });
+    expect(again.markdown).toBe(r.markdown);
+  });
 });
 
 describe('PLOS (Ioannidis 2005)', () => {

@@ -168,18 +168,21 @@ export function extractMeta(parser) {
   extractFrontBack(parser, am);
 }
 
+const MAX_AUTHORS = 20; // 大合作组的论文有上千个作者
+
+/** 「Julia J」→ JJ；已经写成缩写的「DS」「J-MJ」原样留着，不能只取第一个字母 */
+const initialsOf = (given) => given.split(/[\s.-]+/).filter(Boolean).map((g) => (/^\p{Lu}{2,3}$/u.test(g) ? g : [...g][0])).join('');
+
 function elementCitation(parser, cit) {
   const names = findAll(cit, 'name', 'collab', 'string-name').filter((n) => ln(n.parentNode) !== 'name');
   const people = names.map((n) => {
     if (ln(n) === 'name') {
-      const given = textOf(child(n, 'given-names'));
-      const initials = given.split(/[\s.-]+/).filter(Boolean).map((g) => g[0]).join('');
-      return [textOf(child(n, 'surname')), initials].filter(Boolean).join(' ');
+      return [textOf(child(n, 'surname')), initialsOf(textOf(child(n, 'given-names')))].filter(Boolean).join(' ');
     }
     return textOf(n);
   }).filter(Boolean);
-  const etal = find(cit, 'etal') || people.length > 6;
-  const authors = people.slice(0, 6).join(', ') + (etal ? ', et al' : '');
+  const etal = find(cit, 'etal') || people.length > MAX_AUTHORS;
+  const authors = people.slice(0, MAX_AUTHORS).join(', ') + (etal ? ', et al' : '');
   const title = child(cit, 'article-title') || child(cit, 'chapter-title');
   const source = child(cit, 'source');
   const year = textOf(child(cit, 'year'));

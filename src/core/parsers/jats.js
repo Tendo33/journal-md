@@ -147,8 +147,12 @@ class JatsParser {
   personGroupInlines(node) {
     const out = [];
     let prevName = false;
+    let blank = null; // 两个名字之间的空白：补了逗号就不要了，不然成了「Goldway N. , Jalon I.」
     for (const n of Array.from(node.childNodes || [])) {
+      if (prevName && n.nodeType === 3 && !n.nodeValue.trim()) { blank = n; continue; }
       const isName = n.nodeType === 1 && ['name', 'string-name', 'collab'].includes(ln(n));
+      if (blank && !isName && !(n.nodeType === 1 && ln(n) === 'etal')) out.push(...this.inlineNode(blank));
+      blank = null;
       if (isName && prevName) out.push({ t: 'text', v: ', ' });
       if (n.nodeType === 1 && ln(n) === 'etal') {
         out.push({ t: 'text', v: prevName ? ', et al.' : 'et al.' });
@@ -156,8 +160,7 @@ class JatsParser {
         continue;
       }
       out.push(...this.inlineNode(n));
-      if (isName) prevName = true;
-      else if (!(n.nodeType === 3 && !n.nodeValue.trim())) prevName = false;
+      prevName = isName;
     }
     return out;
   }
