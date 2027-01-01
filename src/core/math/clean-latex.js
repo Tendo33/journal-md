@@ -85,6 +85,8 @@ export function cleanLatexFormula(latex) {
   result = result.replace(/\\varvec(?![a-zA-Z])/g, '\\boldsymbol'); // Springer 自己的粗斜体命令
   result = result.replace(/~?\\(?:eqref|ref|autoref|cref|Cref|label)\s*\{[^}]*\}/g, '');
   result = result.replace(/\\begin\{(array|tabular)\}\s*\[\s*\]/g, '\\begin{$1}');
+  // Springer、BMC 的列格式写成 *{20}l（20 列都靠左），KaTeX 不认：展开。多出来的空列不显示
+  result = result.replace(/(\\begin\{array\}\s*\{[^{}]*)\*\{(\d{1,2})\}(?:\{([lcr|\s]+)\}|([lcr]))/g, (_, before, n, group, one) => before + (group || one).repeat(Number(n)));
   result = splitDollarsInTextGroups(result);
   result = result.replace(/\\text(?:rm|bf|it|tt|sf)?\s*\{\s*\}/g, '');
 

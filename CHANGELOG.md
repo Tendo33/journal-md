@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Formulas in braces on Springer and BMC pages display in KaTeX: the column format `*{20}l` is written out.
 - Text read out of a PDF keeps superscripts and subscripts: `R<sup>e</sup>`, `10<sup>−3</sup>` and `x<sub>i</sub>` instead of Re, 10−3 and xi, and footnote or reference numbers no longer stick to the word before them (`^` and `_` in displayed formulas). Words with the letters ff or fi stored under the font's own numbers are whole again (“effects”, not “e▯ects”). Tables in small type a little below their caption are no longer missed, headers run together over several columns are split, and sentences cut by figures or pages of tables are joined.
 - On the preview page, a text without sections no longer says that the sections it needs get ticked.
 - Pages with nothing to export no longer end at a dead end: a missing article links to its DOI and the site's home page, and the last line stops saying that the right-click menu can export it.

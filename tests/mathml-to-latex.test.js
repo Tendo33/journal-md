@@ -82,6 +82,8 @@ describe('clean-latex', () => {
 
   test('cleanLatexFormula (ported from arxiv-md) drops colors, sizes and refs', () => {
     expect(cleanLatexFormula('\\color{red}x + \\small y \\label{eq1}')).toBe('x + y');
+    expect(cleanLatexFormula('\\begin{array}{*{3}l} a & b \\end{array}')).toBe('\\begin{array}{lll} a & b \\end{array}');
+    expect(cleanLatexFormula('\\begin{array}{r*{2}{c}} a & b \\end{array}')).toBe('\\begin{array}{rcc} a & b \\end{array}');
     expect(cleanLatexFormula('\\text{3$\\times$3}')).toBe('\\text{3}\\times\\text{3}');
     expect(cleanLatexFormula('a\n+\nb')).toBe('a + b');
     expect(cleanLatexFormula('\\beta\\color{red}x+\\cdot\\textcolor{red}{y}+\\beta\\small z')).toBe('\\beta x+\\cdot y+\\beta z');
