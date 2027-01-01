@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Headings in PDFs are found more reliably. In papers with a long reference list the first line of every paragraph could become a heading; that is fixed. Numbered headings with a bar (“2.1 | Study Sites”, used by Wiley) are headings now, and so are the small sections after the text, such as data availability, ethics and supporting information, which used to run into the paragraph or the reference above them. A list of authors printed as large as the text stays out of the text.
 - On the preview page, tables with merged cells are easier to read: lines no longer stop halfway or change shade, rows of one group stand together, and groups in the header are underlined.
 - A table in a PDF that runs on to the next page is one table, with its header once. Before, the rows on the next page became loose text unless the page repeated the caption. Tables and figure captions placed after the references (an appendix without a heading) are kept; before, such tables were lost and their captions ended up in the last reference.
 - References you can open on the publisher's page can be opened from the note: the DOI behind Springer Nature's “Article” button, PubMed addresses of the old form, and the links on titles at eLife (preprints, archived software). Before, such an entry ended without an address.
