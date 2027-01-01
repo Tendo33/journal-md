@@ -3,7 +3,7 @@ import { renderPreview } from '../src/utils/preview-page';
 
 const NOTE = ['# Title', 'Opening words.', '## Methods', 'How it was done.', '### Samples', 'Forty mice.', '## Results', 'What came out.'].join('\n\n');
 
-async function open(lang = 'en') {
+async function open(lang = 'en', note = {}) {
   globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
   globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
   Element.prototype.scrollIntoView = () => {};
@@ -11,7 +11,7 @@ async function open(lang = 'en') {
   document.body.innerHTML = '<div id="preview"></div>';
   await renderPreview({
     root: document.getElementById('preview'), lang, icon: '', kind: 'article',
-    load: async () => ({ markdown: NOTE, filename: 'note.md' }),
+    load: async () => ({ markdown: NOTE, filename: 'note.md', ...note }),
     save: async () => ({}),
     target: async () => ({ kind: 'download' }),
     render: (text) => { const box = document.createElement('div'); box.textContent = text.replace(/^#+ /gm, ''); return box; },
@@ -67,4 +67,63 @@ test('the summary says what is picked and what the whole is', async () => {
   const zh = await open('zh');
   zh.check('Results').click();
   expect(zh.summary()).toMatch(/^已选 \d+\/\d+ 部分 · ~\d+ tokens（全部 ~\d+）$/);
+});
+
+describe('something is missing', () => {
+  const PDF = 'https://www.nature.com/a.pdf';
+  const missing = { warning: 'No formulas.', fix: { what: 'pdf', urls: [PDF] } };
+  const status = () => document.querySelector('#status');
+  const steps = () => [...status().querySelectorAll('.steps li')].map((x) => x.textContent);
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+  async function look(note = missing) {
+    const page = await open('en', note);
+    const opened = [];
+    globalThis.chrome.tabs = { getCurrent: async () => ({ id: 1, index: 0 }), create: async ({ url }) => { opened.push(url); } };
+    const copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text); } } });
+    return { ...page, opened, copied };
+  }
+
+  test('the steps are listed next to the PDF, and stay after copying', async () => {
+    const { opened } = await look();
+    expect(status().querySelector('#open-files').textContent).toBe('Open the PDF');
+    expect(steps()).toEqual(['Copy and paste the text', 'Save the PDF', 'Drag it in']);
+    document.querySelector('#copy').click();
+    await settle();
+    expect(status().className).toBe('is-good');
+    expect(steps()).toEqual(['Paste', 'Save the PDF', 'Drag it in']); // the text is in the clipboard now
+    status().querySelector('#open-files').click();
+    await settle();
+    expect(opened).toEqual([PDF]);
+  });
+
+  test('with a question, one click copies it and opens the AI site together with the PDF', async () => {
+    const { opened, copied } = await look();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    const both = status().querySelector('#open-files');
+    expect(both.textContent).toMatch(/^Copy and open .+ and the PDF$/);
+    expect(status().querySelector('#open-ai')).toBeNull(); // the copy button does that
+    both.click();
+    await settle();
+    expect(copied).toHaveLength(1);
+    expect(opened).toHaveLength(2);
+    expect(opened).toContain(PDF);
+  });
+
+  test('another question after copying: what is missing is said again', async () => {
+    await look();
+    document.querySelector('#copy').click();
+    await settle();
+    document.querySelector('[data-ask]').click();
+    await settle();
+    expect(status().className).toBe('is-warn');
+    expect(status().textContent).toContain('No formulas.');
+  });
+
+  test('text from a PDF lacks nothing: said calmly, the PDF is an extra', async () => {
+    await look({ warning: 'Read from the PDF.', fix: { what: 'pdf', urls: [PDF], enough: true } });
+    expect(status().className).toBe('is-info');
+    expect(status().querySelector('.steps p').textContent).toMatch(/^For formulas and figures/);
+  });
 });

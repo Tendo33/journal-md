@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- When something is missing, the preview page lists what to do with the PDF or the images, as the popup does. With a question chosen, one click copies it and opens the AI site together with them, and the offer stays after copying. In a question about several tabs, the steps name the paper whose PDF is meant.
 - After a save that lost something, the button beside the result says whether another try can bring it: “Try again for the rest” when it can, “Save another copy” when it would only make a second file. The option “Obsidian properties” is now “Obsidian tags at top”, which says what it adds and where. “Tries the free public version first” is now “Prefers a free copy with better math”.
 - After a question about several tabs, the popup says how many of them are incomplete, and the buttons for exporting, copying and picking parts say that they are about this tab only.
 - “Save the PDF’s text” is now “Save PDF text only”, and the popup says beside it that it holds less than the export, or that it is for when no full text is found. “Convert PDF with …” says when to use it too.
