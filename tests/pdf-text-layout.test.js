@@ -124,8 +124,8 @@ describe('extractPages (pdf.js wrapper)', () => {
     const [p] = await extractPages(pdf);
     expect(p).toMatchObject({ width: 612, height: 792 });
     expect(p.items).toEqual([
-      { str: '3.1. Residual Learning', x: 50, y: 600, w: 120, size: 11, bold: true },
-      { str: 'Body text', x: 50, y: 580, w: 45, size: 10, bold: false },
+      { str: '3.1. Residual Learning', x: 50, y: 600, w: 120, size: 11, bold: true, font: 'NimbusRomNo9L-Medi' },
+      { str: 'Body text', x: 50, y: 580, w: 45, size: 10, bold: false, font: 'NimbusRomNo9L-Regu' },
     ]);
   });
 
@@ -150,4 +150,10 @@ describe('extractPages (pdf.js wrapper)', () => {
     await expect(reading).rejects.toMatchObject({ code: 'canceled' });
     expect(got.length).toBeLessThan(50);
   });
+});
+
+// 不带这个选项时 pdf.js 不给字体真名，粗体全认不出来，而且不报错
+test('打开 PDF 时要了字体真名', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '../src/content/pdf-fast.js'), 'utf8');
+  expect(source).toMatch(/getDocument\(\{[^}]*fontExtraProperties: true/);
 });

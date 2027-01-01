@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Text read out of a PDF keeps its shape: paragraphs start where the paper starts them and continue across pages, columns, figures and footnotes; bold subheadings are recognised again; hyphens that belong to a word (`pre-trained`, `state-of-the-art`) stay; a narrow sidebar on the first page no longer lands inside the abstract; bullets become lists; the appendix after the references is no longer swallowed by them.
 - When something is missing, the preview page lists what to do with the PDF or the images, as the popup does. With a question chosen, one click copies it and opens the AI site together with them, and the offer stays after copying. In a question about several tabs, the steps name the paper whose PDF is meant.
 - After a save that lost something, the button beside the result says whether another try can bring it: “Try again for the rest” when it can, “Save another copy” when it would only make a second file. The option “Obsidian properties” is now “Obsidian tags at top”, which says what it adds and where. “Tries the free public version first” is now “Prefers a free copy with better math”.
 - After a question about several tabs, the popup says how many of them are incomplete, and the buttons for exporting, copying and picking parts say that they are about this tab only.

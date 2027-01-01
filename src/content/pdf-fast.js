@@ -64,8 +64,8 @@ export async function readPdf(req, signal, onPage = report) {
   if (!got.ok) return got;
   let pages;
   try {
-    // 不执行 PDF 里的脚本、不用 eval 编译字体
-    const task = pdfjs.getDocument({ data: got.data, isEvalSupported: false, enableScripting: false, disableFontFace: true, verbosity: 0 });
+    // 不执行 PDF 里的脚本、不用 eval 编译字体；要字体真名（fontExtraProperties）才认得出粗体小标题
+    const task = pdfjs.getDocument({ data: got.data, isEvalSupported: false, enableScripting: false, disableFontFace: true, fontExtraProperties: true, verbosity: 0 });
     try {
       pages = await extractPages(await task.promise, { signal, onPage });
     } finally {
