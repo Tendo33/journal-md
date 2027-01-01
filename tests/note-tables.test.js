@@ -38,3 +38,22 @@ test('第二行表头没有标出来也认得；是数字就当数据', () => {
 test('每行开头的 th 是行名，不是表头', () => {
   expect(classes(table(row(th('A'), td('1')), row(th('B'), td('2'))))).toEqual(['', '']);
 });
+
+describe('「组 / 小标题」在预览页里还原成分层的表头', () => {
+  const header = (md) => rowsOf(md).filter((r) => r.parentElement.tagName === 'THEAD')
+    .map((r) => Array.from(r.cells, (c) => `${c.textContent.trim()}${c.colSpan > 1 ? `*${c.colSpan}` : ''}${c.rowSpan > 1 ? `/${c.rowSpan}` : ''}`));
+  const md = (...cells) => `| ${cells.join(' | ')} |\n|${' --- |'.repeat(cells.length)}\n| ${cells.map((_, i) => i).join(' | ')} |`;
+
+  test('相邻几列同一组：组名只写一次，横跨这几列', () => {
+    expect(header(md('Model', '**Books** / P', '**Books** / R', 'Films / P', 'Films / R'))).toEqual([['Model/2', 'Books*2', 'Films*2'], ['P', 'R', 'P', 'R']]);
+    expect(rowsOf(md('Model', 'A / P', 'A / R')).map((r) => r.className)).toEqual(['heading joined', 'heading head', '']);
+  });
+
+  test('三层；深浅不一的列占满剩下的行', () => {
+    expect(header(md('M', 'Set / Near / P', 'Set / Near / R', 'Set / Far', 'Time'))).toEqual([['M/3', 'Set*3', 'Time/3'], ['Near*2', 'Far/2'], ['P', 'R']]);
+  });
+
+  test('只有一列的组、隔开的同名组、本来就带斜杠的名字都不动', () => {
+    for (const cells of [['Model', 'A / P', 'B / P'], ['A / P', 'Model', 'A / R'], ['km/h', 'km/s'], ['A', 'A']]) expect(header(md(...cells))).toEqual([cells]);
+  });
+});
