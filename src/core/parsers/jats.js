@@ -198,7 +198,7 @@ class JatsParser {
 
   asset(href, kind) {
     if (this.assetUrl) return this.assetUrl(href, kind) || '';
-    return pmcAssetUrl(this.ir.meta.pmcid || this.pmcidHint, href, kind);
+    return pmcAssetUrl(this.ir.meta.pmcid || this.pmcidHint, href, kind, this.pmcVersion);
   }
 
   // ---------- blocks ----------

@@ -3,6 +3,7 @@
 // media.springernature.com 这两个不给 CORS 头的 CDN，安装时授予），再请后台代取。使用时不申请任何权限。
 // 两条路都拿不到的图片（网络错误、CDN 拒绝、超时）照样保存：保留原网址，并在结果里说明。
 import { restoreRemoteImages } from '../core/export/zip-plan';
+import { pmcSiteUrl } from '../core/assets';
 import { MSG } from '../utils/messages';
 import { bytesFromBase64 } from '../utils/base64';
 
@@ -80,7 +81,7 @@ export async function collectArticleImages(result, {
       const { url, alts = [] } = assets[i];
       let bytes = null;
       // 先试页面上的地址，再试备选（PMC）；相同 URL 去重复用结果，总预算超时则保留原网址
-      for (const u of [url, ...alts]) {
+      for (const u of [url, ...alts].filter((x) => !pmcSiteUrl(x))) { // AWS 上的不给 CORS 头，备选里有 PMC 网站的
         if (Date.now() >= batchDeadline) break;
         bytes = await fetchOnce(u);
         if (bytes) break;
@@ -99,6 +100,6 @@ export async function collectArticleImages(result, {
   assets.forEach((a, i) => {
     if (files[i]) collected.push({ path: a.path, bytes: files[i] });
   });
-  const failedHosts = [...new Set(failed.map((a) => { try { return new URL(a.url).hostname; } catch (_) { return ''; } }).filter(Boolean))];
+  const failedHosts = [...new Set(failed.map((a) => { try { return new URL(pmcSiteUrl(a.url) || a.url).hostname; } catch (_) { return ''; } }).filter(Boolean))];
   return { markdown, collected, packed: assets.length - failed.length, total: assets.length, failed, failedHosts };
 }

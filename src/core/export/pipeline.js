@@ -7,6 +7,7 @@
 // 只剩摘要、开启了「查找免费版本」时：按 DOI 查 Unpaywall 和 bioRxiv / medRxiv（后台），取 PMC 或预印本的 JATS（见 core/oa/open-version.js）
 // 最后只剩摘要时默认不导出（返回 ERR.ABSTRACT_ONLY，带全文 / PDF 链接），用户在弹窗里选「仍导出摘要」才传 allowAbstract
 // 纯函数 + 注入依赖（fetchJats、services），content script 和测试共用。
+import { pmcSiteUrl } from '../assets';
 import { readablePdf } from '../oa/open-version';
 import { hasBody, hasContent, SOURCE_ROUTES } from '../article-ir';
 import { parseJats } from '../parsers/jats';
@@ -127,19 +128,24 @@ export function floatKey(label) {
   return `${m[1] ? 'extended:' : ''}${kind}:${m[3].toUpperCase()}${m[4] ? `:s${m[4]}` : ''}`;
 }
 
+const fileStem = (src) => String(src).split(/[?#]/)[0].split('/').pop().replace(/\.[a-z0-9]{2,5}$/i, '').toLowerCase();
+
 /**
- * 出版商页面走 Europe PMC JATS 时，图片地址默认是 PMC 的 instance/bin：从别的网站请求时 PMC 返回的 301 没有 CORS 头，
+ * 出版商页面走 Europe PMC JATS 时，图片地址默认是 PMC 的：从别的网站请求时 PMC 返回的 301 没有 CORS 头，
  * 扩展后台请求又会拿到 PMC 的防爬验证页，ZIP 一张都打不进（QA JM-M2-01）。所以按图号换成页面上出版商自己的图片地址
  * （如 eLife 的 iiif），PMC 地址留作备选。
  */
 export function preferPageImages(ir, dom) {
   const byKey = new Map();
+  const byFile = new Map(); // 没有图号的图（算法、图形摘要）按文件名对：…/41598_2025_2410_Figa_HTML.png
   for (const x of [...dom.figures, ...dom.tables]) {
     const k = floatKey(x.label);
     if (k && x.src && !byKey.has(k)) byKey.set(k, x.src);
+    if (x.src) byFile.set(fileStem(x.src), x.src);
   }
   for (const x of [...ir.figures, ...ir.tables]) {
-    const pageSrc = byKey.get(floatKey(x.label));
+    const key = floatKey(x.label);
+    const pageSrc = key ? byKey.get(key) : x.src && fileStem(x.src).length > 3 && byFile.get(fileStem(x.src));
     if (!x.src || !pageSrc || pageSrc === x.src) continue;
     x.altSrc = x.src;
     x.src = pageSrc;
@@ -165,7 +171,7 @@ function finish(ir, settings, notices, now, format = 'md', looked = {}) {
   const formulas = markdown.split(escapeMarkdown(MISSING_FORMULA)).length + markdown.split(MISSING_FORMULA).length - 2;
   if (formulas) notices.push({ code: NOTICE.FORMULA_MISSING, count: formulas });
   const tables = ir.tables.filter((x) => !x.rows.length && !x.src).length;
-  const pictures = ir.tables.filter((x) => !x.rows.length && x.src).map((x) => x.src);
+  const pictures = ir.tables.filter((x) => !x.rows.length && x.src).map((x) => pmcSiteUrl(x.src) || x.src);
   if (pictures.length) notices.push({ code: NOTICE.TABLE_IMAGE, count: pictures.length, urls: pictures });
   if (ir.notices.includes(NOTICE.FIGURE_CUT)) notices.push({ code: NOTICE.FIGURE_CUT });
   if (tables) notices.push({ code: NOTICE.TABLE_MISSING, count: tables });
@@ -189,7 +195,7 @@ function finish(ir, settings, notices, now, format = 'md', looked = {}) {
       license: ir.meta.license,
       pdfUrl: ir.meta.pdfUrl || '',
     },
-    ...(plan ? { assets: [...plan].map(([url, path]) => ({ url, path, alts: alternates.get(url) || [] })) } : {}),
+    ...(plan ? { assets: [...plan].map(([url, path]) => ({ url, path, alts: [pmcSiteUrl(url), ...(alternates.get(url) || []).map((x) => pmcSiteUrl(x) || x)].filter(Boolean) })) } : {}),
   };
 }
 

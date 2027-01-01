@@ -15,7 +15,7 @@ describe('QA JM-M2-04: figure images are the figure graphic, not a formula graph
     expect(ir.figures.length).toBeGreaterThanOrEqual(4);
     for (const f of ir.figures) expect(f.src).toMatch(/pcbi\.1012733\.g\d{3}\.jpg$/);
     const fig2 = ir.figures.find((f) => /^Fig 2\b/.test(f.label));
-    expect(fig2.src).toBe('https://pmc.ncbi.nlm.nih.gov/articles/instance/12258584/bin/pcbi.1012733.g002.jpg');
+    expect(fig2.src).toBe('https://pmc-oa-opendata.s3.amazonaws.com/PMC12258584.1/pcbi.1012733.g002.jpg');
     expect(md).not.toMatch(/!\[Fig \d[^\]]*\]\([^)]*\.e\d{3}\.jpg\)/);
   });
 

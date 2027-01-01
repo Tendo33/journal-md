@@ -107,6 +107,7 @@ export function extractMeta(parser) {
     if (type === 'doi') meta.doi = normalizeDoi(v);
     else if (type === 'pmid') meta.pmid = normalizePmid(v);
     else if ((type === 'pmcid' || type === 'pmc') && !meta.pmcid) meta.pmcid = normalizePmcid(v);
+    else if (type === 'pmcid-ver') parser.pmcVersion = Number(/\.(\d+)$/.exec(v)?.[1]) || 1;
   }
   // 不再用请求时的 PMCID 回填：身份校验只能看 XML 自己带的 ID（审查 N-B），回填由导出流程在校验通过后做
 

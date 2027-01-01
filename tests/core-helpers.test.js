@@ -75,7 +75,7 @@ describe('frontmatter helpers', () => {
 describe('asset links (review N-C)', () => {
   test('unpaired parentheses in file names are percent-encoded', async () => {
     const { pmcAssetUrl } = await import('@core/assets');
-    expect(pmcAssetUrl('PMC1', 'fig 1).jpg')).toBe('https://pmc.ncbi.nlm.nih.gov/articles/instance/1/bin/fig%201%29.jpg');
+    expect(pmcAssetUrl('PMC1', 'fig 1).jpg')).toBe('https://pmc-oa-opendata.s3.amazonaws.com/PMC1.1/fig%201%29.jpg');
   });
 
   test('rendered image targets never break on ) and drop non-http sources', async () => {
