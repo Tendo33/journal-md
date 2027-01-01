@@ -7,7 +7,7 @@ function box({ need, room = 680, margin = 0, tight = 0.9, name = 100 }) {
   el.innerHTML = '<table><tr><th>Model</th><th>A</th></tr><tr><td>x</td><td>1</td></tr></table>';
   const has = (c) => el.classList.contains(c);
   Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => room + (has('wider') ? margin : 0) });
-  Object.defineProperty(el, 'scrollWidth', { get: () => Math.max(el.clientWidth, has('tight') ? need * tight : need) });
+  Object.defineProperty(el, 'scrollWidth', { configurable: true, get: () => Math.max(el.clientWidth, has('tight') ? need * tight : need) });
   el.querySelectorAll('th, td').forEach((cell) => Object.defineProperty(cell, 'offsetWidth', { get: () => name }));
   return el;
 }
@@ -18,6 +18,15 @@ test('放得下的表不动；先用旁边的空白，再收紧字号，最后�
   expect(fit({ need: 800, margin: 136 }).className).toBe('wide wider');
   expect(fit({ need: 880, margin: 136 }).className).toBe('wide wider tight');
   expect(fit({ need: 1500, margin: 136 }).className).toBe('wide wider tight slides more-after');
+});
+
+test('差一点放得下时先让「42 (36.8)」折行；折了也放不下就不折，直接滑', () => {
+  const el = box({ need: 700 });
+  const wide = Object.getOwnPropertyDescriptor(el, 'scrollWidth').get;
+  Object.defineProperty(el, 'scrollWidth', { get: () => (el.classList.contains('breaks') ? 680 : Math.max(wide(), 690)) });
+  fitTables([el], '表格');
+  expect(el.className).toBe('wide wider tight breaks');
+  expect(fit({ need: 1500 }).className).not.toContain('breaks');
 });
 
 test('要滑的表能用键盘滑，第一列固定；名字太长时不固定', () => {
