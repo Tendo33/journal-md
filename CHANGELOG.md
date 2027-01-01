@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Text read from a PDF: the parts of an abstract (Background, Methods, Results…) each start their own paragraph in journals from Wiley, Frontiers and BMJ, whose bold fonts were not recognised. On the first page of BMJ Open, the two columns beside the margin are read one after the other; they used to be mixed line by line, and some of the abstract was missing.
 - Preview page: a table wider than the text uses the empty margin beside it, then slightly smaller type. One that still does not fit fades at the side where more columns wait, keeps its first column in view, and slides with the arrow keys. Before, the columns on the right were cut off without a sign.
 - On the preview page a group that covers several columns is written once above them, as in the paper. The saved note keeps the full name in every column, for the AI.
 - Tables in PDFs lose and mix up less. Columns on the right no longer fall out of a table that spans both columns of the page; a p value written once for several rows has its own column instead of sticking to the number beside it; cells marked with a box no longer squeeze the other columns into one cell; two-column tables of participants and quotes are tables. Running text below a table, or on the page after it, no longer ends up inside the table.
