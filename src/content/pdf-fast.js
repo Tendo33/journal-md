@@ -92,7 +92,7 @@ export async function readPdf(req, signal, onPage = report) {
   const head = [`# ${meta.title || document.title}`];
   if (meta.authors && meta.authors.length) head.push(`**Authors:** ${meta.authors.map((a) => a.name || a).join(', ')}`);
   else if (open && !known && r.byline.length) head.push(r.byline.join('  \n')); // 没有题录，就留着 PDF 上印的作者和单位
-  head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete.');
+  head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete. Tables are rebuilt from where the words stand; a formula is only its loose symbols, marked [Formula, PDF p. N]. Check both on that page.');
   if (target.origin !== location.origin || (open && meta.url)) head.push(`**PDF:** <${req.pdfUrl}>`); // 免费版本可能和正式发表的不同
   const markdown = `${fm}\n\n${head.join('\n\n')}\n\n${r.markdown}\n`;
   const filename = buildFilename(meta, settings.filenameTemplate).replace(/\.md$/, ' (PDF).md');

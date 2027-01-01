@@ -538,10 +538,10 @@
   "askReadFreeDesc": { "message": "From {where}, ready to paste. Formulas and tables may be incomplete" },
   "askHandToo": { "message": "For formulas and figures too: paste the question, then drag the PDF in" },
   "askManyPdf": {
-    "message": "Formulas and tables may be incomplete: this is the text of its PDF ({pages} pages)."
+    "message": "Formulas and tables may be incomplete; each gives its PDF page to check. This is the text of its PDF ({pages} pages)."
   },
   "askManyFreePdf": {
-    "message": "Formulas and tables may be incomplete: this is the text of the free PDF ({where}, {pages} pages)."
+    "message": "Formulas and tables may be incomplete; each gives its PDF page to check. This is the text of the free PDF ({where}, {pages} pages)."
   },
   "askManyDiffers": { "message": "It may differ from the published version." },
   "lackAbstractLocked": { "message": "Only the abstract is here. The full text needs a sign-in" },

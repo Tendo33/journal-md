@@ -438,7 +438,7 @@ describe('问 AI', () => {
         expect(chrome.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 2 }, files: ['pdf-fast.js'] });
         expect(copied()).toContain('PDF 里的正文');
         expect(copied()).not.toContain('只有摘要');
-        expect(ui.text('problem')).toMatch(/问题和 3 篇的文字已复制，粘贴就能问「Second」：公式、表格可能不全，因为用的是免费全文 PDF 里的文字（arXiv · 预印本，12 页）/);
+        expect(ui.text('problem')).toMatch(/问题和 3 篇的文字已复制，粘贴就能问「Second」：公式、表格可能不全，旁边标了在 PDF 第几页，可以对照。用的是免费全文 PDF 里的文字（arXiv · 预印本，12 页）/);
         expect(ui.text('problem')).toContain(zh('askManyDiffers'));
         expect(ui.$('problem').className).toContain('is-good');
         await ui.click('open-ai');

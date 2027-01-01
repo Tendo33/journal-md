@@ -538,10 +538,10 @@
   "askReadFreeDesc": { "message": "来自 {where}，粘贴就能问；公式、表格可能不全" },
   "askHandToo": { "message": "公式、图片也要时用：粘贴问题，再把 PDF 拖进去" },
   "askManyPdf": {
-    "message": "公式、表格可能不全，因为用的是 PDF 里的文字（{pages} 页）。"
+    "message": "公式、表格可能不全，旁边标了在 PDF 第几页，可以对照。用的是 PDF 里的文字（{pages} 页）。"
   },
   "askManyFreePdf": {
-    "message": "公式、表格可能不全，因为用的是免费全文 PDF 里的文字（{where}，{pages} 页）。"
+    "message": "公式、表格可能不全，旁边标了在 PDF 第几页，可以对照。用的是免费全文 PDF 里的文字（{where}，{pages} 页）。"
   },
   "askManyDiffers": { "message": "内容可能和正式发表的版本有出入。" },
   "lackAbstractLocked": { "message": "本页只有摘要，全文要登录才能看" },
