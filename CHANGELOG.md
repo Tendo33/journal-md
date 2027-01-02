@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- PDFs: a page range broken over two lines (“29:667–” / “85. doi: …”) no longer starts a false reference [85]; the entry keeps its last page and its DOI.
 - Preview page: DOIs, arXiv numbers, PubMed and PMC numbers and addresses without https can be opened, in the references, in the text and in the card a citation opens. The exported note is not changed.
 - PDFs: tables whose cells are sentences over several lines, with no lines drawn between the rows, are read one row per row instead of one row per line of text.
 - PDFs: the received, accepted and published dates stand in one line at the top of the note. Copyright, citation, editors and correspondence from the first page no longer interrupt the introduction; they are under “Article information” before the references.
