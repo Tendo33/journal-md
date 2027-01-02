@@ -1,6 +1,8 @@
-// MathML → LaTeX。按 PRD §2.3 的优先级：TeX 源码（annotation）> MathML 转换 > alttext > 文本。
-// 只依赖 DOM 的 localName / childNodes，HTML 里的 <math> 和 JATS 里的 <mml:math> 都能用。
-// arxiv-md 只读 alttext/annotation（src/content/ar5iv-math.js），这里补上逐元素转换。
+/**
+ * MathML → LaTeX，shared by journal-md (pages without TeX) and arxiv-md (formulas whose TeX uses the author's own commands).
+ * Source of truth: to-md-mcp/shared/ (npm run sync:shared).
+ * 只依赖 DOM 的 localName / childNodes，HTML 里的 <math> 和 JATS 里的 <mml:math> 都能用。
+ */
 
 const GREEK = {
   'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'δ': '\\delta', 'ε': '\\varepsilon', 'ϵ': '\\epsilon',
@@ -252,10 +254,10 @@ export function mathmlToLatex(mathEl) {
   if (!mathEl) return '';
   const ann = texAnnotation(mathEl);
   if (ann) return ann;
-  let converted = '';
+  let converted;
   try {
     converted = convertNode(mathEl);
-  } catch (_) {
+  } catch {
     converted = '';
   }
   converted = converted.replace(/\s{2,}/g, ' ').trim();
@@ -263,4 +265,60 @@ export function mathmlToLatex(mathEl) {
   const alt = mathEl.getAttribute && mathEl.getAttribute('alttext');
   if (alt && alt.trim()) return alt.trim();
   return (mathEl.textContent || '').trim();
+}
+
+/** 数学字母区的字（𝐲 𝒞 𝔼）：[起点, 终点, 命令] */
+const LETTER_STYLES = [
+  [0x1d400, 0x1d433, 'mathbf'], [0x1d434, 0x1d467, ''], [0x1d468, 0x1d49b, 'boldsymbol'], [0x1d49c, 0x1d503, 'mathcal'], [0x1d504, 0x1d537, 'mathfrak'],
+  [0x1d538, 0x1d56b, 'mathbb'], [0x1d56c, 0x1d59f, 'mathfrak'], [0x1d5a0, 0x1d66f, 'mathsf'], [0x1d670, 0x1d6a3, 'mathtt'],
+  [0x1d6a4, 0x1d6e1, 'boldsymbol'], [0x1d6e2, 0x1d71b, ''], [0x1d71c, 0x1d7cb, 'boldsymbol'], [0x1d7ce, 0x1d7d7, 'mathbf'], [0x1d7d8, 0x1d7e1, 'mathbb'], [0x1d7e2, 0x1d7ff, ''],
+];
+const STYLED_LETTERS = /[\u{1D400}-\u{1D7FF}]+|[ℬℰℱℋℐℒℳℛ]|[ℭℌℑℜℨ]|[ℍℙ]/gu;
+
+function styled(letters) {
+  const code = letters.codePointAt(0);
+  const style = code > 0xffff ? LETTER_STYLES.find(([from, to]) => code >= from && code <= to)?.[2] : { ℍ: 'mathbb', ℙ: 'mathbb' }[letters] || (/[ℭℌℑℜℨ]/.test(letters) ? 'mathfrak' : 'mathcal');
+  const plain = mapChars(letters.normalize('NFKD'), GREEK);
+  return style ? `\\${style}{${plain}}` : plain;
+}
+
+// 括号的大小、标点后的空当写在属性里：先在字前面放一个私有区的记号，转换完再换成命令
+const FIRST_MARK = 0xe001;
+const SIZES = ['big', 'Big', 'bigg', 'Bigg', 'left', 'right'];
+const MARKS = /([\ue001-\ue006])|(\ue007)/g;
+const markOf = (size) => String.fromCharCode(FIRST_MARK + SIZES.indexOf(size));
+const BRACKET = /^[()[\]{}|‖⟨⟩⌊⌋⌈⌉]$/;
+
+function markSizes(root) {
+  const tall = (el) => name(el) === 'mo' && BRACKET.test(el.textContent.trim()) && el.getAttribute('stretchy') !== 'false' && !el.getAttribute('maxsize');
+  const put = (el, size) => { el.textContent = markOf(size) + el.textContent.trim(); };
+  [root, ...root.querySelectorAll('*')].forEach((el) => {
+    if (name(el) === 'mo') {
+      const size = parseFloat(el.getAttribute('maxsize') || '');
+      if (size > 1 && BRACKET.test(el.textContent.trim())) put(el, SIZES[[1.5, 2, 2.5, Infinity].findIndex((most) => size < most)]);
+      if (parseFloat(el.getAttribute('rspace') || '') >= 1) el.textContent += '\ue007';
+    } else if (name(el) === 'mrow') {
+      const kids = elementChildren(el);
+      if (kids.length > 2 && tall(kids[0]) && tall(kids[kids.length - 1])) {
+        put(kids[0], 'left');
+        put(kids[kids.length - 1], 'right');
+      }
+    }
+  });
+}
+
+/** 只看画出来的样子，不看附带的 TeX 源码：源码里有别处不认的命令时用 */
+export function latexAsShown(mathEl) {
+  const shown = name(elementChildren(mathEl)[0] || mathEl) === 'semantics' ? elementChildren(elementChildren(mathEl)[0])[0] : mathEl;
+  if (!shown) return '';
+  markSizes(shown);
+  return convertNode(shown)
+    .replace(MARKS, (_, mark, space) => (space ? '\\quad ' : `\\${SIZES[mark.charCodeAt(0) - FIRST_MARK]}`))
+    .replace(/(\\[a-zA-Z]+)?[\u200b\u2061-\u2064]+(?=([a-zA-Z])?)/g, (_, command = '', letter) => (command && letter ? `${command} ` : command)) // 看不见的乘号
+    .replace(STYLED_LETTERS, styled)
+    .replace(/\\mathrm\{(\\[a-zA-Z]+)\}/g, '{$1}')
+    .replace(/\^\{('+)([^{}']*)\}/g, (_, primes, rest) => (rest ? `${primes}^{${rest}}` : primes))
+    .replace(/\\parallel(?![a-zA-Z])/g, '\\|')
+    .replace(/≔/g, '\\coloneqq ')
+    .replace(/\s{2,}/g, ' ').trim();
 }
