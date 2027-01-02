@@ -3,7 +3,9 @@ import { renderPreview } from '../src/utils/preview-page';
 
 const NOTE = ['# Title', 'Opening words.', '## Methods', 'How it was done.', '### Samples', 'Forty mice.', '## Results', 'What came out.'].join('\n\n');
 
-async function open(lang = 'en', note = {}) {
+const plainText = (text) => { const box = document.createElement('div'); box.textContent = text.replace(/^#+ /gm, ''); return box; };
+
+async function open(lang = 'en', note = {}, render = plainText) {
   globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
   globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };
@@ -15,7 +17,7 @@ async function open(lang = 'en', note = {}) {
     load: async () => ({ markdown: NOTE, filename: 'note.md', ...note }),
     save: async () => ({}),
     target: async () => ({ kind: 'download' }),
-    render: (text) => { const box = document.createElement('div'); box.textContent = text.replace(/^#+ /gm, ''); return box; },
+    render,
     countWords: (text) => text.length,
   });
   const named = (name) => [...document.querySelectorAll('nav li')].findIndex((row) => row.querySelector('.go').textContent === name);
@@ -235,4 +237,24 @@ describe('something is missing', () => {
     expect(document.querySelector('#copy').textContent).not.toMatch(/PDF/);
     expect(status().querySelector('#open-files').textContent).toMatch(/^Copy and open .+ and the PDF$/);
   });
+});
+
+test('the bar shows the title as the note does, without the mark of its footnote', async () => {
+  const render = (text) => {
+    const box = document.createElement('div');
+    if (text.startsWith('# Big')) box.innerHTML = '<h1><a href="https://x.test">Big</a> <math><semantics><mi>n</mi><annotation>\\n</annotation></semantics></math><sup class="cite remark">[2]</sup></h1>';
+    else box.textContent = text;
+    return box;
+  };
+  await open('en', { markdown: NOTE.replace('# Title', '# Big $\\n$[^note-2]') }, render);
+  const heading = document.querySelector('header h1');
+  expect(heading.title).toBe('Big n');
+  expect(heading.querySelector('math')).not.toBeNull();
+  expect(heading.querySelector('sup, a')).toBeNull();
+  expect(document.title).toMatch(/^Big n · /);
+});
+
+test('without a heading the bar shows the file name as it is', async () => {
+  await open('en', { markdown: '## Methods\n\nHow it was done.', filename: 'my_first_note.md' });
+  expect(document.querySelector('header h1').textContent).toBe('my_first_note');
 });

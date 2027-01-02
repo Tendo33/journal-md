@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: the bar shows the title as the note does, with italics and formulas instead of their source.
 - Internal: the MathML converter is shared with arxiv-md now. Journal notes do not change.
 - Internal: shared preview code updated (footnotes that contain a formula). Journal notes do not change.
 - Text read from a PDF: in papers set in two columns, the last page (and the foot of the first) is read column by column even when it holds only a few lines, so references no longer mix with the publisher's note, nor the authors' addresses with the introduction. “Eÿcacy” and “diÿculty” are “Efficacy” and “difficulty” again.
