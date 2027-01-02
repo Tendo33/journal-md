@@ -36,19 +36,19 @@ describe('download adapter (Chrome SW data URL vs Firefox blob URL)', () => {
 });
 
 describe('context menu', () => {
-  test('two page items in each language, only on supported sites', () => {
+  test('the items in each language, only on supported sites; asking is for a selection', () => {
     const en = buildMenuItems('en');
-    expect(en.map((i) => i.title)).toEqual(['Export this page as Markdown', 'Copy this page as Markdown']);
-    expect(buildMenuItems('zh').map((i) => i.title)).toEqual(['导出本页为 Markdown', '复制本页为 Markdown']);
+    expect(en.map((i) => i.title)).toEqual(['Export this page as Markdown', 'Ask AI about the selection', 'Copy this page as Markdown']);
+    expect(buildMenuItems('zh').map((i) => i.title)).toEqual(['导出本页为 Markdown', '用选中的内容问 AI', '复制本页为 Markdown']);
     for (const item of en) {
-      expect(item.contexts).toEqual(['page']);
+      expect(item.contexts).toEqual([item.id === MENU.ASK ? 'selection' : 'page']);
       expect(item.documentUrlPatterns).toEqual(SUPPORTED_PAGE_PATTERNS);
       expect(item.documentUrlPatterns).toContain('https://www.nature.com/articles/*');
     }
   });
 
   test('shortcuts are shown next to the item they run; nothing when unset', async () => {
-    expect(buildMenuItems('zh', { export: 'Alt+Shift+J' }).map((i) => i.title)).toEqual(['导出本页为 Markdown（Alt+Shift+J）', '复制本页为 Markdown']);
+    expect(buildMenuItems('zh', { export: 'Alt+Shift+J' }).map((i) => i.title)).toEqual(['导出本页为 Markdown（Alt+Shift+J）', '用选中的内容问 AI', '复制本页为 Markdown']);
     expect(buildMenuItems('en', { export: 'Alt+Shift+J' })[0].title).toBe('Export this page as Markdown (Alt+Shift+J)');
   });
 
@@ -63,7 +63,7 @@ describe('context menu', () => {
     const menus = { removeAll: (cb) => { calls.push('removeAll'); cb(); }, create: (item, cb) => { calls.push(item.id); cb(); } };
     const builder = createMenuBuilder({ menus, runtime: {}, getLanguage: async () => 'zh' });
     await Promise.all([builder.refresh(), builder.refresh()]);
-    expect(calls).toEqual(['removeAll', MENU.EXPORT, MENU.COPY, 'removeAll', MENU.EXPORT, MENU.COPY]);
+    expect(calls).toEqual(['removeAll', MENU.EXPORT, MENU.ASK, MENU.COPY, 'removeAll', MENU.EXPORT, MENU.ASK, MENU.COPY]);
   });
 });
 

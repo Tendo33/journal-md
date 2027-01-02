@@ -13,7 +13,7 @@ import { createBlobDownloader, downloadFilename } from '../utils/blob-download';
 import { fetchAsset } from './fetch-asset';
 import { fetchPlosXml } from './plos-xml';
 import { paintBadge } from '../utils/toolbar';
-import { createMenuBuilder, menuAction } from './context-menu';
+import { MENU, createMenuBuilder, menuAction } from './context-menu';
 import { createActionRunner } from './run-action';
 import { isTrustedSender, isExtensionPageSender, isPageReader } from './message-guards';
 import { createPdfRunner } from './pdf-task';
@@ -223,6 +223,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === MENU.ASK) { runner.askAbout(tab, info.selectionText); return; }
   const action = menuAction(info.menuItemId);
   if (action) runner.run(tab, action);
 });

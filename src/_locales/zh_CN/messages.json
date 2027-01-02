@@ -17,6 +17,9 @@
   "menuExport": {
     "message": "导出本页为 Markdown"
   },
+  "menuAsk": {
+    "message": "用选中的内容问 AI"
+  },
   "menuCopy": {
     "message": "复制本页为 Markdown"
   },

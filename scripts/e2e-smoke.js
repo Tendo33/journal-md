@@ -407,6 +407,18 @@ async function main() {
   await page.waitForTimeout(300);
   const askedSites = await sw.evaluate(() => globalThis.opened);
   check('page button: asking on the page copies the text, says what an AI cannot read, and opens the chosen site', askedTone === 'warn' && !askedFirst.length && askedSites.at(-1) === 'https://claude.ai/new' && askedSites.slice(0, -1).every((url) => /pdf/i.test(url)), `${askedTone} ${askedSites} ${await page.locator('#journal-md-page-button .card').textContent()}`);
+
+  // 选中一段再问：只带这段和它所在的部分
+  await page.keyboard.press('Escape');
+  await page.evaluate((where) => { const p = [...document.querySelectorAll(where)].find((x) => x.textContent.trim().length > 20); const range = document.createRange(); range.selectNodeContents(p); window.getSelection().removeAllRanges(); window.getSelection().addRange(range); }, 'p');
+  await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); await chrome.tabs.sendMessage(tab.id, { type: 'JMD_ASK_SELECTION' }); });
+  await page.locator('#journal-md-page-button #ask-quote').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('page button: a selection is what gets asked about', (await page.locator('#journal-md-page-button #ask-quote').textContent()).length > 15 && await page.locator('#journal-md-page-button [data-ask="clear"]').isVisible());
+  const openedBefore = await sw.evaluate(() => globalThis.opened.length);
+  await page.locator('#journal-md-page-button [data-ask="clear"]').click();
+  await page.locator('#journal-md-page-button .card[data-tone="good"]').waitFor({ timeout: 20000 }).catch(() => {});
+  check('page button: asking about a selection opens the chosen site', (await sw.evaluate(() => globalThis.opened)).length === openedBefore + 1, await page.locator('#journal-md-page-button .card').textContent());
+  await page.evaluate(() => window.getSelection().removeAllRanges());
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
   await page.bringToFront();

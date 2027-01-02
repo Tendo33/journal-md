@@ -305,6 +305,10 @@ function onMessage(message, _sender, sendResponse) {
     sendResponse({ ok: true });
     return false;
   }
+  if (message.type === MSG.ASK_SELECTION) {
+    loadSettings().then((settings) => sendResponse({ ok: pageUi(settings).askAbout(message.text) })).catch(() => sendResponse(null));
+    return true;
+  }
   if (message.type === MSG.EXPORT_SAVING) {
     if (showSaving) showSaving();
     sendResponse({ ok: true });

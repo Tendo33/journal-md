@@ -89,5 +89,11 @@ export function createActionRunner({ tabs, scripting, action, timers = globalThi
     return result || { ok: false, error: 'unknown' };
   }
 
-  return { run, send };
+  /** 问选中的这段：问题在页面上挑，这里只把话带到 */
+  async function askAbout(tab, text) {
+    const got = await send(tab.id, { type: MSG.ASK_SELECTION, text }).catch((e) => { log(`ask failed: ${e && e.message}`); return null; });
+    if (!got) await notice(tab.id, 'content_unreachable');
+  }
+
+  return { run, send, askAbout };
 }
