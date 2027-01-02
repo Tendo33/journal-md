@@ -149,6 +149,16 @@ describe('选中一段再问', () => {
     expect(page.sent.filter((m) => m.site)).toHaveLength(1);
   });
 
+  test('弹窗来问：先说选中了什么，再给配好出处和小节的文字；没选就什么都不说', async () => {
+    const page = await selected();
+    expect(await page.hear({ type: 'selectedPassage', lang: 'zh' })).toMatchObject({ text: expect.stringContaining('treated group'), kind: 'foreign' });
+    const got = await page.hear({ type: 'selectedPassage', lang: 'zh', question: '讲清楚' });
+    expect(got.text).toMatch(/^讲清楚\n\n下面引用的是我选中的一段[\s\S]*> The treated group/);
+    expect(got.more).toBeTruthy();
+    window.getSelection().removeAllRanges();
+    expect(await page.hear({ type: 'selectedPassage', lang: 'zh' })).toBeNull();
+  });
+
   test('右键菜单：直接打开面板；按钮藏起来了也能用', async () => {
     const page = await selected();
     expect(await page.hear({ type: MSG.ASK_SELECTION, text: 'x' })).toMatchObject({ ok: true });

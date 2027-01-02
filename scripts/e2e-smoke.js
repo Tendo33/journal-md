@@ -542,6 +542,19 @@ async function main() {
   await pubFull.close();
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
 
+  // 文章里选中一段再打开弹窗：只问这段，只复制时说在被点的问题上
+  const select = (on) => sw.evaluate(([id, wanted]) => chrome.scripting.executeScript({ target: { tabId: id }, args: [wanted], func: (yes) => { const selection = window.getSelection(); selection.removeAllRanges(); if (!yes) return; const p = [...document.querySelectorAll('p')].find((x) => x.textContent.trim().length > 20); const range = document.createRange(); range.selectNodeContents(p); selection.addRange(range); } }), [eliTab, on]);
+  await select(true);
+  const sp = await openPopup(eliTab, ELIFE_URL);
+  await sp.locator('#ask-quote').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await sp.click('#ask-site');
+  await sp.click('[data-site="none"]');
+  await sp.click('[data-ask="clear"]');
+  await sp.waitForFunction(() => /选中的这段已复制|selection copied/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
+  check('popup: a selection on the page is what gets asked about', /选中的这段已复制|selection copied/.test(await sp.textContent('.ask-hint')) && (await sp.textContent('#ask-quote')).length > 15, await sp.textContent('.ask-hint'));
+  await sp.close();
+  await select(false);
+
   // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
   await ep.click('#ask-site');
   await ep.click('[data-site="none"]');

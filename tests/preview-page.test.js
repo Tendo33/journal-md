@@ -267,3 +267,62 @@ test('without a heading the bar shows the file name as it is', async () => {
   await open('en', { markdown: '## Methods\n\nHow it was done.', filename: 'my_first_note.md' });
   expect(document.querySelector('header h1').textContent).toBe('my_first_note');
 });
+
+describe('asking about what is selected in the text', () => {
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 160); });
+  let copied;
+  async function select(words) {
+    Range.prototype.getClientRects = () => [{ left: 10, right: 90, top: 200, bottom: 220, width: 80, height: 20 }];
+    await open('en');
+    copied = '';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied = text; } } });
+    chrome.tabs = { getCurrent: async () => null, create: jest.fn(async () => ({})) };
+    await settle(); // the sections are drawn one after the other
+    const walk = document.createTreeWalker(document.querySelector('article'), 4);
+    let node = walk.nextNode();
+    while (!node.data.includes(words)) node = walk.nextNode();
+    const range = document.createRange();
+    range.setStart(node, node.data.indexOf(words));
+    range.setEnd(node, node.data.indexOf(words) + words.length);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    await settle();
+  }
+  const button = () => document.querySelector('#about-this');
+  const box = () => document.querySelector('.ask-passage');
+
+  test('a button next to it turns the box to the passage; a question takes it along with its section', async () => {
+    await select('Forty mice.');
+    expect(button().hidden).toBe(false);
+    button().click();
+    expect(button().hidden).toBe(true);
+    expect(box().hidden).toBe(false);
+    expect(document.activeElement.dataset.ask).toBe('clear');
+    expect(document.querySelector('.ask-hint').textContent).toBe('Sends this and its section, “Samples”, not the whole text.');
+    document.activeElement.click();
+    await settle();
+    expect(copied).toMatch(/> Forty mice\.[\s\S]*Methods › Samples/);
+    expect(copied).not.toContain('What came out.');
+    expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('#status').textContent).toContain('Question and selection copied');
+  });
+
+  test('the question about the note is still there afterwards, and the big button is about the note meanwhile', async () => {
+    await select('Forty mice.');
+    document.querySelector('[data-ask="method"]').click();
+    const asking = document.querySelector('#copy').textContent;
+    button().click();
+    expect(document.querySelector('#copy').textContent).toBe('Copy');
+    document.querySelector('#ask-whole').click();
+    expect(box().hidden).toBe(true);
+    expect(document.querySelector('#copy').textContent).toBe(asking);
+    expect(document.querySelector('[data-ask="method"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('Esc puts the button away', async () => {
+    await select('Forty mice.');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(button().hidden).toBe(true);
+  });
+});

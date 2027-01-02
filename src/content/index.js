@@ -11,6 +11,7 @@ import { isSavePending, saveText } from '../utils/save-panel';
 import { collectArticleImages } from './article-images';
 import { base64FromBytes } from '../utils/base64';
 import { createPageAsk } from '../utils/page-ask';
+import { SELECTED } from '../utils/passage';
 import { mountPageButton, pageText } from '../utils/page-ui';
 import { remedies } from '../utils/remedy';
 import { sentence } from '../utils/ui-dom';
@@ -307,6 +308,10 @@ function onMessage(message, _sender, sendResponse) {
   }
   if (message.type === MSG.ASK_SELECTION) {
     loadSettings().then((settings) => sendResponse({ ok: pageUi(settings).askAbout(message.text) })).catch(() => sendResponse(null));
+    return true;
+  }
+  if (message.type === SELECTED) { // 弹窗问：页面上选中了什么
+    loadSettings().then((settings) => pageUi(settings).hear(message, sendResponse)).catch(() => sendResponse(null));
     return true;
   }
   if (message.type === MSG.EXPORT_SAVING) {
