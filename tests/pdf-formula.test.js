@@ -12,7 +12,7 @@ test('fractions, roots, limits and scripts are drawn; the page stays named', () 
   const box = render('Given by\n\n[Formula, PDF p. 7] Q = (a + b)/c_1 + √(y) (3)\nS = ∑_{i=1}^{n} x_i^2\n\nwhere a < b.');
   const formula = box.querySelector('.pdf-formula');
   expect(formula.querySelector('span').textContent).toBe('[Formula, PDF p. 7]');
-  const [one, two] = formula.querySelectorAll('math');
+  const [one, two] = formula.querySelectorAll('.formula');
   expect([...one.querySelector('mfrac').children].map(words)).toEqual(['a+b', 'c1']);
   expect(words(one.querySelector('msqrt'))).toBe('y');
   expect([...two.querySelector('munderover').children].map(words)).toEqual(['∑', 'i=1', 'n']);

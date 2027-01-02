@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: a formula longer than its line goes on below instead of being cut off at the right edge, both on a line of its own and inside a sentence; its number stays at the right. What still does not fit slides, and shows that it does.
 - PDFs: accents stored apart from their letter are put back on it: “Sch¨olkopf” is “Schölkopf”, “Kami ´nski” is “Kamiński”, “w˜” is “w̃”. Author names can be searched and cited again, and formulas no longer have stray “˜” and “¯” in them.
 - PDFs: fractions inside a sentence are read as fractions: “ω = <sup>ckM</sup><sub>H</sub>” is now “ω = ckM/H”, with brackets where they are needed. Bars only one letter wide, as in “1/2”, are read too, which also completes formulas on a line of their own (“η = η_{min} + 1/2 (…)”). A fraction with a part that cannot be placed is left as it was.
 - PDFs: formulas are put together from where their symbols stand. Fraction bars, roots and the limits of sums are read from the page, so “Vi Qi = × 100 Si” is now “Qi = Vi/Si × 100”, and each equation has its own line. The preview page draws them as formulas. What cannot be placed is still written out as it is.
