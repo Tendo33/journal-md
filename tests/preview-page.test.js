@@ -295,7 +295,9 @@ describe('asking about what is selected in the text', () => {
   test('a button next to it turns the box to the passage; a question takes it along with its section', async () => {
     await select('Forty mice.');
     expect(button().hidden).toBe(false);
+    expect(document.querySelector('.ask-tip').textContent).toContain('Select it in the text');
     button().click();
+    expect(document.querySelector('.ask-tip').hidden).toBe(true);
     expect(button().hidden).toBe(true);
     expect(box().hidden).toBe(false);
     expect(document.activeElement.dataset.ask).toBe('clear');

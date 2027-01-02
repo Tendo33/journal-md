@@ -200,7 +200,8 @@ async function main() {
 
   // 安装后打开引导页
   await new Promise((r) => setTimeout(r, 1000));
-  check('welcome page opened on install', ctx.pages().some((p) => p.url().includes('welcome.html')));
+  const welcome = ctx.pages().find((p) => p.url().includes('welcome.html'));
+  check('welcome page opened on install', welcome);
 
   const page = await ctx.newPage();
   // fixture 页里的图片被故意中止，忽略「Failed to load resource」
@@ -303,6 +304,8 @@ async function main() {
   await lack.click('#save');
   await lack.waitForFunction(() => window.__opened.length, null, { timeout: 20000 }).catch(() => {});
   const abstractAsk = await lack.evaluate(() => window.__opened.join());
+  const guide = welcome && { step: await welcome.evaluate(() => document.querySelector('#step-2').classList.contains('is-done')), said: await welcome.textContent('#asked') };
+  check('the welcome page ticks off asking an AI once it was done in the popup', guide && guide.step && /已复制|are copied/.test(guide.said), JSON.stringify(guide));
   check('asking with the abstract opens the AI site, and only that', /^https:\/\/[^,]+$/.test(abstractAsk) && !/pubmed|doi\.org/.test(abstractAsk), abstractAsk);
   // 没取到全文就关了弹窗：回来时问题还在，点一下接着问；问出去以后不再提
   await lack.reload();

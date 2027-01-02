@@ -128,13 +128,16 @@ describe('选中一段再问', () => {
     expect(page.sent.filter((m) => m.site)).toHaveLength(1);
   });
 
-  test('改问全文：换回平时的问题', async () => {
+  test('改问全文：换回平时的问题；这时才提可以只问一段', async () => {
     const page = await selected();
     await page.press(page.q('[data-act="ask"]'));
+    expect(page.q('.ask-tip').hidden).toBe(true);
     await page.press(page.q('#ask-whole'));
     expect(page.q('.ask-passage').hidden).toBe(true);
+    expect(page.q('.ask-tip').hidden).toBe(false);
     await page.press(page.q('[data-ask="method"]'));
     await wait(100);
+    expect(page.local.askedAbout).toMatchObject({ tips: 1, note: expect.any(Number) });
     expect(copied()).toMatch(/按步骤讲清楚[\s\S]*# A paper/);
     expect(copied()).not.toContain('> The treated');
   });

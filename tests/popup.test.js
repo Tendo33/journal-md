@@ -100,6 +100,23 @@ describe('问 AI', () => {
       expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
     });
 
+    test('没选中：提一句可以只问一段；这一页答不上来就不提；问过一段以后不再提', async () => {
+      const tip = () => { const p = document.querySelector('.ask-tip'); return p.hidden ? '' : p.textContent; };
+      let ui = await open({ read });
+      expect(tip()).toContain('只想问一段');
+      expect(ui.local.askedAbout).toEqual({ tips: 1 });
+      await ask(ui, 'method');
+      expect(ui.local.askedAbout.note).toBeGreaterThan(0);
+      await open({ picked: () => Promise.reject(new Error('no page script')) });
+      expect(tip()).toBe('');
+      ui = await open({ picked });
+      expect(tip()).toBe('');
+      await ask(ui, 'translate');
+      expect(ui.local.askedAbout.passage).toBeGreaterThan(0);
+      await open({ local: { askedAbout: ui.local.askedAbout } });
+      expect(tip()).toBe('');
+    });
+
     test('改问全文：换回平时的问题，带上正文', async () => {
       const ui = await open({ picked, read });
       await ui.click('ask-whole');
