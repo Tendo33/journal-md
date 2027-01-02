@@ -116,6 +116,15 @@ describe('the statements at the end of a paper', () => {
     expect(page.summary()).toBe(whole);
   });
 
+  test('two such rows are told apart by what each begins with', async () => {
+    const markdown = PAPER.replace('## Funding', '## Competing interests\n\nNone.\n\n## Ethics approval\n\nYes.\n\n## Author contributions\n\nAll.\n\n## Abbreviations\n\nRCT: trial.\n\n## Funding');
+    const names = () => [...document.querySelectorAll('nav li.group .go')].map((go) => go.textContent);
+    await open('en', { markdown });
+    expect(names()).toEqual(['Competing interests + 2 more', 'Funding + 2 more']);
+    await open('zh', { markdown });
+    expect(names()).toEqual(['Competing interests 等 3 项', 'Funding 等 3 项']);
+  });
+
   test('open to pick from, and the row says when only some are in', async () => {
     const page = await open('zh', { markdown: PAPER });
     const all = group().querySelector('input');

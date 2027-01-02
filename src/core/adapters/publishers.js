@@ -210,7 +210,8 @@ export const ELIFE_CONFIG = {
   suppCaption: 'p.caption-text__heading',
   // 折叠起来的章节（窄窗口会自动折叠）正文、收在主图后面的附图也带 visuallyhidden，不能当成隐藏文字删掉
   remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body):not(.asset-viewer-inline--supplement)', '.authors-details__heading',
-    '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
+    '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]',
+    'a[href*="bio-protocol.org/eLIFErap"]'], // 方法每一小节下面的「Request a detailed protocol」按钮
   // 长图注被页面截短成「… see more」：点开就有全文；点不开时，全文在服务器给的 HTML 里
   cut: '.caption-text__toggle--see-more',
   cutOpen: '.caption-text__toggle--see-less',

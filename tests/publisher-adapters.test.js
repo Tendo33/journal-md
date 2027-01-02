@@ -210,6 +210,13 @@ describe('eLife (Homo naledi)', () => {
     expect(r.markdown).not.toContain('Author details');
   });
 
+  test('the button for a detailed protocol under each method is not text', async () => {
+    const doc = html('elife-09560.html');
+    const text = doc.querySelector('#s4 .article-section__body, .article-section--js .article-section__body');
+    text.insertAdjacentHTML('afterbegin', '<p><a href="https://bio-protocol.org/eLIFErap09560?item=s4-1" class="request-protocol">Request a detailed protocol</a></p>');
+    expect((await dom('', 'https://elifesciences.org/articles/09560', { doc })).markdown).toBe(r.markdown);
+  });
+
   test('collapsed sections (narrow windows, or closed by the reader) export the same Markdown', async () => {
     const doc = html('elife-09560.html');
     // eLife 折叠一节时：外层加 --collapsed，正文加 visuallyhidden
