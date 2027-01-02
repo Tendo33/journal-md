@@ -138,3 +138,7 @@ test('没有编号的文献里，网址能点；普通的列表不当成文献',
   expect(article.querySelectorAll('.ref')).toHaveLength(9);
   expect(article.querySelector('.ref a').getAttribute('href')).toBe('https://doi.org/10.1/a');
 });
+
+test('图里的字不是引用：「KAN [2,10,1]」是层数', () => {
+  expect(marked('Shown [3].\n\n> **Figure 1** A plot [4].\n\n(In the figure: KAN [2,10,1] · MLP [2])')).toEqual(['[3]', '[4]']);
+});

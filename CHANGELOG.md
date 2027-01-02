@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- PDFs: every figure says where it stands, “**Figure 2** (PDF p. 7)”, as tables and formulas already did, so you and the AI know where to look. In the preview these pages are links that open the PDF right there. The note now also holds the address of the PDF it was read from.
 - Preview page: “Smith et al., 2020” can be clicked too. In papers whose references have no numbers, the reference is found by its first author and year and opens right there. Exported notes do not change.
 - PDFs: links laid over words keep working. Appendix downloads, model and code repositories, “online supplemental file” open from the note instead of being plain words.
 - PDFs: references get the links the PDF carries. “[CrossRef]” and “[PubMed]” open the article, and a reference with no address printed ends with its DOI. Addresses that were set with gaps (“h t t ps : // d o i. org/…”) are whole again.
@@ -89,6 +90,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- PDFs, preview: numbers in square brackets that are printed inside a figure (“KAN [2,10,1]”) are no longer taken for references.
 - Preview page: formulas are set the way the paper sets them. The lines of a derivation stand under each other at their “=”; an arrow is as long as what is written on it, and the writing no longer runs into the next one; “−x” is no longer spaced like a subtraction; “log N” is not “logN”; two fractions side by side have two lines; frames, struck-out terms and the lines of an array are drawn. Exported notes do not change.
 - Preview page: a table that holds only pictures is shown as a grid without lines; a click opens a picture in full size. Exported notes do not change.
 - Preview page: formulas look as they do in the paper. Script, bold and blackboard letters (𝒞, 𝐏, ℝ) used to come out as plain italics, an arrow or equals sign with a label was missing, and the arrow of a vector stood left of its letter. Hats and bars no longer touch what they stand on. Exported notes do not change.

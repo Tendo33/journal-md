@@ -93,7 +93,7 @@ describe('layoutPdfText', () => {
   });
 
   test('figure captions get a bold label; references keep their numbers, hanging lines joined', () => {
-    expect(md).toContain('> **Figure 1** Two folding modes.');
+    expect(md).toContain('> **Figure 1** (PDF p. 2) Two folding modes.');
     expect(md).toContain('## References\n\n[1] A. Example. Widgets in the wild. Widget J, 3:12-20, 2019.\n\n[2] B. Sample. Creases. Crease Lett, 2020.');
     expect(r.refs).toBe(2);
   });
