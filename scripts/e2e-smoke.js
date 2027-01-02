@@ -594,6 +594,9 @@ async function main() {
   await pv.waitForTimeout(500);
   const pvWidth = await pv.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   check('preview: no horizontal scroll at 390px', pvWidth[0] <= pvWidth[1], pvWidth.join(' > '));
+  await pv.waitForSelector('article a.cite', { state: 'attached' }); // drawn last, together with the links below
+  const pvRefs = await pv.evaluate(() => Array.from(document.querySelectorAll('article section .entry'), (entry) => ({ found: Boolean(entry.querySelector('a[href]')), dated: /(?:19|20)\d\d/.test(entry.textContent) })));
+  check('preview: every dated reference can be opened or looked up', pvRefs.length > 0 && pvRefs.every((ref) => ref.found || !ref.dated), JSON.stringify(pvRefs.filter((ref) => !ref.found).length));
   await pv.setViewportSize({ width: 1280, height: 860 });
   await pv.waitForTimeout(300);
   // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选

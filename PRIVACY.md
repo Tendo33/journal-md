@@ -57,6 +57,8 @@ If the article's page has no full text but the same article is open in another o
 
 Requests to Europe PMC carry no cookies and no page address. When Europe PMC cannot be reached, is slow, or has no open-access copy, the extension uses the page you are viewing instead. Turning off "Prefer structured full text" stops all Europe PMC requests except the PubMed full-text lookup for articles that show a PMCID. Requests to Unpaywall and bioRxiv / medRxiv carry no cookies and no page address; turn off "Look for a free version" to stop them. Links to free versions found this way are shown in the popup; the extension opens or parses them only when you click.
 
+On the preview page, a reference that has no link of its own has one to Google Scholar. Nothing is sent until you click it; then your browser opens Google Scholar with the text of that reference as the search.
+
 ### Quick PDF parse (on this page, no service)
 
 "Quick PDF parse" downloads the article's PDF from the page you are on, like opening the PDF yourself (same site, with your sign-in), and reads its text layer with pdf.js inside that page. Nothing is sent to any other service and no key is needed. The extension injects its PDF reader (`pdf-fast.js`, part of the extension package) into the article tab only when you click the button.
