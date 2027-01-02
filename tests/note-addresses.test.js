@@ -42,3 +42,13 @@ test('numbers, code and existing links are left alone', () => {
   expect(hrefs('Section 10.1/2, 10.5 mg/day, arXiv 2024, PMID, a@www.x.test and `10.1000/182`')).toEqual([]);
   expect(show('[10.1000/182](https://x.test/a)').links).toEqual([['10.1000/182', 'https://x.test/a']]);
 });
+
+test('in a list of references an address is one quiet line; what is read and copied stays the same', () => {
+  const el = window.document.createElement('div');
+  el.append(render('See https://x.test/a.\n\n[^1]: Li E. Nature. <https://www.x.test/a/very/long/path>\n\n[^2]: Bo W. doi:10.1016/x.1 and [A title](https://x.test/b)'));
+  expect(Array.from(el.querySelectorAll('.address'), (a) => [a.textContent, a.title])).toEqual([
+    ['https://www.x.test/a/very/long/path', 'https://www.x.test/a/very/long/path'], ['10.1016/x.1', 'https://doi.org/10.1016/x.1'],
+  ]);
+  expect(el.querySelector('.scheme').textContent).toBe('https://www.');
+  expect(el.querySelectorAll('a[href]')).toHaveLength(4);
+});

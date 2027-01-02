@@ -95,3 +95,34 @@ describe('a single post', () => {
     expect(shown('---\ntitle: T\nurl: "javascript:alert(1)"\n---\n').querySelector('a')).toBeNull();
   });
 });
+
+describe('long front matter is folded', () => {
+  const t = (key, vars) => `${key}${vars ? vars.n : ''}`;
+  const open = (html, authors) => { const box = document.createElement('section'); box.innerHTML = html; setFrontLines(box, authors, t); return { box, button: box.querySelector('button'), folded: () => box.querySelectorAll('[hidden="until-found"]').length }; };
+
+  test('a list of affiliations shows two; the button opens and closes the rest', () => {
+    const { box, button, folded } = open('<p>Affiliations: 1 A University; 2 B University; 3 C University; 4 D University</p>');
+    expect([button.textContent, button.getAttribute('aria-expanded'), folded()]).toEqual(['moreOf4', 'false', 2]);
+    button.click();
+    expect([button.textContent, button.getAttribute('aria-expanded'), folded()]).toEqual(['less', 'true', 0]);
+    button.click();
+    expect(folded()).toBe(2);
+    box.querySelector('[hidden]').dispatchEvent(new Event('beforematch', { bubbles: true })); // found by Ctrl+F
+    expect([button.textContent, folded()]).toEqual(['less', 0]);
+  });
+
+  test('a paragraph each: the first stays, where the paper appeared is never folded', () => {
+    const { box, button, folded } = open('<p>1 University of A</p><p>2 University of B</p><p>3 University of C</p><p>Received 3 February 2025 · Accepted 2 June 2025</p><h2>Abstract</h2><p>Text</p>');
+    expect([button.textContent, folded()]).toEqual(['moreOf3', 2]);
+    expect(button.previousElementSibling.textContent).toBe('3 University of C');
+    expect(Array.from(box.children).at(-3).hasAttribute('hidden')).toBe(false);
+  });
+
+  test('many authors in one paragraph are cut after a few lines; a short front stays as it is', () => {
+    const { box, button } = open(`<p>${Array.from({ length: 40 }, (_, i) => `Ann Li ${i}`).join(', ')}</p>`, ['Ann Li']);
+    expect(box.querySelector('p').className).toBe('by clamped');
+    button.click();
+    expect(box.querySelector('p').className).toBe('by');
+    expect(open('<p>Ann Li, Bo Wu</p><p>1 University of A</p><p>2 University of B</p><p>Affiliations: a; b; c</p>', ['Ann Li']).button).toBeNull();
+  });
+});
