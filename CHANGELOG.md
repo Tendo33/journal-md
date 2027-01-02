@@ -90,6 +90,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: what stands between the title and the abstract is set to be looked up. Authors, affiliations, dates and remarks are smaller than the text, and conference, DOI and subject classes have a line each. Exported notes do not change.
 - PDFs: the line with the words of a figure is short enough to read. The numbers along the axes, stray marks and words printed in every panel are left out; values on bars, counts in flow charts and years stay. Two thirds of its former length, and no word is lost.
 - PDFs, preview: numbers in square brackets that are printed inside a figure (“KAN [2,10,1]”) are no longer taken for references.
 - Preview page: formulas are set the way the paper sets them. The lines of a derivation stand under each other at their “=”; an arrow is as long as what is written on it, and the writing no longer runs into the next one; “−x” is no longer spaced like a subtraction; “log N” is not “logN”; two fractions side by side have two lines; frames, struck-out terms and the lines of an array are drawn. Exported notes do not change.
