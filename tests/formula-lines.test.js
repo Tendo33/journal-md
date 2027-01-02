@@ -1,5 +1,6 @@
 // 比一行长的公式：在「=」「+」前面切成几段，页面放不下时才换行；短括号、负号不切，一个字都不少
 import { createNoteRenderer } from '../src/utils/note-render.js';
+import { stackRows } from '../src/utils/formula-lines.js';
 
 const render = (markdown) => {
   const box = document.createElement('div');
@@ -32,4 +33,26 @@ test('in a sentence only a long one is cut, and the full stop stays with it', ()
   const long = render('Here $aaaaaaaaaa = bbbbbbbbbb + cccccccccc + dddddddddd$.');
   expect([...long.querySelectorAll('math')].map(words)).toEqual(['aaaaaaaaaa', '=bbbbbbbbbb', '+cccccccccc', '+dddddddddd']);
   expect(words(long)).toBe('Hereaaaaaaaaaa=bbbbbbbbbb+cccccccccc+dddddddddd.');
+});
+
+test('a piece longer than the line breaks between factors and words, never after “log”, in f(x) or before a full stop', () => {
+  const parts = (tex) => [...render(`$$\n${tex}\n$$`).querySelectorAll('.piece')].map((piece) => [...piece.children].map(words));
+  expect(parts('x = \\frac{aaaa}{bbbb} \\sum_{i} f(y) \\sqrt{cccc}.')).toEqual([['=aaaabbbb', '∑if(y)', 'cccc.']]);
+  expect(parts('x = (a + b)(c + d) \\log \\frac{aaaa}{bbbb}')).toEqual([['=(a+b)', '(c+d)', 'logaaaabbbb']]);
+  expect(parts('x \\le h \\text{ for every long name} \\text{-space}')).toEqual([['≤h', 'for', 'every', 'long', 'name-space']]);
+  expect(parts('x = ab')).toEqual([]);
+});
+
+test('“⩽” and an arrow with a name above it are signs to break at', () => {
+  expect(pieces(render('$$\na \\leqslant b \\xrightarrow{f} c \\overset{(i)}{=} d\n$$'))).toEqual(['a', '⩽b', expect.stringContaining('c'), expect.stringMatching(/=.*d$/)]);
+});
+
+test('rows under each other can be taken apart into lines; a matrix cannot', () => {
+  const box = render('$$\n\\begin{aligned} a &= b + c \\\\ &\\le d \\end{aligned}\\tag{7}\n$$');
+  const math = box.querySelector('.formula.rows > span > math');
+  const rows = stackRows(math);
+  expect(rows.map((row) => [row.className, [...row.children].map(words)])).toEqual([['', ['a', '=b', '+c']], ['goes-on', ['≤d']]]);
+  expect(words(math)).toBe('a=b+c≤d'); // still whole
+  expect(words(box.querySelector('.tag'))).toBe('(7)');
+  expect(render('$$\n\\begin{matrix} a & b \\\\ c & d \\end{matrix}\n$$').querySelector('.rows')).toBeNull();
 });
