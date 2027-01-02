@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Text read from a PDF: in many MDPI papers every sentence around a figure came out twice, mixed together, because the figure carries hidden text of the draft. The hidden copy is left out now. Captions are whole: “FIGURE 1” stands with its caption (Frontiers), and a caption at the foot of a column no longer swallows the text of the next one.
 - Text read from a PDF: words keep their own hyphen when the line breaks there (“expert-moderated”, “semi-urban”, “anti-inflammatory”). Papers that never cut words at the end of a line are recognised, and every hyphen there is kept.
 - Formulas read from a PDF: the number of an equation, “(17)”, stands at its end, no longer between its lines where it read like a factor. On the preview page it stands at the right edge.
 - Preview page: a formula longer than its line goes on below instead of being cut off at the right edge, both on a line of its own and inside a sentence; its number stays at the right. What still does not fit slides, and shows that it does.
