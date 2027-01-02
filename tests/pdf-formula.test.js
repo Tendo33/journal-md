@@ -20,6 +20,13 @@ test('fractions, roots, limits and scripts are drawn; the page stays named', () 
   expect(box.querySelectorAll('p')).toHaveLength(2);
 });
 
+test('the number of an equation stands apart from it; a bracket that belongs to it does not', () => {
+  const box = render('[Formula, PDF p. 7] u = a + b,\nv = c (17)\n\n[Formula, PDF p. 8] y = f(2)\n\n[Formula, PDF p. 9] x = d (A.3b)');
+  expect([...box.querySelectorAll('.tag')].map(words)).toEqual(['(17)', '(A.3b)']);
+  expect(words(box.querySelectorAll('.formula')[1].firstElementChild)).toBe('v=c');
+  expect(words(box.querySelectorAll('.pdf-formula')[1])).toContain('y=f(2)');
+});
+
 test.each([
   'a_ = (b', '(x_{(i,j} + 1)/2', '{k < 1, <b>x</b> & y', '^2 _ )/( } √', 'f(x) = `a` * b * c_', '𝜃_𝑖 = 𝑟/(1 − p)', 'pg/mg = 10 %', '√(', 'a_{', 'x^{',
 ])('nothing is left out of %s', (line) => {
