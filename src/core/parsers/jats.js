@@ -26,7 +26,8 @@ export function floatGraphic(node) {
   }) || null;
 }
 
-const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material', 'statement']);
+const isOrdered = (list) => /order|alpha|roman|arabic/.test(attr(list, 'list-type'));
+const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material', 'statement', 'array']);
 const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table', 'fig']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
@@ -113,6 +114,8 @@ class JatsParser {
       return [{ t: 'mathImage', src: this.asset(attr(node, 'href'), 'image') }];
     case 'name': case 'string-name':
       return this.nameInlines(node);
+    case 'institution-wrap': case 'funding-source':
+      return this.institution(node);
     case 'person-group':
       return this.personGroupInlines(node);
     case 'label':
@@ -124,6 +127,18 @@ class JatsParser {
     default:
       return this.inlines(node);
     }
+  }
+
+  /** 机构名和它的编号（ROR、资助方 DOI）之间没有空白：编号做成名字上的链接，「https://ror.org/021nxhr62National …」没法读 */
+  institution(node) {
+    const isId = (n) => ln(n) === 'institution-id' || (ln(n) === 'named-content' && attr(n, 'content-type') === 'funder-id');
+    const ids = kids(node).filter(isId).map(textOf).filter(Boolean);
+    const name = normalizeInlines(Array.from(node.childNodes).filter((n) => !isId(n)).flatMap((n) => this.inlineNode(n)));
+    if (!ids.length) return name;
+    const urls = ids.map((id) => (normalizeDoi(id) ? `https://doi.org/${normalizeDoi(id)}` : id)).filter((id) => /^https?:/i.test(id));
+    if (!inlinesToPlain(name).trim()) return [{ t: 'text', v: urls[0] || ids[0] }];
+    const plain = name.every((n) => n.t === 'text');
+    return urls.length && plain ? [{ t: 'link', href: urls[0], c: trimInlines(name) }] : [...name, { t: 'text', v: ` ${ids.join(' ')}` }];
   }
 
   /** <surname>Roche</surname><given-names>D. G.</given-names> 之间常常没有空白（QA JM-05） */
@@ -263,6 +278,8 @@ class JatsParser {
           return [{ type: 'paragraph', inlines: trimInlines([{ t: 'strong', c: term ? this.inlines(term) : [] }, { t: 'text', v: ': ' }, ...(def ? this.inlines(def) : [])]) }];
         }),
       }];
+    case 'array':
+      return this.array(node);
     case 'disp-formula':
       return [this.formula(node, true)].filter(Boolean);
     case 'disp-formula-group':
@@ -316,13 +333,26 @@ class JatsParser {
     }
     case 'title': case 'label': case 'sec-meta': case 'object-id': case 'alt-text':
       return [];
-    case 'sec':
+    case 'sec': case 'notes':
       return this.flattenSection(node);
     default: {
       const inl = trimInlines(this.inlines(node));
       return inl.length ? [{ type: 'paragraph', inlines: inl }] : [];
     }
     }
+  }
+
+  /** 段落里没有标题的小表格，多半是缩写表（MDPI）：一行一条，第一格加粗 */
+  array(node) {
+    const items = findAll(node, 'tr').map((tr) => {
+      const [term, ...rest] = kids(tr, 'th', 'td').map((c) => trimInlines(this.cellInlines(c))).filter((c) => c.length);
+      if (!term) return null;
+      const tail = rest.flatMap((c, i) => [{ t: 'text', v: i ? ' · ' : ': ' }, ...c]);
+      return [{ type: 'paragraph', inlines: tail.length ? [{ t: 'strong', c: term }, ...tail] : term }];
+    }).filter(Boolean);
+    if (items.length) return [{ type: 'list', ordered: false, items }];
+    const inl = trimInlines(this.inlines(node));
+    return inl.length ? [{ type: 'paragraph', inlines: inl }] : [];
   }
 
   /** 定理、引理、证明：「Theorem 1 (名字).」加粗，接在第一段前面 */
@@ -347,8 +377,7 @@ class JatsParser {
   }
 
   list(node) {
-    const type = attr(node, 'list-type');
-    const ordered = /order|alpha|roman|arabic/.test(type);
+    const ordered = isOrdered(node);
     const items = kids(node, 'list-item').map((li) => {
       const blocks = this.blocks(kids(li).filter((k) => ln(k) !== 'label'));
       return blocks.length ? blocks : [{ type: 'paragraph', inlines: [] }];
@@ -371,7 +400,8 @@ class JatsParser {
     const children = [];
     for (const k of kids(sec)) {
       const tag = ln(k);
-      if (tag === 'sec') children.push(this.section(k));
+      // Springer 的「Declarations」里每条声明是一个 <notes>，不是 <sec>
+      if (tag === 'sec' || tag === 'notes') children.push(this.section(k));
       else blocks.push(...this.blockNode(k));
     }
     const title = this.sectionTitle(sec);
@@ -467,9 +497,25 @@ class JatsParser {
       else if (n.nodeType === 1 && ln(n) === 'p') {
         if (out.length) out.push({ t: 'br' });
         out.push(...this.inlines(n));
+      } else if (n.nodeType === 1 && ln(n) === 'list') {
+        out.push(...this.cellList(n, out.some((o) => o && (o.t !== 'text' || o.v.trim()))));
       } else out.push(...this.inlineNode(n));
     }
     return out.filter(Boolean);
+  }
+
+  /** 单元格里放不下真正的列表：一条一行，前面带「•」或序号，不然几条会连成一句 */
+  cellList(list, after) {
+    const ordered = isOrdered(list);
+    const items = kids(list, 'list-item').map((li) => {
+      const own = textOf(child(li, 'label'));
+      return { own, body: trimInlines(this.cellInlines({ childNodes: kids(li).filter((k) => ln(k) !== 'label') })) };
+    }).filter((it) => it.body.length);
+    const plain = items.length === 1 || attr(list, 'list-type') === 'simple';
+    return items.flatMap(({ own, body }, i) => {
+      const mark = own || (plain ? '' : ordered ? `${i + 1}.` : '•');
+      return [...(i || after ? [{ t: 'br' }] : []), ...(mark ? [{ t: 'text', v: `${mark} ` }] : []), ...body];
+    });
   }
 
   footBlocks(foot) {

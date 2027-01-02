@@ -68,6 +68,21 @@ function extractAbstract(parser, am) {
   }
 }
 
+const personName = (name) => [child(name, 'given-names'), child(name, 'surname')].map((n) => (n ? textOf(n) : '')).filter(Boolean).join(' ') || textOf(name);
+
+/** 一笔资助：「资助方: 编号, 编号 (获得者)」。原文里这几样紧挨着，同一个编号还会按获得者人数重复 */
+function award(parser, group) {
+  const unique = (list) => [...new Set(list.filter(Boolean))].join(', ');
+  const parts = kids(group);
+  const of = (...tags) => parts.filter((p) => tags.includes(ln(p)));
+  const people = unique(of('principal-award-recipient', 'principal-investigator').flatMap((p) => { const names = findAll(p, 'name'); return names.length ? names.map(personName) : [textOf(p)]; }));
+  const known = ['funding-source', 'principal-award-recipient', 'principal-investigator'];
+  const numbers = unique(parts.filter((p) => !known.includes(ln(p))).map(textOf));
+  const from = of('funding-source').map((p) => trimInlines(parser.inlineNode(p))).filter((c) => inlinesToPlain(c));
+  const after = [numbers && `${from.length ? ': ' : ''}${numbers}`, people && ` (${people})`].filter(Boolean).join('');
+  return normalizeInlines([...from.flatMap((c, i) => (i ? [{ t: 'text', v: ', ' }, ...c] : c)), { t: 'text', v: after }]);
+}
+
 /** article-meta 里的基金、利益冲突、数据可用性 */
 function extractFrontBack(parser, am) {
   const back = parser.ir.back;
@@ -75,8 +90,10 @@ function extractFrontBack(parser, am) {
     const stmt = findAll(fg, 'funding-statement');
     if (stmt.length) stmt.forEach((s) => back.funding.push(...parser.paragraphBlocks(s)));
     else {
-      const awards = kids(fg, 'award-group').map((a) => textOf(a)).filter(Boolean);
-      if (awards.length) back.funding.push({ type: 'list', ordered: false, items: awards.map((a) => [{ type: 'paragraph', inlines: [{ t: 'text', v: a }] }]) });
+      const items = kids(fg, 'award-group').map((a) => award(parser, a)).filter((a) => inlinesToPlain(a).trim()).map((inlines) => [{ type: 'paragraph', inlines }]);
+      const last = back.funding.at(-1);
+      if (items.length && last?.type === 'list') last.items.push(...items); // 一笔一个 funding-group：接成一个列表
+      else if (items.length) back.funding.push({ type: 'list', ordered: false, items });
     }
   }
   const notes = child(am, 'author-notes');
