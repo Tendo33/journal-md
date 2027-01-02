@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: notes below a table are set smaller, one lettered note to a line; so is the line with the words of a figure. The exported note is not changed.
 - Preview page: a table gives long sentences more room and short words less, so rows are lower; tall rows start at the top, and a table with very long cells may use the empty margin or slide. The exported note is not changed.
 - PDFs: words printed inside a figure (axis numbers, legends, boxes of a flow chart) are gathered in one line under its caption, “(In the figure: …)”, instead of standing in the text as paragraphs, headings or formulas.
 - PDFs: notes under a table are whole and stand below it. The letter of a note no longer becomes a paragraph of its own, and notes are no longer the last row of the table. Table headers with raised letters are read in one row, and author lists in BMJ papers no longer run into the text.
