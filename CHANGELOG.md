@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Preview page: a table that holds only pictures is shown as a grid without lines; a click opens a picture in full size. Exported notes do not change.
 - Preview page: formulas look as they do in the paper. Script, bold and blackboard letters (𝒞, 𝐏, ℝ) used to come out as plain italics, an arrow or equals sign with a label was missing, and the arrow of a vector stood left of its letter. Hats and bars no longer touch what they stand on. Exported notes do not change.
 - Preview page: the bar shows the title as the note does, with italics and formulas instead of their source.
 - Internal: the MathML converter is shared with arxiv-md now. Journal notes do not change.
