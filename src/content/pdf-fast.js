@@ -94,7 +94,7 @@ export async function readPdf(req, signal, onPage = report) {
   if (meta.retracted) head.push(retractionLine(meta.retracted));
   if (meta.authors && meta.authors.length) head.push(`**Authors:** ${meta.authors.map((a) => a.name || a).join(', ')}`);
   else if (open && !known && r.byline.length) head.push(r.byline.join('  \n')); // 没有题录，就留着 PDF 上印的作者和单位
-  head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete. Tables are rebuilt from where the words stand; a formula is put together from where its symbols stand, marked [Formula, PDF p. N]. Check both on that page. Of a figure only the caption and the words in it are here; the page next to its name shows the picture.');
+  head.push('> **PDF text layer / PDF 文字层** — converted from the PDF\'s text layer without OCR: formulas, tables and figures may be incomplete. Tables are rebuilt from where the words stand; a formula is put together from where its symbols stand, marked [Formula, PDF p. N]. Check both on that page. Of a figure only the caption and the words in it are here, without the numbers along its axes; the page next to its name shows the picture.');
   // 地址里带个人凭证的不写进笔记；直接在 PDF 上点的，题录里已经有它的地址
   if (open ? meta.url : target.origin !== location.origin || !/[?&](?:token|signature|sig|expires|x-amz-[a-z]+|x-goog-[a-z]+)=/i.test(target.search)) head.push(`**PDF:** <${target.href}>`); // 免费版本可能和正式发表的不同
   const markdown = `${fm}\n\n${head.join('\n\n')}\n\n${r.markdown}\n`;
