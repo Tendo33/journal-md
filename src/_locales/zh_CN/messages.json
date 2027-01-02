@@ -3,7 +3,7 @@
     "message": "Journal to Markdown"
   },
   "extDescription": {
-    "message": "一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，支持连同图片保存到本地。"
+    "message": "一键把正在阅读的期刊论文全文存为干净的 Markdown，或挑好相关章节、连同问题一起复制给 AI。公式、表格和参考文献原样保留。"
   },
   "actionTitle": {
     "message": "Journal to Markdown：导出本文"

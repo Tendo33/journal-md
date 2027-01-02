@@ -75,6 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The preview page has questions to ask an AI. Choose one or write your own: the sections it needs get ticked, and “Copy for AI” copies the question, those sections and a list of what was left out. Everything happens in the browser. Copying and saving without a question work as before.
 
 ### Changed
+- The introduction and the short description now say what the extension does today: save a page, or take it to your AI with a question. The screenshots show the current interface.
 - While a question is being prepared, the popup and the card on the page say which site opens next. Links that would close the popup and lose the question or copy are off until it is done. On the page only the card turns, not the round button as well.
 - When the full text can’t be read, your question is no longer lost. Every way on finishes it: open the AI site together with the free full text or the PDF, or ask with the abstract. The text says the full text comes as a file.
 - The popup says whether a free version was looked for. “Look again” shows only when the network failed.
