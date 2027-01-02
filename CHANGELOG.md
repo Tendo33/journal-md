@@ -89,6 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- PDFs: formulas are put together from where their symbols stand. Fraction bars, roots and the limits of sums are read from the page, so “Vi Qi = × 100 Si” is now “Qi = Vi/Si × 100”, and each equation has its own line. The preview page draws them as formulas. What cannot be placed is still written out as it is.
 - PDFs: more formulas on a line of their own are recognised — set flush left, set with little indent, worded ones with a number (“Germination index (%) = … (4)”) — and the fraction parts, limits and equation number around them join the same “[Formula, PDF p. N]” line instead of standing in the text as tiny paragraphs. A tall bracket drawn in several pieces is written as one bracket.
 - Preview page: an outline too long for one screen starts with the chapters; an arrow shows the subsections of one. A question opens the chapters it picked only part of. Long headings take two lines instead of being cut off. What is picked does not change.
 - Preview page: in lists inside a table cell (“•”, “-”, “1.”, “(a)”), wrapped words stand below the first word instead of below the mark. Copied text and the exported note are not changed.
