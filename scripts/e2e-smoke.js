@@ -614,6 +614,11 @@ async function main() {
   check('preview: choosing it again takes the choice back', await pv.locator('nav li:not(.group) input:checked').count() === pvAll);
   await pv.locator('nav .tools button').last().click(); // 全不选
   check('preview: nothing picked → nothing to save', await pv.isDisabled('#copy') && await pv.isDisabled('#download'));
+  // 目录先只列大章：点箭头展开小节，勾选不变
+  const arrows = pv.locator('nav li:not([hidden]) .more[aria-expanded="false"]');
+  const foldedRows = await pv.locator('nav li[hidden]').count();
+  for (let left = await arrows.count(); left > 0; left = await arrows.count()) await arrows.first().click();
+  check('preview: the arrows open every chapter', await pv.locator('nav li:not(.group)[hidden]').count() <= foldedRows && await pv.isDisabled('#copy'), String(foldedRows));
   const figureAt = await pv.evaluate(() => [...document.querySelectorAll('article > section')].slice(1).findIndex((s) => s.querySelector('img')));
   const heading = (await pv.locator('nav li:not(.group) .go').nth(figureAt).textContent()).trim();
   await pv.locator('nav li:not(.group) input').nth(figureAt).check();
