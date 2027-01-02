@@ -135,8 +135,10 @@ export function extractMeta(parser) {
 
   const affs = new Map(findAll(front, 'aff').map((a) => [attr(a, 'id'), affText(a)]));
   for (const group of kids(am, 'contrib-group')) {
+    // 编辑和审稿人另成一组，有的期刊（PeerJ）只在组上写明身份
+    const helpers = /editor|review|translat/i.test(attr(group, 'content-type'));
     for (const c of kids(group, 'contrib')) {
-      if (attr(c, 'contrib-type') && attr(c, 'contrib-type') !== 'author') continue;
+      if (attr(c, 'contrib-type') ? attr(c, 'contrib-type') !== 'author' : helpers) continue;
       const name = child(c, 'name') || find(c, 'name');
       const collab = child(c, 'collab');
       let display = '';

@@ -95,6 +95,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- Editors are no longer listed as authors (PLOS, PeerJ and others that name the role only on the group).
+- MDPI: the letters of the panels stay in figure captions, and figures are no longer repeated at the end when the article has a single table.
+- PLOS pages: the data availability, funding and competing interests statements are kept.
 - Preview page: the message after copying, and the warning about missing content, no longer cover the top of the “Ask AI” panel.
 - Preview page: formulas in the outline and the page title can be read, “1/√d_k” instead of “1dk”.
 - Preview page: when a paper has two groups of statements at its end, each row in the outline says what it begins with. They had the same name.

@@ -330,7 +330,9 @@ export class HtmlConverter {
     if (capEl) {
       const clone = capEl.cloneNode(true);
       if (labelEl && clone.contains && capEl.contains(labelEl)) {
-        Array.from(clone.querySelectorAll(this.sel.label)).forEach((l) => l.remove());
+        // 只去掉编号本身：图注里后面的粗体是分图的字母，「(<b>A</b>) …」
+        const first = clone.querySelector(this.sel.label);
+        if (first) first.remove();
       }
       caption = this.hasBlockChild(clone) ? this.mixed(clone) : this.paragraphFromInline(Array.from(clone.childNodes));
       for (let next = capEl.nextElementSibling; next; next = next.nextElementSibling) {

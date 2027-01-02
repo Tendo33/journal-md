@@ -164,6 +164,21 @@ describe('MDPI (Animals 11:1300)', () => {
   });
 });
 
+describe('MDPI captions and the figure list at the end', () => {
+  const figure = (id) => `<div class="html-fig-wrap" id="${id}"><img data-large="https://www.mdpi.com/animals/g009.png"><div class="html-fig_description"><b>Figure 9.</b> Two maps. (<b>A</b>) The world. (<b>B</b>) Europe.</div></div>`;
+  const page = (list) => {
+    const doc = new DOMParser().parseFromString(read('html/mdpi-animals-11-01300.html'), 'text/html');
+    doc.querySelector('.prose-article').insertAdjacentHTML('beforeend', `<section><h2>Extra</h2>${figure('animals-f009')}</section>${list ? `<section id="FiguresandTable" type="display-objects" style="display: none;"><h2>Figures and Table</h2>${figure('media_animals-f009')}</section>` : ''}`);
+    return doc;
+  };
+
+  test('panel letters stay, and a list with a single table is left out', async () => {
+    const r = await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: page(true) });
+    expect(r.markdown.match(/\*\*Figure 9\*\* Two maps\. \(\*\*A\*\*\) The world\. \(\*\*B\*\*\) Europe\./g)).toHaveLength(1);
+    expect(r.markdown).toBe((await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: page(false) })).markdown);
+  });
+});
+
 describe('PLOS (Ioannidis 2005)', () => {
   let r;
   beforeAll(async () => { r = await dom('plos-pmed-0020124.html', 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124'); });
@@ -178,6 +193,16 @@ describe('PLOS (Ioannidis 2005)', () => {
     expect(r.markdown).toContain('/article/figure/image?size=large&id=10.1371/journal.pmed.0020124.g001)');
     expect(r.markdown).not.toContain('## Figures');
     expect(r.markdown).not.toContain('## Correction');
+  });
+
+  test('data, funding and competing interests come from the box under the abstract', async () => {
+    expect(r.markdown).toContain('## Competing interests\n\nThe author has declared that no competing interests exist.');
+    expect(r.markdown).not.toContain('Citation:');
+    const doc = new DOMParser().parseFromString(read('html/plos-pmed-0020124.html'), 'text/html');
+    doc.querySelector('.articleinfo').insertAdjacentHTML('beforeend', '<p><strong>Data Availability: </strong>All data are in the paper.</p><p><strong>Funding: </strong>Grant 7.</p>');
+    const { markdown } = await dom('', 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124', { doc });
+    expect(markdown).toContain('## Data availability\n\nAll data are in the paper.');
+    expect(markdown).toContain('## Funding\n\nGrant 7.');
   });
 
   test('the text under a figure title is part of the caption', () => {

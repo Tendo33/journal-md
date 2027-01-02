@@ -127,8 +127,8 @@ export const MDPI_CONFIG = {
   supp: '',
   suppCaption: '',
   // .html-figpopup 里包着图片本身（<button><img data-large=…></button>），不能删（QA JM-M2-03）；
-  // 文末的 #FiguresandTables（旧版 #Figures / #Tables）是重复的图表汇总
-  remove: ['#html-keywords', '#html-graphical', '#html-copyright', '.html-fn_group', '#Tables', '#Figures', '#FiguresandTables', '.html-table_show', '.html-fig_show',
+  // 文末的 #FiguresandTables（只有一张表时是 #FiguresandTable，旧版 #Figures / #Tables）是重复的图表汇总
+  remove: ['#html-keywords', '#html-graphical', '#html-copyright', '.html-fn_group', '#Tables', '#Figures', '[id^="Figuresand"]', '[id^="Figureand"]', 'section[type="display-objects"]', '.html-table_show', '.html-fig_show',
     '.html-media-expand'],
   selectors: {
     figure: '.html-fig-wrap, .html-fig_wrap',
@@ -168,7 +168,7 @@ export const PLOS_CONFIG = {
   supp: '.supplementary-material',
   suppCaption: '.caption, p',
   licenseText: '.articleinfo p',
-  remove: ['.amendment', '#figure-carousel-section', 'ul.reflinks', '.figure-inline-download', '.caption_object', '.articleinfo', '.related-articles-container'],
+  remove: ['.amendment', '#figure-carousel-section', 'ul.reflinks', '.figure-inline-download', '.caption_object', '.related-articles-container'],
   selectors: {
     // PLOS 的表常常是图片（.figure[data-doi$=".t001"]）：当表处理，其余 .figure 是图
     figure: '.figure:not([data-doi*=".t0"])',
@@ -182,6 +182,23 @@ export const PLOS_CONFIG = {
   hooks: {
     // 页面上是缩略图（size=inline），换成大图
     imageSrc: (url) => url.replace(/([?&]size=)inline\b/, '$1large'),
+    // 数据、资助、利益冲突写在摘要下面的文章信息框里，和引用格式、版权挤在一起：只把这三样挪到文末
+    prepareBody: (body) => {
+      body.querySelectorAll('.articleinfo').forEach((info) => {
+        for (const p of Array.from(info.querySelectorAll('p'))) {
+          const name = p.querySelector('strong');
+          const title = name ? name.textContent.replace(/[:\s]+$/, '').trim() : '';
+          if (!/^(?:data availability|funding|competing interests)$/i.test(title)) continue;
+          name.remove();
+          const section = body.ownerDocument.createElement('section');
+          const heading = body.ownerDocument.createElement('h2');
+          heading.textContent = title;
+          section.append(heading, p);
+          body.append(section);
+        }
+        info.remove();
+      });
+    },
   },
 };
 

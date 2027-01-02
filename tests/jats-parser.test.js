@@ -28,6 +28,15 @@ describe('parseJats — full Europe PMC article', () => {
     expect(ir.meta.authors[1].affiliations).toEqual(['College of Animal Science, Example University, Beijing, China', 'Roslin Institute, Edinburgh, UK']);
   });
 
+  test('editors listed in a group of their own are not authors', () => {
+    const editor = (group, contrib) => `<contrib-group${group}><contrib${contrib}><name><surname>Edmunds</surname><given-names>Scott</given-names></name></contrib></contrib-group>`;
+    const names = (extra) => parseJats(fixture('europepmc-full.xml').replace('</contrib-group>', () => `</contrib-group>${extra}`), { url: 'https://europepmc.org/article/PMC/PMC11000001' }).meta.authors.map((a) => a.name);
+    expect(names(editor(' content-type="editor"', ''))).toEqual(ir.meta.authors.map((a) => a.name));
+    expect(names(editor('', ' contrib-type="editor"'))).toEqual(ir.meta.authors.map((a) => a.name));
+    expect(names(editor(' content-type="author"', ''))).toContain('Scott Edmunds');
+    expect(names(editor('', ''))).toContain('Scott Edmunds');
+  });
+
   test('structured abstract keeps headings and skips the graphical abstract', () => {
     expect(ir.abstract.map((s) => inlinesToPlain(s.title))).toEqual(['Background', 'Results', 'Conclusions']);
     expect(md).not.toContain('Graphical abstract');
