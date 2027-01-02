@@ -90,6 +90,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When everything was found on the page, the result no longer mentions that Europe PMC failed.
 
 ### Fixed
+- PDFs: every reference ends the same way, with a full DOI address and the PMID. It was “[FREE Full text](…) [doi: 10.…] [Medline: 123](…)” or “[CrossRef](…) [PubMed](…)”, as printed, and a DOI printed as text could not be opened in most note apps. The last reference of MDPI papers no longer runs into the publisher's disclaimer, and references that start with “van den …” or an organisation stand on their own.
 - Preview page: what stands between the title and the abstract is set to be looked up. Authors, affiliations, dates and remarks are smaller than the text, and conference, DOI and subject classes have a line each. Exported notes do not change.
 - PDFs: the line with the words of a figure is short enough to read. The numbers along the axes, stray marks and words printed in every panel are left out; values on bars, counts in flow charts and years stay. Two thirds of its former length, and no word is lost.
 - PDFs, preview: numbers in square brackets that are printed inside a figure (“KAN [2,10,1]”) are no longer taken for references.
