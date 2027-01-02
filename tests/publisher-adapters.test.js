@@ -154,6 +154,29 @@ describe('MDPI (Animals 11:1300)', () => {
     expect(r.markdown).toContain('has also increased [^1],[^2].');
     expect(r.markdown.match(/^\[\^\d+\]: /gm)).toHaveLength(44);
   });
+
+  test('link buttons after a reference (Google Scholar, Scilit, Green Version) are not part of it', async () => {
+    const button = (name) => ` [<a href="https://www.scilit.com/publications/1" target="_blank">${name}</a>]`;
+    const page = read('html/mdpi-animals-11-01300.html').replace(/ \[<a href="[^"]*" class="google-scholar"/, (m) => `${button('Scilit')}${button('Green Version')}${m}`);
+    expect(page).toContain('>Scilit</a>');
+    const again = await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: new DOMParser().parseFromString(page, 'text/html') });
+    expect(again.markdown).toBe(r.markdown);
+  });
+});
+
+describe('MDPI captions and the figure list at the end', () => {
+  const figure = (id) => `<div class="html-fig-wrap" id="${id}"><img data-large="https://www.mdpi.com/animals/g009.png"><div class="html-fig_description"><b>Figure 9.</b> Two maps. (<b>A</b>) The world. (<b>B</b>) Europe.</div></div>`;
+  const page = (list) => {
+    const doc = new DOMParser().parseFromString(read('html/mdpi-animals-11-01300.html'), 'text/html');
+    doc.querySelector('.prose-article').insertAdjacentHTML('beforeend', `<section><h2>Extra</h2>${figure('animals-f009')}</section>${list ? `<section id="FiguresandTable" type="display-objects" style="display: none;"><h2>Figures and Table</h2>${figure('media_animals-f009')}</section>` : ''}`);
+    return doc;
+  };
+
+  test('panel letters stay, and a list with a single table is left out', async () => {
+    const r = await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: page(true) });
+    expect(r.markdown.match(/\*\*Figure 9\*\* Two maps\. \(\*\*A\*\*\) The world\. \(\*\*B\*\*\) Europe\./g)).toHaveLength(1);
+    expect(r.markdown).toBe((await dom('', 'https://www.mdpi.com/2076-2615/11/5/1300', { doc: page(false) })).markdown);
+  });
 });
 
 describe('PLOS (Ioannidis 2005)', () => {
@@ -170,6 +193,16 @@ describe('PLOS (Ioannidis 2005)', () => {
     expect(r.markdown).toContain('/article/figure/image?size=large&id=10.1371/journal.pmed.0020124.g001)');
     expect(r.markdown).not.toContain('## Figures');
     expect(r.markdown).not.toContain('## Correction');
+  });
+
+  test('data, funding and competing interests come from the box under the abstract', async () => {
+    expect(r.markdown).toContain('## Competing interests\n\nThe author has declared that no competing interests exist.');
+    expect(r.markdown).not.toContain('Citation:');
+    const doc = new DOMParser().parseFromString(read('html/plos-pmed-0020124.html'), 'text/html');
+    doc.querySelector('.articleinfo').insertAdjacentHTML('beforeend', '<p><strong>Data Availability: </strong>All data are in the paper.</p><p><strong>Funding: </strong>Grant 7.</p>');
+    const { markdown } = await dom('', 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124', { doc });
+    expect(markdown).toContain('## Data availability\n\nAll data are in the paper.');
+    expect(markdown).toContain('## Funding\n\nGrant 7.');
   });
 
   test('the text under a figure title is part of the caption', () => {
@@ -200,6 +233,13 @@ describe('eLife (Homo naledi)', () => {
     expect(r.markdown).toContain('![Figure 1 Dinaledi skeletal specimens.](https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-v1.tif/full/617,/0/default.jpg)');
     expect(r.markdown).toContain('**Table 1** Cranial and mandibular measurements for *H. naledi*, early hominins, and modern humans\n\n<table>');
     expect(r.markdown).not.toContain('Author details');
+  });
+
+  test('the button for a detailed protocol under each method is not text', async () => {
+    const doc = html('elife-09560.html');
+    const text = doc.querySelector('#s4 .article-section__body, .article-section--js .article-section__body');
+    text.insertAdjacentHTML('afterbegin', '<p><a href="https://bio-protocol.org/eLIFErap09560?item=s4-1" class="request-protocol">Request a detailed protocol</a></p>');
+    expect((await dom('', 'https://elifesciences.org/articles/09560', { doc })).markdown).toBe(r.markdown);
   });
 
   test('collapsed sections (narrow windows, or closed by the reader) export the same Markdown', async () => {

@@ -1,7 +1,7 @@
 // L2 DOM 适配器的公共流程：元数据（citation_* meta + 选择器）→ 摘要 → 参考文献 → 正文 → 文末信息 → 附件。
 // 每个站点只提供选择器配置（PRD §2.2「选择器配置 + 少量代码」）。
 import { createArticle, inlinesToPlain, trimInlines } from '../article-ir';
-import { HtmlConverter, refIdsFromElement, citationMeta } from '../parsers/html-blocks';
+import { HtmlConverter, refIdsFromElement, refLinkFromElement, citationMeta } from '../parsers/html-blocks';
 import { classifySection } from '../parsers/back-matter';
 import { completeDanglingSections } from '../parsers/dangling';
 import { normalizeDoi, normalizePmcid, normalizePmid, extractYear } from '../ids';
@@ -10,7 +10,7 @@ import { textOf, resolveUrl } from '../parsers/dom-utils';
 import { isPermissiveLicense } from '../oa/open-access';
 import { NOTICE } from '../errors';
 
-const REF_LINK_NOISE = /^(DOI|PubMed|PMC free article|Google Scholar|CrossRef|Crossref|Article|CAS|PubMed Central|Europe PMC|Free full text|Abstract|Full Text)$/i;
+const REF_LINK_NOISE = /^(DOI|PubMed|PMC free article|Google Scholar|CrossRef|Crossref|Article|CAS|PubMed Central|Europe PMC|Free full text|Abstract|Full Text|Scilit|Green Version|Semantic Scholar|Web of Science)$/i;
 const DROP_SECTION = /^(references?|literature cited|bibliography|associated data|supplementary (information|materials?|data)|additional files?|electronic supplementary material|citations?( (&|and) impact)?|cited by|similar articles|related articles|articles citing this|author information|authors? and affiliations|ethics declarations|additional information|rights and permissions|about this article|cite this article|share this article|comments|statements|authors[’'] original submitted files for images|peer review( information)?|publisher[’']s note|reprints and permissions|metrics|article and author information|download links|copyright)$/i;
 const NOTES_SECTION = /^(footnotes?|notes|article notes)$/i;
 
@@ -128,6 +128,8 @@ function abstractByHeading(root) {
   return h && h.parentElement && h.parentElement !== root && h.parentElement.firstElementChild === h ? h.parentElement : null;
 }
 
+const hasLink = (inl) => inl.some((n) => n.t === 'link' || (Array.isArray(n.c) && hasLink(n.c)));
+
 function refText(conv, li, cfg) {
   const cite = first(li, cfg.refText);
   const clone = (cite || li).cloneNode(true);
@@ -146,7 +148,7 @@ function suppItems(conv, root, cfg, baseUrl) {
   const out = [];
   const seen = new Set();
   all(root, cfg.supp).forEach((el, i) => {
-    const link = el.querySelector('a[href]');
+    const link = (cfg.suppLabel && el.nextElementSibling ? el.nextElementSibling : el).querySelector('a[href]');
     const href = link ? resolveUrl(link.getAttribute('href'), baseUrl) : '';
     // 同一个文件列了两次（PMC 页面上的 MOESM1，QA JM-09）只留一条
     if (href) {
@@ -157,7 +159,9 @@ function suppItems(conv, root, cfg, baseUrl) {
     let text = captionEls.map(textOf).filter(Boolean).join(' ');
     let label = '';
     const m = text.match(/^((?:additional|supplementary|supporting|electronic supplementary)[^.:]{0,40}?\d+[A-Za-z]?|(?:table|figure|fig\.?|data|file|movie|video|appendix)\s*S\d+[A-Za-z]?)[.:]\s*/i);
-    if (m) {
+    if (cfg.suppLabel && first(el, cfg.suppLabel)) {
+      label = textOf(first(el, cfg.suppLabel));
+    } else if (m) {
       label = m[1];
       text = text.slice(m[0].length);
     } else {
@@ -173,6 +177,21 @@ function suppItems(conv, root, cfg, baseUrl) {
     });
   });
   return out;
+}
+
+/**
+ * 读的时候把页面截短的图注点开，读完点回去，页面看起来没动过；用户自己点开的不收。
+ * 不用联网，网站拦下重新取页面的请求时图注也是全的。页面脚本没有响应点击时什么都不变
+ */
+export function withOpenCaptions(doc, cfg, read) {
+  if (!cfg?.cutOpen) return read();
+  const before = new Set(all(doc, cfg.cutOpen));
+  all(doc, cfg.cut).forEach((button) => button.click());
+  try {
+    return read();
+  } finally {
+    all(doc, cfg.cutOpen).filter((button) => !before.has(button)).forEach((button) => button.click());
+  }
 }
 
 /** 正文提到、但本页没有的附图 */
@@ -265,12 +284,15 @@ export function extractDomArticle(doc, url, cfg, ids = {}) {
     const found = refIdsFromElement(li);
     // 站点把 DOI 放在链接和「doi:」文字以外的地方时（Wiley 的隐藏 span），由站点钩子给出
     if (!found.doi && cfg.hooks && cfg.hooks.refDoi) found.doi = normalizeDoi(cfg.hooks.refDoi(li) || '');
+    const text = refText(conv, li, cfg);
+    const more = found.doi || hasLink(text) ? {} : refLinkFromElement(li, url);
     return {
       id,
       label: textOf(first(li, cfg.refLabel)).replace(/[.\s]+$/, '') || String(i + 1),
-      text: refText(conv, li, cfg),
-      ...found,
-      url: '',
+      text,
+      pmid: found.pmid,
+      doi: found.doi || more.doi || '',
+      url: more.url || '',
     };
   });
 

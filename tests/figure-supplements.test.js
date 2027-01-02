@@ -42,6 +42,54 @@ test('a caption the page cut short is read in full, with the extra figures from 
   expect(r.notices.map((n) => n.code)).toEqual(['jats_fallback']);
 });
 
+/** What eLife's own script does with a long caption: a button swaps the short text for the full one and back */
+function captionScript(doc, full) {
+  doc.addEventListener('click', ({ target }) => {
+    const more = target.matches('.caption-text__toggle--see-more');
+    if (!more && !target.matches('.caption-text__toggle--see-less')) return;
+    target.closest('.caption-text__body').innerHTML = more ? `<p>${full}</p> <button class="caption-text__toggle caption-text__toggle--see-less">see less</button>` : `<p>${CUT}</p>`;
+  });
+}
+
+test('a caption the page cut short is opened, read and closed again, without asking the site for anything', async () => {
+  const doc = parse(article(HIDDEN, CUT));
+  captionScript(doc, 'Main caption, all of it.');
+  const before = doc.body.innerHTML;
+  const fetchPageHtml = jest.fn();
+  const r = await exportArticle({ ...offline, url: URL_, doc, services: { lookupDoi, fetchPageHtml } });
+  expect(r.markdown).toContain('Main caption, all of it.');
+  expect(r.markdown).not.toMatch(/see (more|less)/);
+  expect(somethingMissing(r)).toBe(false);
+  expect(fetchPageHtml).not.toHaveBeenCalled();
+  expect(doc.body.innerHTML).toBe(before);
+});
+
+test('the source data under a figure is listed with its file', async () => {
+  const data = '<dl><dt class="additional-asset__text" id="fig2sdata1"><h6 class="caption-text__heading">Figure 2—source data 1</h6><p class="caption-text__heading">Counts in <a href="#fig2">Figure 2</a>.</p></dt><dd><a href="https://cdn.elifesciences.org/a-fig2-data1.xlsx">https://cdn.elifesciences.org/a-fig2-data1.xlsx</a></dd></dl>';
+  const r = await run(article(HIDDEN + data));
+  expect(r.markdown).toContain('[Figure 2—source data 1](https://cdn.elifesciences.org/a-fig2-data1.xlsx)');
+  expect(r.markdown).toContain('Counts in Figure 2.');
+  expect(r.markdown.match(/source data 1/g)).toHaveLength(1);
+});
+
+test('Europe PMC is still waited for when captions had to be opened: it lists the supplementary files', async () => {
+  const doc = parse(article(HIDDEN, CUT).replace('<main>', '<main><a class="doi__link" href="https://doi.org/10.7554/eLife.95607"></a>'));
+  captionScript(doc, 'Main caption, all of it.');
+  const waited = jest.fn(() => new Promise((resolve) => { setTimeout(() => resolve({ ok: false, reason: 'http' }), 60); }));
+  const r = await exportArticle({ ...offline, url: 'https://elifesciences.org/articles/95607', doc, budgetMs: 5, services: { lookupDoi: waited } });
+  expect(r.notices).not.toContainEqual({ code: 'jats_fallback', reason: 'slow' });
+  expect(r.markdown).toContain('Main caption, all of it.');
+});
+
+test('a caption the reader opened stays open', async () => {
+  const doc = parse(article(HIDDEN, CUT));
+  captionScript(doc, 'Main caption, all of it.');
+  doc.querySelector('.caption-text__toggle--see-more').click();
+  const r = await exportArticle({ ...offline, url: URL_, doc, services: { lookupDoi } });
+  expect(r.markdown).toContain('Main caption, all of it.');
+  expect(doc.querySelector('.caption-text__toggle--see-less')).not.toBeNull();
+});
+
 test('without that page the ones on screen are kept', async () => {
   const r = await run(article(HIDDEN, CUT), { fetchPageHtml: async () => ({ ok: true, html: article('') }), fetchFiguresPage: async () => ({ ok: false, reason: 'http' }) });
   expect(order(r.markdown)).toEqual(ALL);

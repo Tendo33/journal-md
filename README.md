@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>把正在阅读的期刊论文全文一键保存为干净的 Markdown，保留 TeX 公式、表格、图注与参考文献脚注。</h3>
+<h3>读期刊论文时，一键把全文存成干净的 Markdown，或者带着问题直接去问 AI。公式、表格、图注和参考文献都在。</h3>
 
 <p>
   <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/github/v/release/Tendo33/journal-md?style=flat&label=Release&labelColor=0D1117&color=14B8A6&logo=github&logoColor=E5E7EB" alt="GitHub Release" /></a>
@@ -28,7 +28,7 @@
 
 <img src="docs/assets/showcase.webp" alt="Journal to Markdown Showcase" width="100%" />
 
-<sub>PMC 文章页上的扩展弹窗与右下角 M↓ 悬浮按钮（界面内置中英文并随系统自动适配浅色与深色模式）</sub>
+<sub>PLOS One 文章页上的扩展弹窗与右下角 M↓ 悬浮按钮（界面内置中英文并随系统自动适配浅色与深色模式）</sub>
 
 </div>
 
@@ -36,8 +36,9 @@
 
 ## 核心亮点
 
+- **带着问题去问 AI** — 点一个现成的问题（「结论可靠吗」「怎么做的」「整理数据」），或自己写一个，内容和问题就一起复制好，并打开你选的 AI 网站，粘贴就能问。自动带上用得上的章节，没带的会写明，也能几个标签页一起比较。不需要 API Key，扩展不会替你发送。
 - **14 大期刊平台结构化优先** — 覆盖 PMC、Europe PMC、PubMed、Springer / BMC、Nature、Frontiers、MDPI、PLOS、eLife、Wiley、Cell Press、Oxford Academic、Taylor & Francis 与 ScienceDirect。优先获取 Europe PMC JATS / Frontiers XML / Elsevier 接口全文，失败时平滑回退到当前页面 DOM；本页正文和表格都完整时，最多等 3 秒。
-- **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑章节」，在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的章节，或一键去掉参考文献和附录，再复制或保存；token 数实时更新。
+- **先看再存，只留需要的部分** — 弹窗里点「先看内容，挑章节」，在新标签页看完整内容（公式、表格、图片都渲染好），取消勾选不要的章节，或一键去掉参考文献和附录，再复制或保存；字数实时更新。
 - **完整学术元信息与自定义输出** — 输出带 YAML front matter（支持 **标准** 题录与 **Obsidian** 预设，自动写入 `source: "journal"`、`saved_at`、`tags`、`aliases` 与自定义标签）的 Markdown，支持自定义文件名模板与实时预览；保留 TeX 公式（`$...$` / `$$...$$`）、GFM / 合并单元格 HTML 表格、带 DOI 的 `[^n]` 脚注、数据可用性/基金/利益冲突/致谢与补充材料链接。
 - **合法免费版本自动发现** — 当页面只有摘要时，按 DOI 查询 **Unpaywall** 与 **bioRxiv / medRxiv** 查找合法开放版本：PMC 作者稿与预印本直接导出全文并注明来源，其余免费 PDF 或 arXiv 链接在弹窗列出；也可选择导出 `abstract_only`。绝不使用 Sci-Hub、LibGen 等影子图书馆。
 - **本地 pdf.js 快速解析 + 可选云端 OCR** — 文章页含 PDF 时可在弹窗触发「只存 PDF 里的文字」，网页按钮取不到全文时也会给出「只存 PDF 里的文字」：浏览器内用 `pdf.js` 读取文字层转 Markdown（分栏、标题、断词、图注、参考文献），数秒完成、**不发给任何外部服务且无需 Key**。无可用全文或扫描版 PDF 可选配自有 Key 调用 PaddleOCR（默认，浏览器下载后上传 ≤50 MB，订阅文章亦可解析）或 MinerU（仅发链接）。
@@ -100,6 +101,13 @@
 
 <div align="center">
 
+<img src="docs/screenshots/ask.png" alt="预览页：选好问题后自动勾选要带的部分" width="820" />
+
+<sub><strong>先看内容，再问 AI</strong> — 选一个问题，用得上的章节自动勾好，顶栏写明带了多少</sub>
+
+<br />
+<br />
+
 <img src="docs/screenshots/page-entry.png" alt="文章页右下角的 M↓ 按钮" width="820" />
 
 <sub><strong>M↓ 页面按钮</strong> — 在文章页右下角直接导出或复制 Markdown</sub>
@@ -116,7 +124,7 @@
 
 <img src="docs/screenshots/popup.png" alt="工具栏弹窗" width="360" />
 
-<sub><strong>工具栏弹窗</strong> — 展示平台、DOI / PMCID / PMID、全文路由及一键导出操作</sub>
+<sub><strong>工具栏弹窗</strong> — 上半部分保存和复制，下半部分问 AI</sub>
 
 <br />
 <br />
@@ -241,7 +249,7 @@ npm run package                   # build/*-chrome.zip、*-firefox.zip、SHA256S
 | --- | --- | --- |
 | [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv 论文（摘要页、PDF、HTML） | [Chrome 应用商店](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
 | [Zhihu to Markdown](https://github.com/Tendo33/zhihu-md) | 知乎专栏文章、回答、问题、信息流、热榜 | [Chrome 应用商店](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
-| **Journal to Markdown** | PMC、PubMed、Springer、Nature、Frontiers、MDPI、PLOS、eLife 等 14 平台 | [GitHub Releases](https://github.com/Tendo33/journal-md/releases) |
+| **Journal to Markdown** | PMC、PubMed、Springer、Nature、Frontiers、MDPI、PLOS、eLife 等 14 平台 | [Chrome 应用商店](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) |
 
 ---
 

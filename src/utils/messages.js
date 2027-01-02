@@ -2,6 +2,7 @@
 export const MSG = Object.freeze({
   PING: 'JMD_PING',
   INSPECT: 'JMD_INSPECT', // popup → content：页面识别结果
+  ASK_SELECTION: 'JMD_ASK_SELECTION', // background → content：右键菜单，问选中的这段；text：浏览器认出的选中文字
   EXPORT: 'JMD_EXPORT', // popup / background → content：导出；action: none | download | copy
   COLLECT_IMAGES: 'JMD_COLLECT_IMAGES', // 预览页 → content：下载挑中部分里的图片，不重新取文章
   FETCH_JATS: 'JMD_FETCH_JATS', // content → background：取 Europe PMC fullTextXML

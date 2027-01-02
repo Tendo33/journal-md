@@ -99,6 +99,78 @@ test('问 AI：指一下就列出问题，点一个就复制好并打开网站�
   expect(page.sent.filter((m) => m.site).at(-1)).toMatchObject({ site: 'deepseek', files: ['https://repo.example.edu/x.pdf'] });
 });
 
+describe('选中一段再问', () => {
+  const NOTE = '# A paper\n\n## Abstract\n\nWe count things and report how many there are.\n\n## Results\n\nThe treated group improved by a wide margin over the control group [^1].\n\n## References\n\n[^1]: Smith. Margins. 2020.\n';
+  const copied = () => navigator.clipboard.writeText.mock.calls.at(-1)[0];
+  async function selected(options) {
+    const page = await open({ save: { ok: true }, ...options });
+    mockExport.mockResolvedValue({ ok: true, markdown: NOTE, filename: 'a.md', notices: [] });
+    document.querySelector('p').innerHTML = 'The treated group improved by a <b>wide margin</b> over the control group [1].';
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('p'));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    return { ...page, q: (x) => page.root.querySelector(x) };
+  }
+
+  test('面板先说只问这段；发出去的有问题、引文、它所在的一节和引用的文献，没有整篇', async () => {
+    const page = await selected();
+    await page.press(page.q('[data-act="ask"]'));
+    expect(page.q('.ask-passage').hidden).toBe(false);
+    expect(page.q('#ask-quote').textContent).toContain('wide margin over the control');
+    expect(page.q('[data-ask="method"]')).toBeNull();
+    await page.press(page.q('[data-ask="clear"]'));
+    await wait(100);
+    expect(copied()).toMatch(/> The treated group improved[\s\S]*\[1\] Smith\. Margins[\s\S]*「Results」全文[\s\S]*摘要[\s\S]*We count things/);
+    expect(copied()).not.toContain('## References');
+    expect(page.tone()).toBe('good');
+    expect(page.card().textContent).toContain('「Results」');
+    expect(page.sent.filter((m) => m.site)).toHaveLength(1);
+  });
+
+  test('改问全文：换回平时的问题；这时才提可以只问一段', async () => {
+    const page = await selected();
+    await page.press(page.q('[data-act="ask"]'));
+    expect(page.q('.ask-tip').hidden).toBe(true);
+    await page.press(page.q('#ask-whole'));
+    expect(page.q('.ask-passage').hidden).toBe(true);
+    expect(page.q('.ask-tip').hidden).toBe(false);
+    await page.press(page.q('[data-ask="method"]'));
+    await wait(100);
+    expect(page.local.askedAbout).toMatchObject({ tips: 1, note: expect.any(Number) });
+    expect(copied()).toMatch(/按步骤讲清楚[\s\S]*# A paper/);
+    expect(copied()).not.toContain('> The treated');
+  });
+
+  test('页面读不出来，选中的这段照样问得出去，并说清只有这段', async () => {
+    const page = await selected();
+    mockExport.mockResolvedValue({ ok: false, error: 'no_content', notices: [] });
+    await page.press(page.q('[data-act="ask"]'));
+    await page.press(page.q('[data-ask="clear"]'));
+    await wait(600);
+    expect(copied()).toMatch(/> The treated group[\s\S]*只有选中的这段，不是全文/);
+    expect(page.sent.filter((m) => m.site)).toHaveLength(1);
+  });
+
+  test('弹窗来问：先说选中了什么，再给配好出处和小节的文字；没选就什么都不说', async () => {
+    const page = await selected();
+    expect(await page.hear({ type: 'selectedPassage', lang: 'zh' })).toMatchObject({ text: expect.stringContaining('treated group'), kind: 'foreign' });
+    const got = await page.hear({ type: 'selectedPassage', lang: 'zh', question: '讲清楚' });
+    expect(got.text).toMatch(/^讲清楚\n\n下面引用的是我选中的一段[\s\S]*> The treated group/);
+    expect(got.more).toBeTruthy();
+    window.getSelection().removeAllRanges();
+    expect(await page.hear({ type: 'selectedPassage', lang: 'zh' })).toBeNull();
+  });
+
+  test('右键菜单：直接打开面板；按钮藏起来了也能用', async () => {
+    const page = await selected();
+    expect(await page.hear({ type: MSG.ASK_SELECTION, text: 'x' })).toMatchObject({ ok: true });
+    await wait(50);
+    expect(page.q('.panel').hidden).toBe(false);
+    expect(page.q('#ask-quote').textContent).toContain('treated group');
+  });
+});
+
 test('全文要登录：卡片上先给登录，不给打不开的 PDF', async () => {
   const page = await open({ save: { ok: true } });
   jest.spyOn(globalThis, 'MutationObserver').mockImplementation(() => ({ observe() {}, disconnect() {} }));

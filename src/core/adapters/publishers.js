@@ -127,8 +127,8 @@ export const MDPI_CONFIG = {
   supp: '',
   suppCaption: '',
   // .html-figpopup 里包着图片本身（<button><img data-large=…></button>），不能删（QA JM-M2-03）；
-  // 文末的 #FiguresandTables（旧版 #Figures / #Tables）是重复的图表汇总
-  remove: ['#html-keywords', '#html-graphical', '#html-copyright', '.html-fn_group', '#Tables', '#Figures', '#FiguresandTables', '.html-table_show', '.html-fig_show',
+  // 文末的 #FiguresandTables（只有一张表时是 #FiguresandTable，旧版 #Figures / #Tables）是重复的图表汇总
+  remove: ['#html-keywords', '#html-graphical', '#html-copyright', '.html-fn_group', '#Tables', '#Figures', '[id^="Figuresand"]', '[id^="Figureand"]', 'section[type="display-objects"]', '.html-table_show', '.html-fig_show',
     '.html-media-expand'],
   selectors: {
     figure: '.html-fig-wrap, .html-fig_wrap',
@@ -168,7 +168,7 @@ export const PLOS_CONFIG = {
   supp: '.supplementary-material',
   suppCaption: '.caption, p',
   licenseText: '.articleinfo p',
-  remove: ['.amendment', '#figure-carousel-section', 'ul.reflinks', '.figure-inline-download', '.caption_object', '.articleinfo', '.related-articles-container'],
+  remove: ['.amendment', '#figure-carousel-section', 'ul.reflinks', '.figure-inline-download', '.caption_object', '.related-articles-container'],
   selectors: {
     // PLOS 的表常常是图片（.figure[data-doi$=".t001"]）：当表处理，其余 .figure 是图
     figure: '.figure:not([data-doi*=".t0"])',
@@ -182,6 +182,23 @@ export const PLOS_CONFIG = {
   hooks: {
     // 页面上是缩略图（size=inline），换成大图
     imageSrc: (url) => url.replace(/([?&]size=)inline\b/, '$1large'),
+    // 数据、资助、利益冲突写在摘要下面的文章信息框里，和引用格式、版权挤在一起：只把这三样挪到文末
+    prepareBody: (body) => {
+      body.querySelectorAll('.articleinfo').forEach((info) => {
+        for (const p of Array.from(info.querySelectorAll('p'))) {
+          const name = p.querySelector('strong');
+          const title = name ? name.textContent.replace(/[:\s]+$/, '').trim() : '';
+          if (!/^(?:data availability|funding|competing interests)$/i.test(title)) continue;
+          name.remove();
+          const section = body.ownerDocument.createElement('section');
+          const heading = body.ownerDocument.createElement('h2');
+          heading.textContent = title;
+          section.append(heading, p);
+          body.append(section);
+        }
+        info.remove();
+      });
+    },
   },
 };
 
@@ -204,13 +221,17 @@ export const ELIFE_CONFIG = {
   refItems: '#references .reference',
   refText: '',
   refLabel: '',
-  supp: '',
-  suppCaption: '',
+  // 图下面的「Figure 1—source data 1」：名字和说明在 dt，下载地址在后面的 dd
+  supp: 'dt.additional-asset__text',
+  suppLabel: 'h6.caption-text__heading',
+  suppCaption: 'p.caption-text__heading',
   // 折叠起来的章节（窄窗口会自动折叠）正文、收在主图后面的附图也带 visuallyhidden，不能当成隐藏文字删掉
   remove: ['#abstract', '#metrics', '#share', '.article-meta', '.speech-bubble', '.visuallyhidden:not(.article-section__body):not(.asset-viewer-inline--supplement)', '.authors-details__heading',
-    '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]'],
-  // 长图注被页面截短成「… see more」，全文只在服务器给的 HTML 里
+    '.article-section__header_link', '.doi--asset', '.caption-text__toggle', 'hypothesis-highlight[hidden]',
+    'a[href*="bio-protocol.org/eLIFErap"]'], // 方法每一小节下面的「Request a detailed protocol」按钮
+  // 长图注被页面截短成「… see more」：点开就有全文；点不开时，全文在服务器给的 HTML 里
   cut: '.caption-text__toggle--see-more',
+  cutOpen: '.caption-text__toggle--see-less',
   // 附图（Figure 2—figure supplement 1）不在正文页的 HTML 里，页面脚本从 …/figures 取来放到主图后面
   extraFigures: { page: '/figures', item: '.asset-viewer-inline--supplement', link: 'a[href*="/figures#"]', id: /fig\d+s\d+$/, parent: 'data-parent-asset-id' },
   pdfLink: 'a[href$=".pdf"], a[href*=".pdf?"]',

@@ -3,7 +3,7 @@
     "message": "Journal to Markdown"
   },
   "extDescription": {
-    "message": "Save the journal article you're reading as clean Markdown: math, tables, figure captions, references and local images."
+    "message": "Save the journal article you’re reading as Markdown, or copy the sections a question needs for your AI. Math and tables intact."
   },
   "actionTitle": {
     "message": "Journal to Markdown — export this article"
@@ -16,6 +16,9 @@
   },
   "menuExport": {
     "message": "Export this page as Markdown"
+  },
+  "menuAsk": {
+    "message": "Ask AI about the selection"
   },
   "menuCopy": {
     "message": "Copy this page as Markdown"

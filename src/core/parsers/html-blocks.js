@@ -330,7 +330,9 @@ export class HtmlConverter {
     if (capEl) {
       const clone = capEl.cloneNode(true);
       if (labelEl && clone.contains && capEl.contains(labelEl)) {
-        Array.from(clone.querySelectorAll(this.sel.label)).forEach((l) => l.remove());
+        // 只去掉编号本身：图注里后面的粗体是分图的字母，「(<b>A</b>) …」
+        const first = clone.querySelector(this.sel.label);
+        if (first) first.remove();
       }
       caption = this.hasBlockChild(clone) ? this.mixed(clone) : this.paragraphFromInline(Array.from(clone.childNodes));
       for (let next = capEl.nextElementSibling; next; next = next.nextElementSibling) {
@@ -378,14 +380,24 @@ export class HtmlConverter {
     if (this.seenTable.has(id)) return id;
     this.seenTable.add(id);
     const source = (this.hooks.tableSource && this.hooks.tableSource(el)) || el;
-    const tableEl = ln(el) === 'table' ? el : source.querySelector('table');
+    const footEl = ln(el) === 'table' ? null : source.querySelector(this.sel.tableFoot);
+    // 一张表可能拆成上下几块，各有各的表头；套在单元格里的、表注里的、内容重复的不算
+    const seen = new Set();
+    const tableEls = ln(el) === 'table' ? [el] : Array.from(source.querySelectorAll('table')).filter((t) => {
+      const text = t.textContent.replace(/\s+/g, ' ').trim();
+      const outer = t.parentElement && t.parentElement.closest('table');
+      if ((outer && source.contains(outer)) || (footEl && footEl.contains(t)) || seen.has(text)) return false;
+      return seen.add(text);
+    });
     const { label, caption } = ln(el) === 'table' ? { label: '', caption: [] } : this.labelAndCaption(el);
     const rows = [];
-    if (tableEl) {
+    for (const tableEl of tableEls) {
+      const from = rows.length;
       for (const tr of Array.from(tableEl.querySelectorAll('tr'))) {
         if (tr.closest('table') !== tableEl) continue;
         const inHead = !!tr.closest('thead');
         rows.push({
+          ...(from && rows.length === from ? { start: true } : {}),
           cells: Array.from(tr.children).filter((c) => ['td', 'th'].includes(ln(c))).map((c) => ({
             header: inHead || ln(c) === 'th',
             colspan: parseInt(c.getAttribute('colspan'), 10) || 1,
@@ -395,10 +407,9 @@ export class HtmlConverter {
         });
       }
     }
-    const footEl = ln(el) === 'table' ? null : source.querySelector(this.sel.tableFoot);
-    const img = !tableEl ? Array.from(el.querySelectorAll('img')).find((i) => !this.matches(i, '.html-media-button img, button img')) : null;
+    const img = !tableEls.length ? Array.from(el.querySelectorAll('img')).find((i) => !this.matches(i, '.html-media-button img, button img')) : null;
     // 页面只放了表题和「完整表格」链接（Springer / Nature 的 inline table）：记下链接，渲染时给出
-    const linkEl = !tableEl && !img ? el.querySelector(this.sel.tableLink) : null;
+    const linkEl = !tableEls.length && !img ? el.querySelector(this.sel.tableLink) : null;
     this.ir.tables.push({
       id, label, caption, rows,
       foot: footEl ? this.mixed(footEl) : [],
@@ -508,6 +519,11 @@ export function splitFloatLabel(inlines) {
   return { label: m[1], rest: trimInlines([...(after ? [{ t: 'text', v: after }] : []), ...rest]) };
 }
 
+// 「Article」按钮指向出版社自己的网址，DOI 就在路径里：link.springer.com/article/10.1186/…、/doi/10.1007/…
+const PUBLISHER_DOI = /^https?:\/\/[^/]+\/(?:doi|articles?|chapter|book)\/(?:(?:abs|full|pdf|epdf)\/)?(10\.\d{4,9}(?:\/|%2F)[^?#]+)/i;
+// 搜索、收录数据库和引用导出的按钮打开的不是文献本身
+const NOT_THE_PAPER = /scholar\.google|google\.[a-z.]+\/scholar|scilit\.|scopus\.|webofscience|chemport|cas-redirect|adsabs|mathscinet|emis\.de|zbmath|openurl|citation-needed/i;
+
 /** 从 DOM 参考文献条目里取 DOI / PMID（链接优先，其次文本） */
 export function refIdsFromElement(el) {
   let doi = '';
@@ -516,12 +532,29 @@ export function refIdsFromElement(el) {
     const href = a.getAttribute('href');
     if (!doi && /doi\.org\/10\./i.test(href)) doi = normalizeDoi(href);
     if (!pmid && /pubmed\.ncbi\.nlm\.nih\.gov\/\d+|ncbi\.nlm\.nih\.gov\/pubmed\/\d+/i.test(href)) pmid = normalizePmid(href.replace(/^.*pubmed\/?/i, ''));
+    // 旧式网址：…/entrez/query.fcgi?cmd=Retrieve&db=PubMed&list_uids=37484721
+    if (!pmid && /ncbi\.nlm\.nih\.gov\/entrez\/.*[?&]list_uids=\d+/i.test(href)) pmid = normalizePmid(href.replace(/^.*[?&]list_uids=/i, ''));
   }
   if (!doi) {
     const m = textOf(el).match(/doi:?\s*(10\.\d{4,9}\/\S+)/i);
     if (m) doi = normalizeDoi(m[1]);
   }
   return { doi, pmid };
+}
+
+/** 条目里打开文献本身的链接：按钮和标题上的链接不进正文，正文里又没有别的地址时用它 */
+export function refLinkFromElement(el, baseUrl) {
+  const urls = Array.from(el.querySelectorAll('a[href]'))
+    .filter((a) => !/^#/.test(a.getAttribute('href')))
+    .map((a) => ({ url: resolveUrl(a.getAttribute('href'), baseUrl), button: /^\s*article\s*$/i.test(a.textContent || '') }))
+    .filter(({ url }) => /^https?:\/\//.test(url) && !NOT_THE_PAPER.test(url));
+  const host = (u) => { try { return new URL(u).host; } catch (_) { return ''; } };
+  // 本站的链接只认「Article」按钮，其他多半是跳到页内或登录
+  const found = urls.find(({ url, button }) => button || host(url) !== host(baseUrl));
+  if (!found) return {};
+  const m = found.url.match(PUBLISHER_DOI);
+  const doi = m ? normalizeDoi(m[1]) : '';
+  return doi ? { doi } : { url: found.url };
 }
 
 /** 读 <meta name="citation_*">（Highwire 标签，PMC / PubMed 都有） */

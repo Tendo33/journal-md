@@ -5,7 +5,7 @@
 - 名称、简短说明和扩展包里的 `src/_locales/*/messages.json`（`extDescription`）保持一致，简短说明不超过 132 个字符（`npm run verify:dist` 会检查）。
 - 详细说明只写扩展实际做到的事；隐私段与 [PRIVACY.md](../PRIVACY.md) 一致。
 - 不在简短说明、详细说明里罗列网站、出版商或其他产品的名字（2026-11-04 首次提交因「关键字垃圾内容」被拒，违规参考 ID Yellow Argon）。只保留说清楚功能或隐私必需的名字，完整站点列表放 README。
-- 尚未上架；Edge 加载项、Firefox AMO 可直接复用这份文案。
+- 已在 Chrome 应用商店上架；Edge 加载项、Firefox AMO 可直接复用这份文案。
 
 ## 基本信息
 
@@ -22,11 +22,11 @@
 
 **中文**
 
-> 一键把正在阅读的期刊论文全文存为干净的 Markdown：公式、表格、图注和参考文献原样保留，图片可一起存到本地。
+> 一键把正在阅读的期刊论文全文存为干净的 Markdown，或挑好相关章节、连同问题一起复制给 AI。公式、表格和参考文献原样保留。
 
 **English**
 
-> Save the journal article you're reading as clean Markdown: math, tables, figure captions and references intact, images saved too.
+> Save the journal article you’re reading as Markdown, or copy the sections a question needs for your AI. Math and tables intact.
 
 ## 详细说明（中文）
 
@@ -37,6 +37,8 @@
 PubMed Central、PubMed 以及多家主流出版商的开放获取文章页面。完整的网站列表见项目主页。
 
 能做什么
+• 带着问题去问 AI：点「结论可靠吗」「怎么做的」「整理数据」，或自己写问题。用得上的章节自动挑好，和问题一起复制，再打开你选的 AI 网站，粘贴就能问。没带上的部分会写明。不需要 API Key。
+• 先看再存：在新标签页看排好版的全文，去掉不要的章节，再复制或保存。
 • 结构化全文优先：开放获取文章优先取出版方提供的结构化全文（JATS XML），取不到时转换当前页面。
 • 内容完整：标题、作者、摘要、章节、公式（$…$ / $$…$$）、表格、图注、参考文献脚注，数据可用性、基金、利益冲突各自成节。
 • 元数据：YAML 头信息包含标题、作者、期刊、年份、DOI、PMID、PMCID 和许可协议。
@@ -54,6 +56,7 @@ PubMed Central、PubMed 以及多家主流出版商的开放获取文章页面�
 3. 需要图片一起保存时打开「图片存到本地」。
 
 隐私
+• 问 AI 时，内容只复制到你的剪贴板，由你自己粘贴和发送；扩展不会把内容发给 AI 网站。
 • 没有自己的服务器，不收集数据，没有统计或埋点。
 • 打开弹窗、加载页面时不发任何请求；只有在你导出时才会向公开的开放获取全文库（Europe PMC）请求全文，只发 PMCID 或 DOI，不带 Cookie 和页面地址。
 • PDF 解析只在你填了 Key 并点击解析时发生，只发给你选的那一个服务。Key 只保存在本浏览器。
@@ -77,6 +80,8 @@ Where it works
 Article pages on PubMed Central, PubMed and several major open-access publishers. The full list of sites is on the project homepage.
 
 What it does
+• Ask your AI about it: click "Is it reliable?", "Method" or "Data table", or write your own question. The sections it needs are picked and copied with the question, and the AI site you chose opens: paste and ask. Whatever is left out is named. No API key.
+• Look before you save: read the whole article in a new tab, untick sections, then copy or save.
 • Structured full text first: for open-access articles it uses the structured full text (JATS XML) made available by the publisher or archive, and converts the current page when that isn't available.
 • Complete content: title, authors, abstract, sections, math ($…$ / $$…$$), tables, figure captions and reference footnotes; data availability, funding and competing interests each get their own section.
 • Metadata: YAML front matter with title, authors, journal, year, DOI, PMID, PMCID and license.
@@ -94,6 +99,7 @@ How to use
 3. Turn on Save images locally to keep the images too.
 
 Privacy
+• Ask AI only copies text to your clipboard. Pasting and sending are up to you; the extension sends nothing to AI sites.
 • No servers of our own, no data collection, no analytics.
 • Opening the popup or loading a page sends nothing. Only when you export does the extension ask a public open-access archive (Europe PMC) for the full text, sending just the PMCID or DOI — never cookies or the page address.
 • PDF parsing happens only after you add a key and click Parse, and goes only to the provider you chose. Keys stay in this browser.
@@ -109,6 +115,8 @@ Open source (MIT): github.com/Tendo33/journal-md
 ```
 
 ## 图片素材（中文，可直接上传）
+
+> 下面 5 张截图和宣传图还是「问 AI」之前的界面，下次提交前要重新截。文案已更新，还没有提交商店。
 
 英文版在 `docs/store/en/`，文件名相同。商店默认语言是英文：英文截图放英语的本地截图位，中文截图放简体中文的本地截图位，全球截图位留空；宣传图不分语言，用英文版。
 

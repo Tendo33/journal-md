@@ -66,6 +66,11 @@ function dropCommand(latex, re, inner = () => '') {
   });
 }
 
+const GREEK = 'alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega';
+const UPRIGHT_GREEK = new RegExp(`\\\\up(${GREEK})(?![a-zA-Z])`, 'g'); // upgreek 宏包的直立希腊字母
+const UPRIGHT_CAPITAL = /\\Up(gamma|delta|theta|lambda|xi|pi|sigma|upsilon|phi|psi|omega)(?![a-zA-Z])/g;
+const BARE_OPERATOR = /([_^])\s*\\(arccos|arcsin|arctan|arg|cos|cosh|cot|coth|csc|deg|det|dim|exp|gcd|hom|inf|ker|lg|lim|liminf|limsup|ln|log|max|min|Pr|sec|sin|sinh|sup|tan|tanh)(?![a-zA-Z])/g;
+
 /** 清理 KaTeX/MathJax 不支持的命令（颜色、字号、交叉引用等） */
 export function cleanLatexFormula(latex) {
   let result = String(latex || '');
@@ -83,6 +88,9 @@ export function cleanLatexFormula(latex) {
   result = result.replace(/\\mbox\s*\{([^}]*)\}/g, '\\text{$1}');
   result = result.replace(/\\textsc\b/g, '\\text');
   result = result.replace(/\\varvec(?![a-zA-Z])/g, '\\boldsymbol'); // Springer 自己的粗斜体命令
+  result = result.replace(UPRIGHT_GREEK, '\\$1').replace(UPRIGHT_CAPITAL, (_, name) => `\\${name[0].toUpperCase()}${name.slice(1)}`);
+  result = result.replace(BARE_OPERATOR, '$1{\\$2}'); // T_\min：KaTeX 要写成 T_{\min}
+  result = result.replace(/^\s*\}\{\}/, ''); // PeerJ 的公式开头多出来的半个括号
   result = result.replace(/~?\\(?:eqref|ref|autoref|cref|Cref|label)\s*\{[^}]*\}/g, '');
   result = result.replace(/\\begin\{(array|tabular)\}\s*\[\s*\]/g, '\\begin{$1}');
   // Springer、BMC 的列格式写成 *{20}l（20 列都靠左），KaTeX 不认：展开。多出来的空列不显示

@@ -16,6 +16,11 @@ describe('mathmlToLatex', () => {
     expect(mathmlToLatex(math('<msubsup><mi>σ</mi><mi>a</mi><mn>2</mn></msubsup>'))).toBe('\\sigma_a^2');
   });
 
+  test('a function name as an index is braced and a lone backslash stays a character', () => {
+    expect(mathmlToLatex(math('<msub><mi>T</mi><mi>min</mi></msub>'))).toBe('T_{\\min}');
+    expect(mathmlToLatex(math('<mi>A</mi><mo>\\</mo><mi>B</mi>'))).toMatch(/^A\s*\\backslash B$/);
+  });
+
   test('greek letters, operators and function names', () => {
     expect(mathmlToLatex(math('<mi>α</mi><mi>x</mi><mo>≤</mo><mi>β</mi>'))).toBe('\\alpha x\\le\\beta');
     expect(mathmlToLatex(math('<mi>log</mi><mo>⁡</mo><mi>p</mi>'))).toBe('\\log p');
@@ -86,6 +91,8 @@ describe('clean-latex', () => {
     expect(cleanLatexFormula('\\begin{array}{r*{2}{c}} a & b \\end{array}')).toBe('\\begin{array}{rcc} a & b \\end{array}');
     expect(cleanLatexFormula('\\text{3$\\times$3}')).toBe('\\text{3}\\times\\text{3}');
     expect(cleanLatexFormula('a\n+\nb')).toBe('a + b');
+    expect(cleanLatexFormula('\\uplambda_\\max + \\Upomega^\\min')).toBe('\\lambda_{\\max} + \\Omega^{\\min}');
+    expect(cleanLatexFormula('}{}x+1')).toBe('x+1');
     expect(cleanLatexFormula('\\beta\\color{red}x+\\cdot\\textcolor{red}{y}+\\beta\\small z')).toBe('\\beta x+\\cdot y+\\beta z');
   });
 });

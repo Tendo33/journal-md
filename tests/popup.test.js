@@ -7,12 +7,12 @@ const zh = (key, subs) => t('zh', key, subs);
 const META = { title: 'Genomic prediction', authors: [{ name: 'Wei Li' }], year: 2025, journal: 'Nature', doi: '10.1038/x' };
 const INFO = { ok: true, siteId: 'nature', siteName: 'Nature', title: META.title, ids: { doi: META.doi, pmid: '4' }, routes: { dom: true, jats: true }, meta: META, pdf: { url: 'https://www.nature.com/articles/s41586-021-03819-2.pdf' } };
 
-async function open({ info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), fast = () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), near = null, chrome: extra = {}, ...options } = {}) {
+async function open({ picked = () => null, info = INFO, save = () => ({ ok: true, filename: 'a.md', downloadId: 9, route: 'dom-nature', notices: [] }), read = () => ({ ok: true, markdown: '# 正文', filename: 'a.md', notices: [] }), start = () => ({ ok: true }), fast = () => ({ ok: true, filename: 'fast.md', pages: 12, downloadId: 3 }), near = null, chrome: extra = {}, ...options } = {}) {
   jest.resetModules();
   const asked = [];
   const answer = {
     [MSG.INSPECT]: () => (typeof info === 'function' ? info() : info), [MSG.EXPORT]: read, [MSG.EXPORT_PAGE]: save, [MSG.PDF_START]: start,
-    [MSG.PDF_FAST]: fast, [MSG.FIND_OPEN_TAB]: () => near, mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
+    selectedPassage: picked, [MSG.PDF_FAST]: fast, [MSG.FIND_OPEN_TAB]: () => near, mcpGetStatus: () => ({ success: true, status: { state: 'disabled' } }),
   };
   const reply = async (message) => { asked.push(message); return (answer[message.type || message.action] || (() => ({})))(message); };
   const ui = openPage(src('ui/popup/popup.html'), { ...options, chrome: { ...extra, tabs: { sendMessage: async (_id, m) => reply(m), ...extra.tabs }, runtime: { sendMessage: reply } } });
@@ -69,7 +69,7 @@ test('复制：写进剪贴板，按钮上告诉多少字；BibTeX 也能直接�
 });
 
 describe('问 AI', () => {
-  const LONG = ['# T', ...['Abstract', '1 Introduction', '2 Method', '3 Results', 'References'].map((x) => `## ${x}\n\n${`About ${x}. `.repeat(600)}`)].join('\n\n');
+  const LONG = ['# T', ...['Abstract', '1 Introduction', '2 Method', '3 Results', 'References'].map((x) => `## ${x}\n\n${`About ${x}. `.repeat(1500)}`)].join('\n\n');
   const read = () => ({ ok: true, markdown: LONG, filename: 'a.md', notices: [] });
   const ask = (ui, preset) => ui.click(document.querySelector(`[data-ask="${preset}"]`));
   const copied = () => navigator.clipboard.writeText.mock.calls.at(-1)?.[0];
@@ -84,6 +84,54 @@ describe('问 AI', () => {
     expect(copied()).not.toContain('About References');
     expect(copied()).toMatch(/没有带上的部分：.*3 Results；References/);
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://claude.ai/new' }));
+  });
+
+  describe('页面上选中了一段', () => {
+    const picked = (m) => (m.question ? { text: `${m.question}\n\n> 这段\n`, more: '还带上了它所在的一节。' } : { text: 'A passage in English.', kind: 'foreign' });
+    const box = () => document.querySelector('.ask-passage');
+
+    test('打开就只问这段；文字向页面要，再打开网站', async () => {
+      const ui = await open({ picked });
+      expect(box().hidden).toBe(false);
+      expect(ui.text('ask-quote')).toBe('A passage in English.');
+      await ask(ui, 'translate');
+      expect(copied()).toMatch(/译成通顺的中文[\s\S]*> 这段/);
+      expect(ui.asked.some((m) => m.type === MSG.EXPORT)).toBe(false);
+      expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
+    });
+
+    test('没选中：提一句可以只问一段；这一页答不上来就不提；问过一段以后不再提', async () => {
+      const tip = () => { const p = document.querySelector('.ask-tip'); return p.hidden ? '' : p.textContent; };
+      let ui = await open({ read });
+      expect(tip()).toContain('只想问一段');
+      expect(ui.local.askedAbout).toEqual({ tips: 1 });
+      await ask(ui, 'method');
+      expect(ui.local.askedAbout.note).toBeGreaterThan(0);
+      await open({ picked: () => Promise.reject(new Error('no page script')) });
+      expect(tip()).toBe('');
+      ui = await open({ picked });
+      expect(tip()).toBe('');
+      await ask(ui, 'translate');
+      expect(ui.local.askedAbout.passage).toBeGreaterThan(0);
+      await open({ local: { askedAbout: ui.local.askedAbout } });
+      expect(tip()).toBe('');
+    });
+
+    test('改问全文：换回平时的问题，带上正文', async () => {
+      const ui = await open({ picked, read });
+      await ui.click('ask-whole');
+      expect(box().hidden).toBe(true);
+      await ask(ui, 'method');
+      expect(copied()).toContain('About 2 Method');
+    });
+
+    test('页面答不上来：只带这段也问得出去，并说清只有这段；只复制时说在被点的问题上', async () => {
+      const ui = await open({ picked: (m) => (m.question ? Promise.reject(new Error('gone')) : picked(m)), local: { askSite: 'none' } });
+      await ask(ui, 'clear');
+      expect(copied()).toMatch(/《Genomic prediction》[\s\S]*> A passage in English\.[\s\S]*只有选中的这段，不是全文/);
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
+      expect(document.querySelector('.is-asked').textContent).toContain('问题和选中的这段已复制');
+    });
   });
 
   test('自己写的问题；换成「只复制」就不打开网站，选择记得住', async () => {
@@ -379,7 +427,7 @@ describe('问 AI', () => {
       await ask(ui, 'compare');
       await wait(20);
       expect(copied().match(/^=====.*$/gm)).toEqual([1, 2, 4].map((id, i) => `===== 第 ${i + 1} 篇，共 3 篇：Paper ${id} =====`));
-      expect(ui.said).toEqual([[1, false], [2, 'last'], [4, 'last']]); // 另外几篇：先找全文，找不到才用摘要
+      expect(ui.said.filter(([, how]) => how !== undefined)).toEqual([[1, false], [2, 'last'], [4, 'last']]); // 另外几篇：先找全文，找不到才用摘要
       expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://chat.deepseek.com/' }));
     });
 

@@ -195,10 +195,17 @@ class ElsevierParser {
 
   table(el) {
     const rows = [];
+    let lastGroup = null;
     for (const part of findAll(el, 'thead', 'tbody')) {
       const header = ln(part) === 'thead';
+      // 一张表可能有几个 tgroup，各有各的表头
+      const group = part.parentNode;
+      let start = rows.length > 0 && group !== lastGroup;
+      lastGroup = group;
       for (const row of kids(part, 'row')) {
-        rows.push({ cells: kids(row, 'entry').map((e) => {
+        const mark = start ? { start: true } : {};
+        start = false;
+        rows.push({ ...mark, cells: kids(row, 'entry').map((e) => {
           const start = attr(e, 'namest');
           const end = attr(e, 'nameend');
           const colspan = start && end ? Math.max(1, Number(end.replace(/\D/g, '')) - Number(start.replace(/\D/g, '')) + 1) : 1;

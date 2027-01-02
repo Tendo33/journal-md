@@ -7,7 +7,7 @@ import { classifySection } from './back-matter.js';
 import { pmcAssetUrl } from '../assets.js';
 import { ln, kids, child, find, findAll, attr, textOf } from './dom-utils.js';
 import { completeDanglingSentence } from './dangling.js';
-import { extractMeta, extractBack, extractRefList, extractFloatsGroup, dedupeBack, pruneSection, flattenSectionIr } from './jats-front-back.js';
+import { extractMeta, extractBack, extractRefList, extractFloatsGroup, sortFootnotes, dedupeBack, pruneSection, flattenSectionIr } from './jats-front-back.js';
 
 /**
  * 图 / 表自己的图片：先找直接子元素 <graphic>，再找不在图注、公式里的 <graphic>。
@@ -26,7 +26,8 @@ export function floatGraphic(node) {
   }) || null;
 }
 
-const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material']);
+const isOrdered = (list) => /order|alpha|roman|arabic/.test(attr(list, 'list-type'));
+const BLOCK_IN_P_TAGS = new Set(['disp-formula', 'fig', 'fig-group', 'table-wrap', 'table-wrap-group', 'list', 'disp-quote', 'preformat', 'boxed-text', 'def-list', 'supplementary-material', 'statement', 'array']);
 const FLOAT_GRAPHIC_SKIP = new Set(['caption', 'inline-formula', 'disp-formula', 'table-wrap-foot', 'fn', 'table', 'fig']);
 
 /** 解析 XML 文本；格式错误时抛出 code=jats_parse 的错误 */
@@ -113,6 +114,8 @@ class JatsParser {
       return [{ t: 'mathImage', src: this.asset(attr(node, 'href'), 'image') }];
     case 'name': case 'string-name':
       return this.nameInlines(node);
+    case 'institution-wrap': case 'funding-source':
+      return this.institution(node);
     case 'person-group':
       return this.personGroupInlines(node);
     case 'label':
@@ -124,6 +127,18 @@ class JatsParser {
     default:
       return this.inlines(node);
     }
+  }
+
+  /** 机构名和它的编号（ROR、资助方 DOI）之间没有空白：编号做成名字上的链接，「https://ror.org/021nxhr62National …」没法读 */
+  institution(node) {
+    const isId = (n) => ln(n) === 'institution-id' || (ln(n) === 'named-content' && attr(n, 'content-type') === 'funder-id');
+    const ids = kids(node).filter(isId).map(textOf).filter(Boolean);
+    const name = normalizeInlines(Array.from(node.childNodes).filter((n) => !isId(n)).flatMap((n) => this.inlineNode(n)));
+    if (!ids.length) return name;
+    const urls = ids.map((id) => (normalizeDoi(id) ? `https://doi.org/${normalizeDoi(id)}` : id)).filter((id) => /^https?:/i.test(id));
+    if (!inlinesToPlain(name).trim()) return [{ t: 'text', v: urls[0] || ids[0] }];
+    const plain = name.every((n) => n.t === 'text');
+    return urls.length && plain ? [{ t: 'link', href: urls[0], c: trimInlines(name) }] : [...name, { t: 'text', v: ` ${ids.join(' ')}` }];
   }
 
   /** <surname>Roche</surname><given-names>D. G.</given-names> 之间常常没有空白（QA JM-05） */
@@ -147,8 +162,12 @@ class JatsParser {
   personGroupInlines(node) {
     const out = [];
     let prevName = false;
+    let blank = null; // 两个名字之间的空白：补了逗号就不要了，不然成了「Goldway N. , Jalon I.」
     for (const n of Array.from(node.childNodes || [])) {
+      if (prevName && n.nodeType === 3 && !n.nodeValue.trim()) { blank = n; continue; }
       const isName = n.nodeType === 1 && ['name', 'string-name', 'collab'].includes(ln(n));
+      if (blank && !isName && !(n.nodeType === 1 && ln(n) === 'etal')) out.push(...this.inlineNode(blank));
+      blank = null;
       if (isName && prevName) out.push({ t: 'text', v: ', ' });
       if (n.nodeType === 1 && ln(n) === 'etal') {
         out.push({ t: 'text', v: prevName ? ', et al.' : 'et al.' });
@@ -156,8 +175,7 @@ class JatsParser {
         continue;
       }
       out.push(...this.inlineNode(n));
-      if (isName) prevName = true;
-      else if (!(n.nodeType === 3 && !n.nodeValue.trim())) prevName = false;
+      prevName = isName;
     }
     return out;
   }
@@ -195,7 +213,7 @@ class JatsParser {
 
   asset(href, kind) {
     if (this.assetUrl) return this.assetUrl(href, kind) || '';
-    return pmcAssetUrl(this.ir.meta.pmcid || this.pmcidHint, href, kind);
+    return pmcAssetUrl(this.ir.meta.pmcid || this.pmcidHint, href, kind, this.pmcVersion);
   }
 
   // ---------- blocks ----------
@@ -260,6 +278,8 @@ class JatsParser {
           return [{ type: 'paragraph', inlines: trimInlines([{ t: 'strong', c: term ? this.inlines(term) : [] }, { t: 'text', v: ': ' }, ...(def ? this.inlines(def) : [])]) }];
         }),
       }];
+    case 'array':
+      return this.array(node);
     case 'disp-formula':
       return [this.formula(node, true)].filter(Boolean);
     case 'disp-formula-group':
@@ -272,8 +292,10 @@ class JatsParser {
       return [{ type: 'table', id: this.table(node) }];
     case 'table-wrap-group':
       return kids(node, 'table-wrap').map((t) => ({ type: 'table', id: this.table(t) }));
-    case 'disp-quote': case 'statement':
+    case 'disp-quote':
       return [{ type: 'quote', blocks: this.blocks(kids(node).filter((k) => ln(k) !== 'label')) }];
+    case 'statement':
+      return [{ type: 'quote', blocks: this.statement(node) }];
     case 'boxed-text': {
       const inner = [];
       const cap = child(node, 'caption');
@@ -297,6 +319,10 @@ class JatsParser {
     case 'supplementary-material':
       this.supp(node);
       return [];
+    case 'fn-group':
+      // PubMed 把文末脚注放在正文末尾的一节里：基金、利益冲突归到各自的标题下，其余留在原处
+      // eLife 在这里只列分工、不写是谁（id="con1"），没有用，不要
+      return sortFootnotes(this, node, (fn) => !/^con\d+$/.test(attr(fn, 'id')));
     case 'ref-list':
       // 有的文章把参考文献放在 back 的 <sec> 里；当成文本会挤成一段、正文引用也对不上（QA JM-03）
       extractRefList(this, node);
@@ -307,7 +333,7 @@ class JatsParser {
     }
     case 'title': case 'label': case 'sec-meta': case 'object-id': case 'alt-text':
       return [];
-    case 'sec':
+    case 'sec': case 'notes':
       return this.flattenSection(node);
     default: {
       const inl = trimInlines(this.inlines(node));
@@ -316,14 +342,42 @@ class JatsParser {
     }
   }
 
+  /** 段落里没有标题的小表格，多半是缩写表（MDPI）：一行一条，第一格加粗 */
+  array(node) {
+    const items = findAll(node, 'tr').map((tr) => {
+      const [term, ...rest] = kids(tr, 'th', 'td').map((c) => trimInlines(this.cellInlines(c))).filter((c) => c.length);
+      if (!term) return null;
+      const tail = rest.flatMap((c, i) => [{ t: 'text', v: i ? ' · ' : ': ' }, ...c]);
+      return [{ type: 'paragraph', inlines: tail.length ? [{ t: 'strong', c: term }, ...tail] : term }];
+    }).filter(Boolean);
+    if (items.length) return [{ type: 'list', ordered: false, items }];
+    const inl = trimInlines(this.inlines(node));
+    return inl.length ? [{ type: 'paragraph', inlines: inl }] : [];
+  }
+
+  /** 定理、引理、证明：「Theorem 1 (名字).」加粗，接在第一段前面 */
+  statement(node) {
+    const blocks = this.blocks(kids(node).filter((k) => !['label', 'title'].includes(ln(k))));
+    const label = child(node, 'label');
+    const title = child(node, 'title');
+    const name = trimInlines([
+      ...(label ? this.inlines(label) : []),
+      ...(title ? [...(label ? [{ t: 'text', v: ' (' }] : []), ...this.inlines(title), ...(label ? [{ t: 'text', v: ')' }] : [])] : []),
+    ]);
+    const plain = inlinesToPlain(name);
+    if (!plain) return blocks;
+    const head = { t: 'strong', c: /[.:]$/.test(plain) ? name : [...name, { t: 'text', v: '.' }] };
+    if (blocks[0] && blocks[0].type === 'paragraph') return [{ ...blocks[0], inlines: [head, { t: 'text', v: ' ' }, ...blocks[0].inlines] }, ...blocks.slice(1)];
+    return [{ type: 'paragraph', inlines: [head] }, ...blocks];
+  }
+
   /** 块级容器里出现 sec 时（如 boxed-text）把小节压平成加粗标题段 */
   flattenSection(sec) {
     return flattenSectionIr(this.section(sec));
   }
 
   list(node) {
-    const type = attr(node, 'list-type');
-    const ordered = /order|alpha|roman|arabic/.test(type);
+    const ordered = isOrdered(node);
     const items = kids(node, 'list-item').map((li) => {
       const blocks = this.blocks(kids(li).filter((k) => ln(k) !== 'label'));
       return blocks.length ? blocks : [{ type: 'paragraph', inlines: [] }];
@@ -346,7 +400,8 @@ class JatsParser {
     const children = [];
     for (const k of kids(sec)) {
       const tag = ln(k);
-      if (tag === 'sec') children.push(this.section(k));
+      // Springer 的「Declarations」里每条声明是一个 <notes>，不是 <sec>
+      if (tag === 'sec' || tag === 'notes') children.push(this.section(k));
       else blocks.push(...this.blockNode(k));
     }
     const title = this.sectionTitle(sec);
@@ -403,12 +458,16 @@ class JatsParser {
     const id = this.nodeId(node, 'table');
     if (this.tableIds.has(id)) return id;
     this.tableIds.add(id);
-    const tableEl = find(node, 'table');
+    // 一张表可能拆成上下几块，各有各的表头（Springer 的 CIMO 表）；套在单元格里的表不算
+    const first = find(node, 'table');
+    const tableEls = !first ? [] : ln(first.parentNode) === 'alternatives' ? [first] : kids(first.parentNode, 'table');
     const rows = [];
-    if (tableEl) {
+    for (const tableEl of tableEls) {
+      const from = rows.length;
       for (const tr of findAll(tableEl, 'tr')) {
         const inHead = ln(tr.parentNode) === 'thead';
         rows.push({
+          ...(from && rows.length === from ? { start: true } : {}),
           cells: kids(tr, 'th', 'td').map((c) => ({
             header: inHead || ln(c) === 'th',
             colspan: parseInt(attr(c, 'colspan'), 10) || 1,
@@ -418,7 +477,7 @@ class JatsParser {
         });
       }
     }
-    const graphic = !tableEl ? floatGraphic(node) : null;
+    const graphic = !tableEls.length ? floatGraphic(node) : null;
     const foot = child(node, 'table-wrap-foot');
     this.ir.tables.push({
       id,
@@ -438,9 +497,25 @@ class JatsParser {
       else if (n.nodeType === 1 && ln(n) === 'p') {
         if (out.length) out.push({ t: 'br' });
         out.push(...this.inlines(n));
+      } else if (n.nodeType === 1 && ln(n) === 'list') {
+        out.push(...this.cellList(n, out.some((o) => o && (o.t !== 'text' || o.v.trim()))));
       } else out.push(...this.inlineNode(n));
     }
     return out.filter(Boolean);
+  }
+
+  /** 单元格里放不下真正的列表：一条一行，前面带「•」或序号，不然几条会连成一句 */
+  cellList(list, after) {
+    const ordered = isOrdered(list);
+    const items = kids(list, 'list-item').map((li) => {
+      const own = textOf(child(li, 'label'));
+      return { own, body: trimInlines(this.cellInlines({ childNodes: kids(li).filter((k) => ln(k) !== 'label') })) };
+    }).filter((it) => it.body.length);
+    const plain = items.length === 1 || attr(list, 'list-type') === 'simple';
+    return items.flatMap(({ own, body }, i) => {
+      const mark = own || (plain ? '' : ordered ? `${i + 1}.` : '•');
+      return [...(i || after ? [{ t: 'br' }] : []), ...(mark ? [{ t: 'text', v: `${mark} ` }] : []), ...body];
+    });
   }
 
   footBlocks(foot) {

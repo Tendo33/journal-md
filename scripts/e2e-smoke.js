@@ -54,6 +54,13 @@ const FREE_COPY = JSON.stringify({ is_oa: true, oa_locations: [{ url: `${NATURE_
 const ELIFE_FULL = fixture('html/elife-09560.html').replace(/…\s*<button class="caption-text__toggle[^>]*>see more<\/button>/g, 'and the caption goes on.');
 const ELIFE_FIGURES = `<main><div id="fig1s1" class="asset-viewer-inline asset-viewer-inline--supplement" data-parent-asset-id="fig1"><span class="asset-viewer-inline__header_text__prominent">Figure 1—figure supplement 1</span>
   <figure><img src="https://iiif.elifesciences.org/lax/09560%2Felife-09560-fig1-figsupp1-v1.tif/full/617,/0/default.jpg"><figcaption><p>An extra view.</p></figcaption></figure></div></main>`;
+// 网站拦下重新取页面的请求（回一张验证页），但页面上的「see more」点得开
+const ELIFE_GUARDED_URL = 'https://elifesciences.org/articles/09561';
+const ELIFE_GUARDED = fixture('html/elife-09560.html').replace('</body>', `<script>document.addEventListener('click', ({ target }) => {
+  const box = target.closest('.caption-text__toggle') && target.closest('.caption-text__body');
+  if (!box) return;
+  if (target.matches('.caption-text__toggle--see-more')) { box.short = box.innerHTML; box.innerHTML = '<p>All of it, opened on the page.</p> <button class="caption-text__toggle caption-text__toggle--see-less">see less</button>'; } else box.innerHTML = box.short;
+});</script></body>`);
 const ROUTES = {
   [PLOS_URL]: { type: 'text/html', body: fixture('html/plos-pmed-0020124.html').replace('</body>', '<a id="downloadXml" href="/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&amp;type=manuscript">XML</a></body>') },
   [PLOS_XML_URL]: { type: 'application/xml', body: PLOS_XML },
@@ -73,6 +80,7 @@ const ROUTES = {
   [PUBMED_URL]: { type: 'text/html', body: fixture('html/pubmed-abstract-only.html') },
   [NATURE_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html') },
   [ELIFE_URL]: { type: 'text/html', body: fixture('html/elife-09560.html') },
+  [ELIFE_GUARDED_URL]: { type: 'text/html', body: ELIFE_GUARDED },
   // 页面脚本截短的长图注和收在主图后面的附图：网站给的 HTML 里图注是全的，附图在 …/figures
   [`${ELIFE_URL}/figures`]: { type: 'text/html', body: ELIFE_FIGURES },
   [NATURE_CLOSED_URL]: { type: 'text/html', body: fixture('html/nature-alphafold.html').replace(/creativecommons\.org/g, 'example.org').replace(/<meta name="dc\.rights"[^>]*>/g, '') },
@@ -143,7 +151,7 @@ async function main() {
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
-    const hit = url === ELIFE_URL && route.request().resourceType() !== 'document' ? { type: 'text/html', body: ELIFE_FULL } : ROUTES[url];
+    const hit = url.startsWith(ELIFE_GUARDED_URL) && route.request().resourceType() !== 'document' ? { type: 'text/html', body: '<title>Client Challenge</title>' } : url === ELIFE_URL && route.request().resourceType() !== 'document' ? { type: 'text/html', body: ELIFE_FULL } : ROUTES[url];
     if (url.includes('/fullTextXML')) jatsHits.push(url);
     if (/paddleocr\.aistudio-app\.com|bcebos\.com|mineru\.net|openxlab\.org\.cn/.test(url)) {
       pdfBackendHits.push(url);
@@ -192,7 +200,8 @@ async function main() {
 
   // 安装后打开引导页
   await new Promise((r) => setTimeout(r, 1000));
-  check('welcome page opened on install', ctx.pages().some((p) => p.url().includes('welcome.html')));
+  const welcome = ctx.pages().find((p) => p.url().includes('welcome.html'));
+  check('welcome page opened on install', welcome);
 
   const page = await ctx.newPage();
   // fixture 页里的图片被故意中止，忽略「Failed to load resource」
@@ -295,6 +304,8 @@ async function main() {
   await lack.click('#save');
   await lack.waitForFunction(() => window.__opened.length, null, { timeout: 20000 }).catch(() => {});
   const abstractAsk = await lack.evaluate(() => window.__opened.join());
+  const guide = welcome && { step: await welcome.evaluate(() => document.querySelector('#step-2').classList.contains('is-done')), said: await welcome.textContent('#asked') };
+  check('the welcome page ticks off asking an AI once it was done in the popup', guide && guide.step && /已复制|are copied/.test(guide.said), JSON.stringify(guide));
   check('asking with the abstract opens the AI site, and only that', /^https:\/\/[^,]+$/.test(abstractAsk) && !/pubmed|doi\.org/.test(abstractAsk), abstractAsk);
   // 没取到全文就关了弹窗：回来时问题还在，点一下接着问；问出去以后不再提
   await lack.reload();
@@ -399,6 +410,18 @@ async function main() {
   await page.waitForTimeout(300);
   const askedSites = await sw.evaluate(() => globalThis.opened);
   check('page button: asking on the page copies the text, says what an AI cannot read, and opens the chosen site', askedTone === 'warn' && !askedFirst.length && askedSites.at(-1) === 'https://claude.ai/new' && askedSites.slice(0, -1).every((url) => /pdf/i.test(url)), `${askedTone} ${askedSites} ${await page.locator('#journal-md-page-button .card').textContent()}`);
+
+  // 选中一段再问：只带这段和它所在的部分
+  await page.keyboard.press('Escape');
+  await page.evaluate((where) => { const p = [...document.querySelectorAll(where)].find((x) => x.textContent.trim().length > 20); const range = document.createRange(); range.selectNodeContents(p); window.getSelection().removeAllRanges(); window.getSelection().addRange(range); }, 'p');
+  await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); await chrome.tabs.sendMessage(tab.id, { type: 'JMD_ASK_SELECTION' }); });
+  await page.locator('#journal-md-page-button #ask-quote').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('page button: a selection is what gets asked about', (await page.locator('#journal-md-page-button #ask-quote').textContent()).length > 15 && await page.locator('#journal-md-page-button [data-ask="clear"]').isVisible());
+  const openedBefore = await sw.evaluate(() => globalThis.opened.length);
+  await page.locator('#journal-md-page-button [data-ask="clear"]').click();
+  await page.locator('#journal-md-page-button .card[data-tone="good"]').waitFor({ timeout: 20000 }).catch(() => {});
+  check('page button: asking about a selection opens the chosen site', (await sw.evaluate(() => globalThis.opened)).length === openedBefore + 1, await page.locator('#journal-md-page-button .card').textContent());
+  await page.evaluate(() => window.getSelection().removeAllRanges());
   await sw.evaluate(() => { chrome.tabs.create = globalThis.realCreate; });
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
   await page.bringToFront();
@@ -443,6 +466,9 @@ async function main() {
   check('a page the site does not have is named', nowhere && !nowhere.ok && nowhere.error === 'page_missing', JSON.stringify(nowhere));
   const blocked = await runOn(CHECK_URL, { type: 'JMD_INSPECT' });
   check('a human check page is named', blocked && !blocked.ok && blocked.error === 'verification', JSON.stringify(blocked));
+
+  const guarded = await runOn(ELIFE_GUARDED_URL, { type: 'JMD_EXPORT', action: 'none' });
+  check('eLife: cut captions are opened on the page when the site will not give it again', guarded && guarded.ok && guarded.markdown.split('All of it, opened on the page.').length === 3 && !/see (more|less)/.test(guarded.markdown), JSON.stringify(guarded && { ok: guarded.ok, error: guarded.error, notices: guarded.notices }));
 
   // eLife：弹窗勾上「导出时下载图片」后导出 → ZIP（笔记 + images/）
   const eli = await ctx.newPage();
@@ -519,6 +545,19 @@ async function main() {
   await pubFull.close();
   await sw.evaluate(() => chrome.storage.local.remove('askSite'));
 
+  // 文章里选中一段再打开弹窗：只问这段，只复制时说在被点的问题上
+  const select = (on) => sw.evaluate(([id, wanted]) => chrome.scripting.executeScript({ target: { tabId: id }, args: [wanted], func: (yes) => { const selection = window.getSelection(); selection.removeAllRanges(); if (!yes) return; const p = [...document.querySelectorAll('p')].find((x) => x.textContent.trim().length > 20); const range = document.createRange(); range.selectNodeContents(p); selection.addRange(range); } }), [eliTab, on]);
+  await select(true);
+  const sp = await openPopup(eliTab, ELIFE_URL);
+  await sp.locator('#ask-quote').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await sp.click('#ask-site');
+  await sp.click('[data-site="none"]');
+  await sp.click('[data-ask="clear"]');
+  await sp.waitForFunction(() => /选中的这段已复制|selection copied/.test(document.querySelector('.ask-hint').textContent), null, { timeout: 20000 }).catch(() => {});
+  check('popup: a selection on the page is what gets asked about', /选中的这段已复制|selection copied/.test(await sp.textContent('.ask-hint')) && (await sp.textContent('#ask-quote')).length > 15, await sp.textContent('.ask-hint'));
+  await sp.close();
+  await select(false);
+
   // 弹窗里点一个问题：只复制时留在弹窗里说一声；选了网站就打开它，网址里没有内容
   await ep.click('#ask-site');
   await ep.click('[data-site="none"]');
@@ -583,13 +622,16 @@ async function main() {
   await pv.waitForTimeout(500);
   const pvWidth = await pv.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   check('preview: no horizontal scroll at 390px', pvWidth[0] <= pvWidth[1], pvWidth.join(' > '));
+  await pv.waitForSelector('article a.cite', { state: 'attached' }); // drawn last, together with the links below
+  const pvRefs = await pv.evaluate(() => Array.from(document.querySelectorAll('article section .entry'), (entry) => ({ found: Boolean(entry.querySelector('a[href]')), dated: /(?:19|20)\d\d/.test(entry.textContent) })));
+  check('preview: every dated reference can be opened or looked up', pvRefs.length > 0 && pvRefs.every((ref) => ref.found || !ref.dated), JSON.stringify(pvRefs.filter((ref) => !ref.found).length));
   await pv.setViewportSize({ width: 1280, height: 860 });
   await pv.waitForTimeout(300);
   // 按问题挑：勾上方法、去掉参考文献，按钮换成「复制去问 AI」；再点一次恢复全选
-  const pvAll = await pv.locator('nav li input').count();
+  const pvAll = await pv.locator('nav li:not(.group) input').count();
   const method = pv.locator('[data-ask]').nth(1);
   await method.click();
-  const pvAsked = await pv.locator('nav li input:checked').count();
+  const pvAsked = await pv.locator('nav li:not(.group) input:checked').count();
   check('preview: a question picks some of the parts', pvAsked > 1 && pvAsked < pvAll, `${pvAsked}/${pvAll}`);
   await pv.click('#ask-site');
   await pv.click('[data-site="none"]');
@@ -597,12 +639,17 @@ async function main() {
   await pv.waitForSelector('#status.is-good', { timeout: 10000 }).catch(() => {});
   check('preview: the copy is meant for an AI', /去 AI 里粘贴|Paste it into your AI chat/.test(await pv.textContent('#status')), await pv.textContent('#status'));
   await method.click();
-  check('preview: choosing it again takes the choice back', await pv.locator('nav li input:checked').count() === pvAll);
+  check('preview: choosing it again takes the choice back', await pv.locator('nav li:not(.group) input:checked').count() === pvAll);
   await pv.locator('nav .tools button').last().click(); // 全不选
   check('preview: nothing picked → nothing to save', await pv.isDisabled('#copy') && await pv.isDisabled('#download'));
+  // 目录先只列大章：点箭头展开小节，勾选不变
+  const arrows = pv.locator('nav li:not([hidden]) .more[aria-expanded="false"]');
+  const foldedRows = await pv.locator('nav li[hidden]').count();
+  for (let left = await arrows.count(); left > 0; left = await arrows.count()) await arrows.first().click();
+  check('preview: the arrows open every chapter', await pv.locator('nav li:not(.group)[hidden]').count() <= foldedRows && await pv.isDisabled('#copy'), String(foldedRows));
   const figureAt = await pv.evaluate(() => [...document.querySelectorAll('article > section')].slice(1).findIndex((s) => s.querySelector('img')));
-  const heading = (await pv.locator('nav li .go').nth(figureAt).textContent()).trim();
-  await pv.locator('nav li input').nth(figureAt).check();
+  const heading = (await pv.locator('nav li:not(.group) .go').nth(figureAt).textContent()).trim();
+  await pv.locator('nav li:not(.group) input').nth(figureAt).check();
   await pv.click('#download');
   await pv.waitForSelector('#status:is(.is-good, .is-bad)', { timeout: 15000 }).catch(() => {});
   await pv.waitForTimeout(500);
@@ -638,6 +685,28 @@ async function main() {
   const pvBoth = await pv.evaluate(() => window.pvOpened);
   check('preview: with formulas missing, the big button brings the PDF along; text only is a click too', /PDF/.test(pvBig) && pvPlain.length === 1 && pvBoth.length === 2 && pvBoth.some((u) => u.endsWith('x.pdf')), `${pvBig} | ${pvPlain} | ${pvBoth}`);
   await pv.close();
+
+  // 文末的声明收成一行：点一下全去掉，再点回来；点名字展开，能只去掉其中一段
+  const nv = await ctx.newPage();
+  nv.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) consoleErrors.push(`preview: ${m.text()}`); });
+  await nv.goto(`chrome-extension://${extId}/preview.html?tab=${natTab}&url=${encodeURIComponent(NATURE_URL)}`);
+  await nv.waitForSelector('nav li.group', { timeout: 15000 });
+  const nvAll = await nv.locator('nav li:not(.group) input').count();
+  const few = nv.locator('nav li.group');
+  const fewText = await few.locator('.go').textContent();
+  const inFew = Number(fewText.match(/\d+/)?.[0]);
+  await few.locator('input').click();
+  const withoutFew = await nv.locator('nav li:not(.group) input:checked').count();
+  await few.locator('input').click();
+  check('preview: the statements at the end go and come back with one click', inFew >= 3 && withoutFew === nvAll - inFew && await nv.locator('nav li:not(.group) input:checked').count() === nvAll, `${fewText} | ${withoutFew}/${nvAll}`);
+  const fund = nv.locator('nav li:not(.group)', { hasText: 'Acknowledgements' });
+  const hiddenFirst = await fund.isHidden();
+  await few.locator('.go').click();
+  await fund.locator('input').click();
+  check('preview: opened, one of them can be left out', hiddenFirst && await few.locator('input').evaluate((el) => el.indeterminate) && await nv.locator('nav li:not(.group) input:checked').count() === nvAll - 1);
+  await fund.locator('input').click();
+  await few.locator('.go').click();
+  await nv.close();
 
   // Nature 的图在 media.springernature.com（安装时授予，导出时不申请）；上面的路由让这些图片全都取不到：
   // 没有图片可打包，就存成 .md，图片保留原网址，并说明有几张没下载到

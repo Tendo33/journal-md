@@ -251,7 +251,10 @@ class Renderer {
     // 文本里裸写的 DOI（Springer：「… 2881-2887. 10.1093/bioinformatics/btm453.」）换成链接，不再在末尾重复一遍
     if (r.doi && !md.toLowerCase().includes(`doi.org/${r.doi.toLowerCase()}`)) {
       const escaped = this.inl([{ t: 'text', v: r.doi }]);
-      const at = md.toLowerCase().lastIndexOf(escaped.toLowerCase());
+      const lower = md.toLowerCase();
+      let at = lower.lastIndexOf(escaped.toLowerCase());
+      // 网址里的那一段（link.springer.com/articles/10.1186/…）不能动，换了网址就坏了
+      while (at >= 0 && /:\/\/[^\s<>]*$/.test(md.slice(0, at))) at = at ? lower.lastIndexOf(escaped.toLowerCase(), at - 1) : -1;
       if (at >= 0) md = `${md.slice(0, at)}https://doi.org/${r.doi}${md.slice(at + escaped.length)}`;
     }
     if (r.doi && !md.toLowerCase().includes(`doi.org/${r.doi.toLowerCase()}`)) {

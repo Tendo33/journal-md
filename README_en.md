@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>Save the journal article you are reading as clean Markdown in one click—with TeX math, tables, figure captions, and footnoted references intact.</h3>
+<h3>Save the full text of the journal article you’re reading as clean Markdown, or take it to your AI with a question. Math, tables, captions and references come along.</h3>
 
 <p>
   <a href="https://github.com/Tendo33/journal-md/releases"><img src="https://img.shields.io/github/v/release/Tendo33/journal-md?style=flat&label=Release&labelColor=0D1117&color=14B8A6&logo=github&logoColor=E5E7EB" alt="GitHub Release" /></a>
@@ -26,9 +26,9 @@
 <br />
 <br />
 
-<img src="docs/assets/showcase.webp" alt="Journal to Markdown Showcase" width="100%" />
+<img src="docs/assets/showcase.en.webp" alt="Journal to Markdown Showcase" width="100%" />
 
-<sub>Toolbar popup and bottom-right M↓ button on a PubMed Central article page (includes English and Chinese UI with automatic light and dark mode)</sub>
+<sub>Toolbar popup and bottom-right M↓ button on a PLOS One article page (English and Chinese built in; follows your light or dark theme)</sub>
 
 </div>
 
@@ -36,8 +36,9 @@
 
 ## Highlights
 
+- **Take It to Your AI With a Question** — Click a ready-made question (“Is it reliable?”, “Method”, “Data table”) or write your own. Content and question are copied together and the AI site you chose opens: paste and ask. The sections it needs come along, and what is left out is named. Several tabs can be compared at once. No API key, and the extension never sends anything for you.
 - **Structured Full Text Across 14 Publishers** — Supports PMC, Europe PMC, PubMed, Springer / BMC, Nature, Frontiers, MDPI, PLOS, eLife, Wiley, Cell Press, Oxford Academic, Taylor & Francis, and ScienceDirect—preferring Europe PMC JATS, Frontiers XML, or the Elsevier API and falling back cleanly to the page DOM. When the page already has the full text and tables, it waits 3 seconds at most.
-- **Look Before You Save** — "View & pick parts" in the popup opens the rendered article in a new tab. Untick the sections you don't need, open anything left out to read it first, watch the token count, then copy or save just that selection.
+- **Look Before You Save** — "View & pick parts" in the popup opens the rendered article in a new tab. Untick the sections you don't need, open anything left out to read it first, watch the word count, then copy or save just that selection.
 - **Academic Front Matter & Structure** — Writes YAML front matter (`title`, `authors`, `journal`, `year`, `doi`, `pmid`, `pmcid`, `license`, `url`, `source_route`, `exported`), TeX math (`$...$` / `$$...$$`), GFM or merged-cell HTML tables, `[^n]` footnotes with DOI links, funding/COI/data availability sections, and supplementary file links.
 - **Legal Open-Access Discovery** — On abstract-only pages, queries **Unpaywall** and **bioRxiv / medRxiv** by DOI for legal free versions: PMC author manuscripts and preprints export directly with source attribution, while free PDFs and arXiv preprints are listed in the popup (or export `abstract_only`). Shadow libraries such as Sci-Hub or LibGen are never used.
 - **Local pdf.js Quick Parse + Optional OCR** — When an article has a PDF, "Save PDF text only" converts its text layer locally via `pdf.js` in seconds (columns, headings, hyphenation, captions, references)—**sent to no service, no key needed**. For scanned or unavailable full text, optionally configure your own key for PaddleOCR (default; browser downloads and uploads ≤50 MB so subscribed PDFs work) or MinerU (link only).
@@ -100,6 +101,13 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 
 <div align="center">
 
+<img src="docs/screenshots/ask.en.png" alt="Preview page: choosing a question ticks the parts to bring" width="820" />
+
+<sub><strong>Look first, then ask AI</strong> — Choose a question and the sections it needs are ticked; the bar says how much comes along</sub>
+
+<br />
+<br />
+
 <img src="docs/screenshots/page-entry.png" alt="The M↓ button at the bottom right of an article page" width="820" />
 
 <sub><strong>M↓ page button</strong> — export or copy Markdown straight from the article page</sub>
@@ -114,9 +122,9 @@ It converts only pages you can already read: no paywall bypassing, no bulk crawl
 <br />
 <br />
 
-<img src="docs/screenshots/popup.png" alt="Toolbar popup" width="360" />
+<img src="docs/screenshots/popup.en.png" alt="Toolbar popup" width="360" />
 
-<sub><strong>Toolbar popup</strong> — publisher detection, DOI / PMCID / PMID metadata, full-text route, and export actions</sub>
+<sub><strong>Toolbar popup</strong> — Save and copy in the upper half, ask AI in the lower half</sub>
 
 <br />
 <br />
@@ -241,7 +249,7 @@ Three browser extensions sharing one visual language and export workflow across 
 | --- | --- | --- |
 | [arXiv to Markdown](https://github.com/Tendo33/arxiv-md) | arXiv papers (abstract, PDF, and HTML pages) | [Chrome Web Store](https://chromewebstore.google.com/detail/arxiv-to-markdown/pphdggfbjddgdljndgdablkhbdpbfnbd) |
 | [Zhihu to Markdown](https://github.com/Tendo33/zhihu-md) | Zhihu articles, answers, questions, feeds, and hot list | [Chrome Web Store](https://chromewebstore.google.com/detail/zhihu-md/heeilejdelmogpbnbbhdokgfabmhkenh) |
-| **Journal to Markdown** | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife &amp; 6 more | [GitHub Releases](https://github.com/Tendo33/journal-md/releases) |
+| **Journal to Markdown** | PMC, PubMed, Springer, Nature, Frontiers, MDPI, PLOS, eLife &amp; 6 more | [Chrome Web Store](https://chromewebstore.google.com/detail/journal-to-markdown/dkkgncllehhjdfhmelmlpgnpopmgaggo) |
 
 ---
 

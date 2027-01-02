@@ -92,9 +92,9 @@ describe('layoutPdfText', () => {
     expect(md).toContain('Their creases are not well understood, so we count them.\n\nA second paragraph starts after a gap.');
   });
 
-  test('figure captions get a bold label; references become a list with hanging lines joined', () => {
-    expect(md).toContain('> **Figure 1** Two folding modes.');
-    expect(md).toContain('## References\n\n- A. Example. Widgets in the wild. Widget J, 3:12-20, 2019.\n- B. Sample. Creases. Crease Lett, 2020.');
+  test('figure captions get a bold label; references keep their numbers, hanging lines joined', () => {
+    expect(md).toContain('> **Figure 1** (PDF p. 2) Two folding modes.');
+    expect(md).toContain('## References\n\n[1] A. Example. Widgets in the wild. Widget J, 3:12-20, 2019.\n\n[2] B. Sample. Creases. Crease Lett, 2020.');
     expect(r.refs).toBe(2);
   });
 

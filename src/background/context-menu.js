@@ -5,11 +5,12 @@ import { SUPPORTED_PAGE_PATTERNS } from '../core/sites/registry';
 import { ACTIONS } from '../utils/messages';
 import { shortcutOf, withShortcut } from '../utils/toolbar';
 
-export const MENU = Object.freeze({ EXPORT: 'jmd-export', COPY: 'jmd-copy' });
+export const MENU = Object.freeze({ EXPORT: 'jmd-export', COPY: 'jmd-copy', ASK: 'jmd-ask' });
 
 export function buildMenuItems(lang, keys = {}) {
   return [
     { id: MENU.EXPORT, title: withShortcut(t(lang, 'menuExport'), keys.export), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
+    { id: MENU.ASK, title: t(lang, 'menuAsk'), contexts: ['selection'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
     { id: MENU.COPY, title: withShortcut(t(lang, 'menuCopy'), keys.copy), contexts: ['page'], documentUrlPatterns: SUPPORTED_PAGE_PATTERNS },
   ];
 }

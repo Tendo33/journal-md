@@ -1,12 +1,15 @@
 // 表格：没有合并单元格 → GFM；有 rowspan/colspan → 原样 HTML <table>（PRD §2.3）。
-import { renderInlines, renderInlinesHtml } from './inline.js';
+import { renderInlines, renderInlinesHtml, unwrapFootnoteGroups } from './inline.js';
 
 export function needsHtml(table) {
   return table.rows.some((r) => r.cells.some((c) => (c.colspan || 1) > 1 || (c.rowspan || 1) > 1));
 }
 
+/** 引用在 HTML 里写成 [12]：原文自己的那层方括号不要了，[[12], [13]] → [12], [13] */
+const unwrapNumbers = (html) => html.replace(/\[((?:\[\d+\])(?:[\s,;–-]*\[\d+\])*)\]/g, '$1');
+
 function gfmCell(inlines, ctx) {
-  return renderInlines(inlines, ctx)
+  return unwrapFootnoteGroups(renderInlines(inlines, ctx))
     .replace(/\n+/g, '<br>')
     .replace(/\|/g, '\\|')
     .trim();
@@ -41,7 +44,7 @@ export function renderHtmlTable(table, ctx) {
     const cells = r.cells.map((c) => {
       const tag = c.header ? 'th' : 'td';
       const attrs = `${(c.colspan || 1) > 1 ? ` colspan="${c.colspan}"` : ''}${(c.rowspan || 1) > 1 ? ` rowspan="${c.rowspan}"` : ''}`;
-      return `<${tag}${attrs}>${renderInlinesHtml(c.inlines, ctx).trim()}</${tag}>`;
+      return `<${tag}${attrs}>${unwrapNumbers(renderInlinesHtml(c.inlines, ctx)).trim()}</${tag}>`;
     });
     out.push(`<tr>${cells.join('')}</tr>`);
   }
@@ -49,7 +52,18 @@ export function renderHtmlTable(table, ctx) {
   return out.join('\n');
 }
 
+/** 带 start 的行是同一张表的下一块（有自己的表头），每块单独成表 */
+function tableParts(rows) {
+  const parts = [[]];
+  for (const r of rows) {
+    if (r.start) parts.push([]);
+    parts[parts.length - 1].push(r);
+  }
+  return parts;
+}
+
 export function renderTableBody(table, ctx) {
   if (!table.rows || !table.rows.length) return '';
-  return needsHtml(table) ? renderHtmlTable(table, ctx) : renderGfmTable(table, ctx);
+  const render = needsHtml(table) ? renderHtmlTable : renderGfmTable;
+  return tableParts(table.rows).map((rows) => render({ rows }, ctx)).filter(Boolean).join('\n\n');
 }
